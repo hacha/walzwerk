@@ -118,6 +118,9 @@ static uint8_t user_has[NUSER];          /* a saved song in the slot */
 static char user_name[NUSER][12];
 static uint8_t user_style[NUSER];
 static PLAT_POOL wz_song_t song_io;      /* a saved song read or written whole */
+static PLAT_POOL wz_song_t song_back;    /* the song the last one taken replaced (PRESETS' BACK) */
+static uint8_t back_has;
+#define P_BACK (-1)                      /* PRESETS' BACK, left of U1 */
 
 static void gen_preset(wz_song_t *s, int p)
 {
@@ -689,7 +692,10 @@ static void blank_song(wz_song_t *s, int u)
 static void preset_name(int p, char *out)
 {
     out[0] = 0;
-    if (p < NUSER) {
+    if (p == P_BACK) {
+        text_cat(out, "BACK ");
+        text_cat(out, song_back.name);
+    } else if (p < NUSER) {
         out[0] = 'U';
         int_text(p + 1, out + 1);
         text_cat(out, " ");
@@ -702,12 +708,26 @@ static void preset_name(int p, char *out)
     }
 }
 
-/* PRESETS' song: playing, into the slot no track plays and moved to from the next phrase; stopped, in place.
- * 1 taken, 0 nothing there, -1 not now (a move under way) */
+/* the song as it plays (each track from where it plays), kept for PRESETS' BACK */
+static void back_keep(void)
+{
+    int t;
+    song_back = *cur_song();
+    for (t = 0; t < WZ_NTRACK; t++)
+        song_back.tr[t] = trk(t)[0];
+    song_back.bpm10 = (uint16_t)(wz.bpm * 10.0f + 0.5f);
+    song_back.name[11] = 0;
+    back_has = 1;
+}
+
+/* PRESETS' song: playing, into the slot no track plays and moved to from the next phrase; stopped, in place. The
+ * song it replaces kept as BACK. 1 taken, 0 nothing there, -1 not now (a move under way) */
 static int preset_take(int p)
 {
-    int slot;
+    int slot, t;
     wz_song_t *s;
+    if (p == P_BACK && !back_has)
+        return 0;
     if (wz.playing) {
         if (wz_want_song)
             return -1;
@@ -715,22 +735,20 @@ static int preset_take(int p)
         slot = wz_free_slot();
         if (slot < 0)
             return -1;
-        if (p < NUSER && !user_has[p])
-            blank_song(&song_io, p);
-        else if (p < NUSER && user_load(p, &song_io) != 0)
-            return 0;
-    } else {
-        if (p < NUSER && !user_has[p])
-            blank_song(&song_io, p);
-        else if (p < NUSER && user_load(p, &song_io) != 0)
-            return 0;
-        int t;
+    } else
         slot = wz_src[T_KICK] & 1;
+    if (p == P_BACK)
+        song_io = song_back;
+    else if (p < NUSER && !user_has[p])
+        blank_song(&song_io, p);
+    else if (p < NUSER && user_load(p, &song_io) != 0)
+        return 0;
+    back_keep();
+    if (!wz.playing)
         for (t = 0; t < WZ_NTRACK; t++)
             wz_src[t] = (uint8_t)slot;
-    }
     s = &wz_song[slot];
-    if (p < NUSER)
+    if (p < NUSER)                     /* (BACK too) */
         *s = song_io;
     else
         gen_preset(s, p);
@@ -934,7 +952,7 @@ static void button_down(int b)
     case B_SAVE:
         if (ui.page == PG_GLO) {
             settings_take();
-            set.preset = (uint8_t)ui.preset;
+            set.preset = (uint8_t)(ui.preset >= 0 ? ui.preset : NUSER);
             app_say("SETTINGS", plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0 ? "SAVED" : "FAILED");
         } else
             save_song();
@@ -1015,7 +1033,7 @@ static void input(void)
     }
     if ((e = plat_enc(EN_PRESET)) != 0) {
         char t[24];
-        ui.preset = clampi(ui.preset + (int)e, 0, NPRESET - 1);
+        ui.preset = clampi(ui.preset + (int)e, back_has ? P_BACK : 0, NPRESET - 1);
         ui.preset_at = now;
         ui.preset_shown = 1;
         preset_name(ui.preset, t);
@@ -1025,7 +1043,7 @@ static void input(void)
         int r = preset_take(ui.preset);
         if (r >= 0)
             ui.preset_shown = 0;
-        if (r > 0 && ui.preset < NUSER && !user_has[ui.preset])
+        if (r > 0 && ui.preset >= 0 && ui.preset < NUSER && !user_has[ui.preset])
             app_say("NEW SONG", wz.playing ? "FROM THE PHRASE" : "READY");
         else if (r > 0)
             app_say("NEXT", wz.playing ? "FROM THE PHRASE" : "LOADED");
@@ -1622,6 +1640,8 @@ static void songs_frame(void)
     if (wz_want_song == 1) {
         int slot = wz_free_slot();
         if (slot >= 0) {
+            if (wz.mode != MODE_AUTO)  /* (NEXT: the song it replaces kept as BACK) */
+                back_keep();
             wz_gen(&wz_song[slot], wz_want_style, wz_want_root, wz_want_bpm10, wz_want_seed);
             wz_song_ready();
         }

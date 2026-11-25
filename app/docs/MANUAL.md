@@ -164,7 +164,7 @@ On HOME the white keys 1 to 4 are:
 | 1 FILL | A fill at the end of the bar. |
 | 2 BREAK | From the next four bars the kick and the bass go. It ends by itself after a few phrases, or with DROP. |
 | 3 DROP | On the next four bars everything comes back at full strength. |
-| 4 NEXT | A new song like this one, blended in. In AUTO, the next song of the set, now. |
+| 4 NEXT | A new song like this one, blended in (the one it replaces stays as PRESETS' BACK, see 13. Songs). In AUTO, the next song of the set, now. |
 
 In HAND, BREAK and DROP work from the next bar, and a break lasts until you press DROP.
 
@@ -371,7 +371,9 @@ start with (see 13. Songs).
 
 **PRESETS** chooses a song: U1 to U8 are your saved songs, then come 16 songs for each style. Turn it, and a moment after
 you stop, the song is taken. While the music plays, the song comes in from the next phrase, a part at a time. While it is
-stopped, the song is loaded at once. The song you had is replaced, so save it first if you want to keep it.
+stopped, the song is loaded at once. The song you had is replaced, but not lost: turn PRESETS left of U1 to BACK and
+take it, and it comes back as you left it. BACK keeps only the last song replaced, and only until you switch off, so
+save what you want to keep.
 
 An empty U slot shows NEW SONG. Take it and you get an empty song with the sounds of the style that plays: only the kick,
 on every beat. Write your own from there.
