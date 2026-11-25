@@ -518,6 +518,8 @@ static void hands_step(void)
         if (wz.mode != MODE_HAND && H.brk_at >= 0 && (H.song_bar % 8u) == 0u &&
             (int)(H.song_bar / 8u) == H.brk_at + H.brk_len)
             want = 1;                  /* (the bar before the drop: always a fill) */
+        if (wz.mode != MODE_HAND && H.cue_drop && (H.song_bar % 4u) == 0u)
+            want = 1;                  /* (and before a drop asked for) */
         fill_on = want;
         H.cue_fill = 0;
     } else if (in_bar == 0u)

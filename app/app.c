@@ -1044,7 +1044,7 @@ static void draw_header(uint32_t now)
  * through orange to ember; the selected lane framed */
 static void draw_lanes(uint32_t now, int y0, int h)
 {
-    int t, s, roll = (int)(wz_st.s16 % 16u);
+    int t, s, roll = (int)(wz_st.e16 % 16u);
     if (wz.playing) {                  /* the roller's caps */
         int x = 44 + roll * 12;
         cv_rect(x + 2, y0 - 4, 8, 3, C_STEEL);

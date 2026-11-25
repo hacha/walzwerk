@@ -102,6 +102,7 @@ enum { CUE_NONE, CUE_FILL, CUE_BREAK, CUE_DROP, CUE_NEXT };
 /* what the UI reads */
 typedef struct {
     volatile uint32_t s16;             /* sixteenths since PLAY */
+    volatile uint32_t e16;             /* the sixteenth the steps play (s16, or the REPEAT's loop of it) */
     volatile uint32_t bar;             /* bars since PLAY */
     volatile uint8_t pos[WZ_NTRACK];   /* each track's step now */
     volatile uint32_t hits[WZ_NTRACK]; /* each track's hits (a change: it sounded) */

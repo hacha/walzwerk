@@ -267,6 +267,7 @@ static void step(uint32_t at)
     const float swg = (float)SG(T_HAT)->swing * 0.01f * 0.33f;
     if (rep_on && rep_len)
         e16 = rep_base + (s16 - rep_base) % rep_len;
+    wz_st.e16 = e16;
     if (s16 & 1u)
         swing = (uint32_t)(swg * sp16);
     for (o = 0; o < WZ_NTRACK; o++) {  /* (the open hat first: where it sounds, the closed one gives way) */
