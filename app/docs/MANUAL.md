@@ -116,7 +116,7 @@ Walzwerk has eleven tracks:
 | LOW | The bass. |
 | CLAP | The clap. |
 | HAT | The closed hat. |
-| OPEN | The open hat. |
+| OPEN | The open hat. On a step where it plays, the closed hat gives way. |
 | RIDE | The ride. |
 | TOM | The toms. |
 | METAL | Struck metal and FM percussion. |

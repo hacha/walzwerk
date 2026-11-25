@@ -260,15 +260,17 @@ static int fill_hit(int t, uint32_t st, int *rat, int *note, int *vel);
 /* a sixteenth begins at sample at of this block: each track's step, its hit (and its ratchets) queued */
 static void step(uint32_t at)
 {
-    int t;
+    static const uint8_t ORDER[WZ_NTRACK] = {T_KICK, T_LOW, T_CLAP, T_OPEN, T_HAT, T_RIDE, T_TOM, T_METAL, T_LOOP,
+                                             T_STAB, T_ATMOS};
+    int t, o, open_now = 0;
     uint32_t e16 = s16, swing = 0;
     const float swg = (float)SG(T_HAT)->swing * 0.01f * 0.33f;
     if (rep_on && rep_len)
         e16 = rep_base + (s16 - rep_base) % rep_len;
     if (s16 & 1u)
         swing = (uint32_t)(swg * sp16);
-    for (t = 0; t < WZ_NTRACK; t++) {
-        wz_track_t *tr = TR(t);
+    for (o = 0; o < WZ_NTRACK; o++) {  /* (the open hat first: where it sounds, the closed one gives way) */
+        wz_track_t *tr = TR(t = ORDER[o]);
         uint32_t len = tr->len ? tr->len : 16u, idx = e16 % len;
         const wz_step_t *st = &tr->step[idx];
         int rat = st->ratchet ? st->ratchet : 1, note, vel = st->v & 127, on = (st->v & WZ_ON) != 0, k;
@@ -281,8 +283,9 @@ static void step(uint32_t at)
             int f = fill_hit(t, s16, &rat, &note, &vel);
             on = f > 0 ? 1 : f < 0 ? 0 : on;
         }
-        if (!on || ((wz.mute | amute) >> t & 1u))
+        if (!on || ((wz.mute | amute) >> t & 1u) || (t == T_HAT && open_now))
             continue;
+        open_now |= t == T_OPEN;
         if ((wz.fx_held | fx_auto) & (1u << FX_R32))
             rat = rat < 2 ? 2 : rat;
         for (k = 0; k < rat; k++)

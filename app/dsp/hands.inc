@@ -316,7 +316,8 @@ static void hand_fx(void)
         H.fx_from = (int)s16;
         H.fx_bits = 1u << FX_RISER;
         H.fx_hold_until = (int)(s16 + 32u);
-        wz_st.section = SEC_BUILD;
+        if (!H.moving)
+            wz_st.section = SEC_BUILD;
         return;
     }
     if ((int)(rnd() % 100u) >= often)
