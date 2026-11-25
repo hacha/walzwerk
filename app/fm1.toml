@@ -1,0 +1,15 @@
+# Walzwerk's build settings (fm1-base's tools/build.py: ./build.sh). For now: the CPU bench (dsp/bench.c).
+name = "WALZWERK"              # the build's files: walzwerk.fwsc
+id_prefix = "FM-1_1614"        # package identity (each firmware its own): dev FM-1_161400, releases FM-1_1614XXYYZZ
+usb_manufacturer = "Walzwerk"
+usb_product = "Walzwerk FM-1"
+include = ["dsp"]
+o2 = ["dsp/bench.c"]           # the engine, at -O2
+words = "words.tsv"
+ble = false                    # no radio
+cpu2 = true                    # the second core, for half the tracks
+cpu2_fallback = true           # one core after a failure of it, not a restart
+licence = "GPL-3.0-only"
+author = "hacha"
+usb_audio_in = true            # the music recordable over USB (as RhinoTiger)
+usb_audio_out = false
