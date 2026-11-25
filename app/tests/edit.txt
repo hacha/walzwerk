@@ -76,3 +76,17 @@ wait 1200
 turn PRESET 1
 wait 1200
 shot u1.png
+# REC on TRIG: the keys as hits on the step playing (LOOP: the key's note)
+tap HOME
+tapkey b8
+tap SEQ
+expect page 2
+tap REC
+wait 2200
+expect rec 2
+tapkey w9
+wait 400
+tapkey w11
+wait 2500
+expect rec 0
+shot rec_trig.png

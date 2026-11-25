@@ -36,8 +36,9 @@ static struct {
     int song_n, asked;
     int ending;                        /* the set's last song: it plays out, thinning, and the set stops at its end */
     uint16_t set_seed;
-    int fx_hold_until;                 /* s16 the hands' held effect lets go */
+    int fx_from, fx_hold_until;        /* the hands' effect: the sixteenths it is held over (until 0: none) */
     uint32_t fx_bits;
+    int dropping;                      /* DROP asked: the phrase it lands on at full energy */
 } H;
 
 void wz_touched(int track)
@@ -55,6 +56,7 @@ int wz_free_slot(void)
             return -1;
     return H.moving ? -1 : 1 - s;
 }
+void wz_song_unready(void) { song_ready = 0; }   /* (the main loop: the other slot about to be written again) */
 void wz_song_ready(void)
 {
     song_ready = 1;
@@ -84,7 +86,7 @@ static void song_plan(int slot, uint32_t at_bar)
 {
     const wz_song_t *s = &wz_song[slot];
     int t, st = s->style < WZ_NSTYLE ? s->style : 0;
-    uint32_t r = (uint32_t)s->seed * 2654435761u + 1u;
+    uint32_t r = (uint32_t)s->seed * 2654435761u + 1u + H.bar * 40503u;   /* (FLOW's next round: another plan) */
     H.song_bar = at_bar;
     H.song_len = 176u + 8u * (r % 5u);  /* 176..208 bars: five to six and a half minutes */
     H.brk_at = (r >> 8) % 100u < 70u ? (int)(9 + (r >> 16) % 6u) : -1;
@@ -129,11 +131,21 @@ static void arrange(void)
     int t;
     uint32_t ph = H.song_bar / 8u, nph = H.song_len / 8u, m = 0;
     H.energy = energy_at(ph, nph);
+    if (H.energy < 0.05f)
+        H.energy = 0.05f;              /* (the kick, whatever: thresholds of 0 stay in) */
     H.in_break = H.brk_at >= 0 && (int)ph >= H.brk_at && (int)ph < H.brk_at + H.brk_len;
+    if (H.cue_break && ++H.cue_break > (wz.mode == MODE_AUTO ? 3 : 5))
+        H.cue_break = 0, H.dropping = 1;   /* (the hand's break: two phrases in AUTO, four else, then the drop) */
     if (H.cue_break)
         H.in_break = 1, H.energy = 0.4f;
+    if (H.dropping)
+        H.in_break = 0, H.energy = 1.0f, H.dropping = 0;
     for (t = 0; t < WZ_NTRACK; t++) {
         int out = H.energy < H.thr[t];
+        if (H.moving && wz_src[t] == H.dst) {   /* gone over to the next song: the move's */
+            m |= amute & (1u << t);
+            continue;
+        }
         if (H.in_break && (t == T_KICK || t == T_LOW))
             out = 1;
         if (H.in_break && (t == T_ATMOS || t == T_STAB))
@@ -243,6 +255,16 @@ static void ask_next(void)
     float p = H.set_total ? (float)H.set_bar / (float)H.set_total : 0.5f, arc;
     uint32_t r = rnd();
     int st, cur = SG(T_KICK)->style, root = SG(T_KICK)->root;
+    if (!H.set_on) {                   /* FLOW's or HAND's NEXT: the same style and tempo, a related key */
+        static const int8_t MOVE[4] = {0, 7, 5, -2};
+        wz_want_style = (uint8_t)cur;
+        wz_want_root = (uint8_t)((root + MOVE[(r >> 12) % 4u] + 12) % 12);
+        wz_want_bpm10 = SG(T_KICK)->bpm10;
+        wz_want_seed = (uint16_t)(r >> 3);
+        wz_want_song = 1;
+        H.asked = 1;
+        return;
+    }
     if (!H.set_total)                  /* endless: a slow wave of an hour */
         p = (float)(H.set_bar % 1800u) / 1800.0f;
     arc = p < 0.65f ? p / 0.65f : (1.0f - p) / 0.35f;   /* up to two thirds in, then down */
@@ -286,27 +308,28 @@ static void hand_fx(void)
 {
     int often = wz.mode == MODE_AUTO ? wz.auto_fx : 15;
     uint32_t inbar = H.song_bar % 16u;
-    if (H.fx_hold_until && (int)s16 >= H.fx_hold_until) {
-        fx_auto &= ~H.fx_bits;
-        H.fx_hold_until = 0;
-        H.fx_bits = 0;
-    }
     if (H.fx_hold_until || (int)(rnd() % 100u) >= often)
         return;
+    H.fx_from = (int)s16;
     if (H.in_break && (H.song_bar % 8u) >= 6u) {        /* a break's last two bars: the riser */
         H.fx_bits = 1u << FX_RISER;
         H.fx_hold_until = (int)(s16 + 32u);
     } else if (inbar == 15u) {         /* a phrase's last bar: a throw, a sweep or a repeat */
         uint32_t k = rnd() % 4u;
         H.fx_bits = k == 0 ? 1u << FX_THROW : k == 1 ? 1u << FX_LP : k == 2 ? 1u << FX_HP : 1u << FX_R8;
-        H.fx_hold_until = (int)(s16 + (k == 3 ? 4u : 16u));
+        H.fx_hold_until = (int)(s16 + 16u);
         if (k == 3)                    /* (the repeat: the bar's last beat only) */
-            H.fx_hold_until = 0, H.fx_bits = 0;
+            H.fx_from = (int)(s16 + 12u);
     } else if (inbar == 7u && rnd() % 4u == 0u) {
         H.fx_bits = 1u << FX_GATE;
         H.fx_hold_until = (int)(s16 + 8u);
     }
-    fx_auto |= H.fx_bits;
+}
+static void hand_fx_off(void)
+{
+    fx_auto &= ~H.fx_bits;
+    H.fx_hold_until = 0;
+    H.fx_bits = 0;
 }
 
 static void hands_init(void)
@@ -326,8 +349,23 @@ static void hands_stop(void)
     H.ending = 0;
     H.in_break = 0;
     H.cue_break = H.cue_drop = H.cue_fill = H.cue_next = 0;
+    H.dropping = 0;
     fx_auto = 0;
     H.fx_hold_until = 0;
+    H.fx_bits = 0;
+    if (H.moving) {                    /* a move stopped half way: every part back in the song the kick plays */
+        for (t = 0; t < WZ_NTRACK; t++)
+            wz_src[t] = wz_src[T_KICK];
+        H.moving = 0;
+    }
+    for (t = 0; t < WZ_NTRACK; t++)
+        H.swap_at[t] = -1;
+    wz_st.moving = 0;
+    song_ready = 0;
+    wz_want_song = 0;
+    H.asked = 0;
+    wz_st.set_bars = 0;
+    wz_st.song_n = 1;
     fill_on = 0;
     amute = 0;
     for (t = 0; t < WZ_NTRACK; t++) {
@@ -359,24 +397,35 @@ static void hands_bar(void)
         set_begin();
     if (mode != MODE_AUTO)
         H.set_on = 0;
+    if (!H.set_on && H.cue_next && !H.asked && !song_ready && !H.moving)
+        ask_next();                    /* NEXT outside a set: a song like this one */
     if (mode == MODE_HAND) {           /* the hand's: all plays as it is */
         amute = 0;
         for (t = 0; t < WZ_NTRACK; t++)
             tone_off[t] = 0.0f;
+        if (H.fx_bits)
+            hand_fx_off();
         if (H.cue_break)
             amute = (1u << T_KICK) | (1u << T_LOW);
         if (H.cue_drop)
             H.cue_break = 0, H.cue_drop = 0, amute = 0;
     } else {
-        if (H.cue_drop && (H.song_bar % 8u) != 0u) {   /* a drop asked: the next bar is a phrase's first */
-            H.song_bar = (H.song_bar / 8u + 1u) * 8u;
+        if (H.cue_drop) {              /* a drop asked: now, as a phrase's first bar at full energy */
+            uint32_t ph;
+            if ((H.song_bar % 8u) != 0u)
+                H.song_bar = (H.song_bar / 8u + 1u) * 8u;
+            ph = H.song_bar / 8u;
+            if (H.brk_at >= 0 && (int)ph > H.brk_at && (int)ph < H.brk_at + H.brk_len)
+                H.brk_len = (int)ph - H.brk_at;   /* (a planned break cut short here) */
             H.cue_drop = 0;
             H.cue_break = 0;
-            if (H.brk_at >= 0 && (int)(H.song_bar / 8u) <= H.brk_at + H.brk_len)
-                H.brk_at = -1;
+            H.dropping = 1;
         }
-        if ((H.song_bar % 8u) == 0u)
-            arrange();
+        if (!H.set_on && !H.moving && H.song_bar >= H.song_len) {
+            song_plan(wz_src[T_KICK] & 1, 4u * 8u);   /* FLOW: the song goes round again, past its intro */
+        }
+        if ((H.song_bar % 8u) == 0u || (H.cue_break == 1 && (H.song_bar % 4u) == 0u))
+            arrange();                 /* (each phrase; the hand's BREAK on the next four bars) */
         {                              /* a tone swept slowly: a sine of 32 bars */
             H.sweep_ph += 1.0f / 32.0f;
             if (H.sweep_ph >= 1.0f)
@@ -407,7 +456,8 @@ static void hands_bar(void)
                 H.ending = 0;          /* (a song given at the end: the set goes on with it) */
             }
         } else if (song_ready && !H.moving && (H.song_bar % 8u) == 0u) {
-            wz_move_to_other(16);      /* PRESETS' song, from the next phrase */
+            wz_move_to_other(H.asked ? 32 : 16);   /* PRESETS' song (or NEXT's), from the next phrase */
+            H.cue_next = 0;
         }
         if (H.moving)
             move_bar();
@@ -419,8 +469,10 @@ static void hands_bar(void)
         if (H.set_on && ((H.ending && H.song_bar >= H.song_len) || (H.set_total && H.set_bar >= H.set_total + 160u)))
             wz.playing = 0;            /* the set's end (the echo and the reverb ring on) */
     }
-    if (mode == MODE_HAND && song_ready && !H.moving && (H.bar % 4u) == 0u)
+    if (mode == MODE_HAND && song_ready && !H.moving && (H.bar % 4u) == 0u) {
         wz_move_to_other(16);
+        H.cue_next = 0;
+    }
     if (mode == MODE_HAND && H.moving)
         move_bar();
     H.bar++;
@@ -457,6 +509,14 @@ static void hands_step(void)
         H.cue_fill = 0;
     } else if (in_bar == 0u)
         fill_on = 0;
+    if (H.fx_hold_until) {             /* the hands' effect, from its sixteenth to its last */
+        int nx = (int)(s16 + 1u);
+        if (nx >= H.fx_hold_until)
+            hand_fx_off();
+        else if (nx >= H.fx_from)
+            fx_auto |= H.fx_bits;
+        wz_st.fx_auto = fx_auto;
+    }
     {                                  /* REPEAT: the hand's held repeat, or the hands' */
         uint32_t held = wz.fx_held | fx_auto, len = held & (1u << FX_R4) ? 4u : held & (1u << FX_R8) ? 2u
                                                   : held & ((1u << FX_R16) | (1u << FX_R32)) ? 1u : 0u;

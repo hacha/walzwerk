@@ -6,10 +6,14 @@ turn K4 2
 expect mode 2
 tap HOME
 turn K1 -1
+tap HOME
+expect page 0
 tap PLAY
 wav auto.wav
-wait 300000
+wait 290000
 shot auto5.png
+wait 10000
+shot auto5b.png
 wait 300000
 expect song >1
 shot auto10.png

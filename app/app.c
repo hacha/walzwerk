@@ -107,6 +107,8 @@ static void settings_take(void)
         set.macro[i] = wz.macro[i], set.fxk[i] = wz.fxk[i];
 }
 
+static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+
 /* ------------------------------------------------------------------ songs --- */
 #define NUSER 8
 #define NGEN 16                          /* each style's songs in PRESETS */
@@ -131,7 +133,42 @@ static int user_load(int u, wz_song_t *s)
         return -1;
     if (plat_store_load((uint32_t)(OBJ_SONG0 + 2 * u + 1), p + HALF, rest) != (int)rest)
         return -1;
-    return s->magic == WZ_SONG_MAGIC ? 0 : -1;
+    if (s->magic != WZ_SONG_MAGIC)
+        return -1;
+    {                                  /* (whatever the flash held: every value in its range) */
+        int t, i, k;
+        s->style %= WZ_NSTYLE;
+        s->scale %= WZ_NSCALE;
+        s->root %= 12u;
+        if (s->swing > 100)
+            s->swing = 100;
+        if (s->bpm10 < 600 || s->bpm10 > 2000)
+            s->bpm10 = 1300;
+        s->name[11] = 0;
+        for (t = 0; t < WZ_NTRACK; t++) {
+            wz_track_t *tr = &s->tr[t];
+            tr->len = (uint8_t)clampi(tr->len, 1, WZ_STEPS);
+            if (tr->late > 50)
+                tr->late = 50;
+            for (i = 0; i < WZ_NPAR; i++)
+                if (tr->par[i] > 100)
+                    tr->par[i] = 100;
+            for (i = 0; i < WZ_STEPS; i++) {
+                if (tr->step[i].chance > 100)
+                    tr->step[i].chance = 100;
+                tr->step[i].ratchet = (uint8_t)clampi(tr->step[i].ratchet, 1, 4);
+                tr->step[i].note = (int8_t)clampi(tr->step[i].note, -36, 36);
+            }
+            for (k = 0; k < WZ_NLOCK; k++) {
+                if (tr->lock_par[k] >= WZ_NPAR)
+                    tr->lock_par[k] = WZ_NOLOCK;
+                for (i = 0; i < WZ_STEPS; i++)
+                    if (tr->lock[k][i] > 100)
+                        tr->lock[k][i] = WZ_NOLOCK;
+            }
+        }
+    }
+    return 0;
 }
 static int user_save(int u, const wz_song_t *s)
 {
@@ -181,7 +218,7 @@ static struct {
 /* REC: one turn of the selected track, the knobs turned written as locks */
 static struct {
     int state;                           /* 0 off, 1 armed (the next bar), 2 taking */
-    int track;
+    int track, src;                      /* the track, the song slot it plays from */
     uint32_t start, len, last_s16;
     uint8_t lane_of[WZ_NPAR];            /* a turned parameter's lane + 1 (0: not turned) */
     uint8_t val[WZ_NPAR];
@@ -224,7 +261,6 @@ static void int_text(int32_t v, char *b)
     *b = 0;
 }
 static void int_cat(char *d, int32_t v) { int_text(v, d + slen(d)); }
-static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 void app_say(const char *a, const char *b)
 {
@@ -272,15 +308,22 @@ static int knob_par(int page, int k)
     }
 }
 
+/* a 0..100 value's bin of n, as the engine reads it ((int)(v * 0.01 * (n - 0.01))) */
+static int bin(int v, int n)
+{
+    int b = (int)((float)clampi(v, 0, 100) * 0.01f * ((float)n - 0.01f));
+    return clampi(b, 0, n - 1);
+}
+
 static void par_text(int t, int p, int v, char *out)
 {
     out[0] = 0;
     if (p == P_LRATE)
-        text_cat(out, RATE_NAME[v * 9 / 101]);
+        text_cat(out, RATE_NAME[bin(v, 9)]);
     else if (p == P_LSHAPE)
-        text_cat(out, SHAPE_NAME[v * 6 / 101]);
+        text_cat(out, SHAPE_NAME[bin(v, 6)]);
     else if (p == P_LDEST)
-        text_cat(out, DEST_NAME[v * 8 / 101]);
+        text_cat(out, DEST_NAME[bin(v, 8)]);
     else if (p == P_PAN) {
         if (v == 50)
             text_cat(out, "C");
@@ -289,14 +332,14 @@ static void par_text(int t, int p, int v, char *out)
             int_cat(out, v < 50 ? 50 - v : v - 50);
         }
     } else if (t == T_STAB && p == P_E0)
-        text_cat(out, CHORD_NAME[v * 8 / 101]);
+        text_cat(out, CHORD_NAME[bin(v, 8)]);
     else if (t == T_STAB && p == P_E4)
-        int_text(1 + v * 4 / 101, out);
+        int_text(1 + bin(v, 4), out);
     else if (t == T_LOOP && p == P_E5) {
         static const char *const O[4] = {"-1", "0", "+1", "+2"};
-        text_cat(out, O[v * 4 / 101]);
+        text_cat(out, O[bin(v, 4)]);
     } else if (t == T_CLAP && p == P_E2)
-        int_text(1 + v * 5 / 101, out);
+        int_text(1 + bin(v, 5), out);
     else
         int_text(v, out);
 }
@@ -370,7 +413,7 @@ static void knob_text(int page, int k, char *out)
         break;
     }
     case PG_LOCK * 4 + 2: text_cat(out, "TURN"); break;
-    case PG_FX * 4 + 0: text_cat(out, ECHO_NAME[wz.fxk[0] * 6 / 101]); break;
+    case PG_FX * 4 + 0: text_cat(out, ECHO_NAME[bin(wz.fxk[0], 6)]); break;
     case PG_FX * 4 + 1: int_text(wz.fxk[1], out); break;
     case PG_FX * 4 + 2: int_text(wz.fxk[2], out); break;
     case PG_FX * 4 + 3: int_text(wz.fxk[3], out); break;
@@ -428,18 +471,23 @@ static void rec_turned(int t, int p, int v)
 static void rec_frame(void)
 {
     uint32_t now = wz_st.s16;
-    if (rec.state == 1 && wz.playing && (now & 15u) == 0u && now != rec.last_s16) {
+    if (rec.state == 1 && wz.playing && now / 16u != rec.last_s16 / 16u) {
         rec.state = 2;
-        rec.start = now;
+        rec.start = now & ~15u;
+        rec.src = wz_src[rec.track];
         rec.len = trk(rec.track)->len ? trk(rec.track)->len : 16u;
-        rec.last_s16 = now;
+        rec.last_s16 = rec.start;
         app_say("REC", "TAKING");
+    }
+    if (rec.state == 2 && wz_src[rec.track] != rec.src) {   /* (the part went over to the next song) */
+        rec.state = 0;
+        app_say("REC", "STOPPED");
     }
     if (rec.state == 2) {
         wz_track_t *tr = trk(rec.track);
         uint32_t n = tr->len ? tr->len : 16u;
         while (rec.last_s16 < now && rec.last_s16 < rec.start + rec.len) {
-            uint32_t idx = (rec.last_s16 - rec.start) % n;
+            uint32_t idx = rec.last_s16 % n;   /* (the step the render played then) */
             int p;
             for (p = 0; p < WZ_NPAR; p++)
                 if (rec.lane_of[p])
@@ -617,13 +665,20 @@ static int preset_take(int p)
 {
     int slot;
     wz_song_t *s;
-    if (p < NUSER && (!user_has[p] || user_load(p, &song_io) != 0))
+    if (p < NUSER && !user_has[p])
         return 0;
     if (wz.playing) {
-        slot = wz_free_slot();
-        if (slot < 0 || wz_want_song)
+        if (wz_want_song)
             return -1;
+        wz_song_unready();             /* (a song waiting there: no move to it while it is written) */
+        slot = wz_free_slot();
+        if (slot < 0)
+            return -1;
+        if (p < NUSER && user_load(p, &song_io) != 0)
+            return 0;
     } else {
+        if (p < NUSER && user_load(p, &song_io) != 0)
+            return 0;
         int t;
         slot = wz_src[T_KICK] & 1;
         for (t = 0; t < WZ_NTRACK; t++)
@@ -725,7 +780,17 @@ static void key_down(uint32_t key, int vel)
     case PG_TRIG: {
         wz_track_t *tr = sel_tr();
         int idx = ui.win[ui.track] * 16 + w;
-        if (idx < tr->len) {
+        if (rec.state == 2 && wz.playing && rec.track == ui.track) {   /* REC: a hit on the step playing */
+            idx = wz_st.pos[ui.track];
+            tr->step[idx].v = (uint8_t)(WZ_ON | clampi(vel, 20, 127));
+            if (noted(ui.track)) {     /* (a pitched one: the key's note, as the keys play it) */
+                audition(w, vel);
+                tr->step[idx].note = (int8_t)(wz.audition - 1 - 12);
+            } else
+                audition(7, vel);
+            ui.step = idx;
+            wz_touched(ui.track);
+        } else if (idx < tr->len) {
             tr->step[idx].v ^= WZ_ON;
             if (tr->step[idx].v & WZ_ON)
                 tr->step[idx].v = (uint8_t)(WZ_ON | clampi(vel, 20, 127));
@@ -1521,6 +1586,8 @@ int app_expect(const char *what, int *got)
         *got = wz_st.moving;
     else if (!strcmp(what, "amute"))
         *got = (int)wz_st.amute;
+    else if (!strcmp(what, "kick_out"))   /* the hands keep the kick out (a break) */
+        *got = (int)(wz_st.amute & 1u);
     else if (!strcmp(what, "step"))
         *got = ui.step;
     else if (!strcmp(what, "steps")) {  /* the selected track's first sixteen steps on, as bits */

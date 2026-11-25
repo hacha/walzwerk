@@ -376,7 +376,7 @@ static void params(void)
     const uint32_t held = wz.fx_held | fx_auto;
     const float throw_ = held & (1u << FX_THROW) ? 0.7f : 0.0f, wash = held & (1u << FX_WASH) ? 0.9f : 0.0f,
                 dub = held & (1u << FX_DUB) ? 0.5f : 0.0f;
-    const float frac = sp16 > 0.0f ? pos16 / sp16 : 0.0f;
+    const float frac = sp16 > 0.0f ? clampf(pos16 / sp16, 0.0f, 0.999f) : 0.0f;   /* (pos16 can pass sp16 a little) */
     for (t = 0; t < WZ_NTRACK; t++) {
         wz_track_t *tr = TR(t);
         eff_t *e = &EF[t];
@@ -750,13 +750,17 @@ void wz_render(float *l, float *r, uint32_t n)
         sp16 = WZ_SR * 60.0f / bpm_now * 0.25f;
         wz_st.bpm_now = bpm_now;
     }
-    if (!wz.playing) {
-        if (s16 || pos16 > 0.0f) {     /* stopped: back to the start, the queue dropped */
-            s16 = 0;
-            nev = 0;
-            hands_stop();
+    {
+        static int was_playing;
+        if (!wz.playing) {
+            if (was_playing) {         /* stopped: back to the start, the queue dropped */
+                s16 = 0;
+                nev = 0;
+                hands_stop();
+            }
+            pos16 = sp16;              /* (the first sixteenth at once when PLAY comes) */
         }
-        pos16 = sp16;                  /* (the first sixteenth at once when PLAY comes) */
+        was_playing = wz.playing;
     }
     sequence(n);
     glides();

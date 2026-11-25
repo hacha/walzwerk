@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# FLOW (the default) for 15 minutes: the song goes round again and never falls silent (tools/levels.py flow.wav);
+# HOME's keys: BREAK (the kick and the bass out), DROP (back at once), NEXT (a song like this one, part by part)
+wait 2500
+expect mode 1
+tap PLAY
+wav flow.wav
+wait 600000
+expect playing 1
+tapkey w1
+wait 8000
+expect section 1
+expect kick_out 1
+shot flow_break.png
+tapkey w2
+wait 2500
+expect kick_out 0
+tapkey w3
+wait 20000
+expect moving 1
+shot flow_next.png
+wait 280000
+expect moving 0
+wavstop

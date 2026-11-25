@@ -131,7 +131,8 @@ extern volatile uint8_t wz_want_song;  /* 1: the hands wait for a song in the ot
 extern volatile uint8_t wz_want_style, wz_want_root;
 extern volatile uint16_t wz_want_bpm10, wz_want_seed;
 void wz_gen(wz_song_t *s, int style, int root, int bpm10, uint32_t seed);   /* gen.c */
-void wz_song_ready(void);              /* the other slot holds the new song */
+void wz_song_ready(void);
+void wz_song_unready(void);            /* the other slot about to be written again: no move to it yet */              /* the other slot holds the new song */
 int wz_free_slot(void);                /* the slot no track plays from (-1: both in use) */
 void wz_move_to_other(int bars);       /* move to the song in the other slot, part by part, over about bars */
 
