@@ -461,7 +461,10 @@ static void knob_text(int page, int k, char *out)
     case PG_AUTO * 4 + 1:
         if (wz.auto_seed)
             int_text(wz.auto_seed, out);
-        else
+        else if (wz.mode == MODE_AUTO && wz.playing && wz_st.set_seed) {   /* (the set playing: its number) */
+            text_cat(out, "NEW ");
+            int_cat(out, wz_st.set_seed);
+        } else
             text_cat(out, "NEW");
         break;
     case PG_AUTO * 4 + 2: int_text(wz.auto_fx, out); break;
@@ -1027,6 +1030,7 @@ static void button_down(int b)
 {
     switch (b) {
     case B_PLAY:
+        wz.stir = wz.stir * 2654435761u + plat_ms();   /* (a human's timing: the only thing that differs at boot) */
         wz.playing = !wz.playing;
         app_say(wz.playing ? "PLAY" : "STOP", "");
         break;

@@ -91,6 +91,7 @@ typedef struct {
     volatile uint8_t cue;              /* HOME's keys: CUE_* asked, taken at the next bar */
     volatile uint8_t auto_len;         /* AUTO PLAY's length: 0 30 min, 1 60, 2 90, 3 endless */
     volatile uint16_t auto_seed;       /* 0: a new one each start */
+    volatile uint32_t stir;            /* the UI's clock at each PLAY: NEW's sets differ from boot to boot */
     volatile uint8_t auto_start;       /* the style it starts in */
     volatile uint8_t auto_fx;          /* how much it plays the effects (0..100) */
     volatile uint8_t lights_unused;
@@ -114,6 +115,7 @@ typedef struct {
     volatile uint8_t song_n;           /* AUTO PLAY: the song number in the set (1..) */
     volatile uint32_t set_bars;        /* AUTO PLAY: bars since it began */
     volatile uint32_t set_total;       /* its planned bars (0: endless) */
+    volatile uint16_t set_seed;        /* its number (SEED's: NEW's too, to play it again) */
     volatile uint8_t moving;           /* a move to the other song under way */
     volatile float bpm_now;
     volatile uint32_t ticks[WZ_NTRACK + 2];   /* the render's time, each track's, the voices' extra, the bus's

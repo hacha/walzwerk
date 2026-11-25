@@ -7,7 +7,7 @@
 import re, sys, collections
 rows = []
 for line in open(sys.argv[1]):
-    m = re.match(r'bar\s+(\d+) song\s+(\d+)\.\s*(\d+)/\s*(\d+) (\S) (\S{11}) mv(\d) fx (\S+) bpm ([\d.]+)', line)
+    m = re.match(r'bar\s+(\d+) song\s+(\d+)\.\s*(\d+)/\s*(\d+) (\S) (\S{11}) mv(\d) fx (\S+) bpm ([\d.]+)(?: (\S+))?', line)
     if m:
         rows.append(m.groups())
 chg = collections.Counter()
@@ -42,3 +42,25 @@ for r in rows:
             fx[NAMES[i]] += 1
 print("effect bars:", dict(fx))
 print("bpm path:", [songs[k][0][8] for k in songs])
+runs = []                              # the longest stretch of a song's groove with no part coming or going
+for v in songs.values():
+    best = run = 0; prev = None
+    for r in v:
+        if r[4] == 'G' and r[6] == '0' and r[5] == prev:
+            run += 1
+        else:
+            run = 1 if r[4] == 'G' else 0
+        prev = r[5]; best = max(best, run)
+    runs.append(best)
+print("longest unchanged groove per song (bars):", runs)
+steps, lowcut, run = [], [], None       # each move: its tempo change, and whether a bar of LOW CUT came in it
+for r in rows:
+    if r[6] == '1':
+        if run is None:
+            run = [float(r[8]), float(r[8]), 0]
+        run[1] = float(r[8]); run[2] |= (int(r[7], 16) >> 7) & 1
+    elif run is not None:
+        steps.append(round(run[1] - run[0], 1)); lowcut.append(run[2]); run = None
+print("tempo change per move:", steps, " moves with LOW CUT: %d/%d" % (sum(lowcut), len(lowcut)))
+if any(len(r) > 9 and r[9] for r in rows):
+    print("styles:", [songs[k][0][9] for k in songs])

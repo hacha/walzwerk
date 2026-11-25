@@ -106,6 +106,23 @@ static void song_plan(int slot, uint32_t at_bar)
         r = r * 1664525u + 1013904223u;
         H.thr[t] = t == T_KICK ? 0.0f : THR[st][t] + ((float)(r >> 24) * (1.0f / 255.0f) - 0.5f) * 0.2f;
     }
+    {                                  /* one part, at least, comes and goes with the wave (in at its 0.80 and 0.87,
+                                        * out at 0.72 and 0.77): the percussion's nearest, else the loop's or the
+                                        * chord's; else a song of the same parts for minutes */
+        static const uint8_t TG[6] = {T_OPEN, T_RIDE, T_TOM, T_METAL, T_LOOP, T_STAB};
+        int i, best = -1;
+        float bd = 9.0f;
+        for (i = 0; i < 6; i++) {
+            float d = H.thr[TG[i]] - 0.79f;
+            d = d < 0.0f ? -d : d;
+            if (i == 4 && best >= 0)
+                break;
+            if (has_notes(&s->tr[TG[i]]) && d < bd)
+                bd = d, best = TG[i];
+        }
+        if (best >= 0)
+            H.thr[best] = 0.79f;
+    }
     {                                  /* the part whose tone sweeps: the loop, the chords or the hats */
         static const uint8_t SW[4] = {T_LOOP, T_STAB, T_HAT, T_METAL};
         H.sweep_t = SW[(r >> 12) & 3u];
@@ -273,6 +290,7 @@ static void move_bar(void)
     if (done) {                        /* over: the new song is the song */
         if ((wz.mode == MODE_AUTO || wz.mode == MODE_FLOW) && H.bpm_to > 40.0f)
             wz.bpm = H.bpm_to;         /* (at its own tempo) */
+        wz_st.section = SEC_GROOVE;    /* (its fifth phrase: past its intro, before any break) */
         H.moving = 0;
         wz_st.moving = 0;
         song_ready = 0;
@@ -291,6 +309,14 @@ static void ask_next(void)
 {
     float p = H.set_total ? (float)H.set_bar / (float)H.set_total : 0.5f, arc;
     uint32_t r = rnd();
+    if (H.set_on) {                    /* (the set's path from its SEED: a number plays the same set again) */
+        r = (uint32_t)H.set_seed * 2654435761u + (uint32_t)H.song_n * 0x9E3779B9u;
+        r ^= r >> 16;
+        r *= 0x7FEB352Du;
+        r ^= r >> 15;
+        r *= 0x846CA68Bu;
+        r ^= r >> 16;
+    }
     int st, cur = SG(T_KICK)->style, root = SG(T_KICK)->root;
     if (!H.set_on) {                   /* FLOW's or HAND's NEXT: the same style and tempo, a related key */
         static const int8_t MOVE[4] = {0, 7, 5, -2};
@@ -311,15 +337,22 @@ static void ask_next(void)
         st = (r % 3u) == 0u ? ST_HYPNOTIC : (r % 3u) == 1u ? ST_GROOVE : cur;
     else
         st = (r & 1u) ? ST_INDUSTRIAL : ST_GROOVE;
-    if (st == cur && (r >> 8) % 3u == 0u)
-        st = (st + 1 + (int)((r >> 10) % 3u)) % WZ_NSTYLE;
+    if (st == cur && (r >> 8) % 3u == 0u)   /* (another style now and then, but of the set's stage) */
+        st = arc < 0.3f ? (st == ST_DEEP ? ST_HYPNOTIC : ST_DEEP)
+           : arc < 0.7f ? (st == ST_GROOVE ? ST_HYPNOTIC : ST_GROOVE)
+                        : (st == ST_GROOVE ? ST_INDUSTRIAL : ST_GROOVE);
     {                                  /* the key: the same, a fifth, a fourth or the relative's */
         static const int8_t MOVE[6] = {0, 7, 5, 0, -2, 3};
         root = (root + MOVE[(r >> 12) % 6u] + 12) % 12;
     }
     wz_want_style = (uint8_t)st;
     wz_want_root = (uint8_t)root;
-    wz_want_bpm10 = (uint16_t)(10.0f * (128.0f + 10.0f * arc + (float)((r >> 16) % 3u) - 1.0f));
+    {                                  /* the tempo: the set's arc, within 2 BPM of the song playing */
+        int want = (int)(10.0f * (128.0f + 10.0f * arc + (float)((r >> 16) % 3u) - 1.0f)),
+            now = SG(T_KICK)->bpm10;
+        want = want > now + 20 ? now + 20 : want < now - 20 ? now - 20 : want;
+        wz_want_bpm10 = (uint16_t)want;
+    }
     wz_want_seed = (uint16_t)(H.set_seed + (uint16_t)H.song_n * 7919u);
     wz_want_song = 1;
     H.asked = 1;
@@ -335,7 +368,10 @@ static void set_begin(void)
     H.set_total = mins ? (uint32_t)((float)mins * 132.0f / 4.0f) : 0u;
     H.song_n = 1;
     H.asked = 0;
-    H.set_seed = wz.auto_seed ? wz.auto_seed : (uint16_t)(rnd() | 1u);
+    H.set_seed = wz.auto_seed ? wz.auto_seed : (uint16_t)(((rnd() ^ wz.stir * 0x9E3779B9u) >> 7) % 999u + 1u);
+    /* (NEW: 1..999 too, from the engine's chances and the time of PLAY: the AUTO page shows it, to play the set
+     * again by its number) */
+    wz_st.set_seed = H.set_seed;
     wz_st.song_n = 1;
     wz_st.set_total = H.set_total;
 }
@@ -375,13 +411,13 @@ static void hand_fx(void)
     if ((int)(rnd() % 100u) >= often)
         return;
     H.fx_from = (int)s16;
-    if (inbar == 14u && rnd() % 3u == 0u) {   /* now and then two bars: a throw or a sweep into the phrase */
+    if (inbar == 14u && !(H.moving && H.swap_at[T_KICK] == (int16_t)(H.mv_bar + 1u)) && rnd() % 3u == 0u) {   /* now and then two bars: a throw or a sweep into the phrase */
         uint32_t k = rnd() % 3u;
         H.fx_bits = k == 0 ? 1u << FX_THROW : k == 1 ? 1u << FX_LP : 1u << FX_HP;
         H.fx_hold_until = (int)(s16 + 32u);
     } else if (inbar == 15u) {  /* a phrase's last bar: a throw, a sweep or a repeat */
         uint32_t k = rnd() % 4u;
-        H.fx_bits = k == 0 ? (deep && (rnd() & 1u) ? 1u << FX_DUB : 1u << FX_THROW)   /* (DEEP: a dub throw, darker) */
+        H.fx_bits = k == 0 ? (deep ? 1u << FX_DUB : 1u << FX_THROW)   /* (DEEP: the dub throw, darker) */
                   : k == 1 ? 1u << FX_LP : k == 2 ? 1u << FX_HP : 1u << FX_R8;
         H.fx_hold_until = (int)(s16 + 16u);
         if (k == 3)                    /* (the repeat: the bar's last beat only) */
@@ -568,8 +604,10 @@ static void hands_bar(void)
             static unsigned line_fx;
             if (line[0])
                 printf(line, line_fx | log_fx);
-            snprintf(line, sizeof line, "bar %4u song %u.%3u/%3u %c %s mv%d fx %%04x bpm %.1f\n", H.bar - 1u,
-                     (unsigned)H.song_n, H.song_bar, H.song_len, SEC[wz_st.section % 6u], m, H.moving, (double)bpm_now);
+            static const char *const STY[4] = {"HYP", "DEEP", "GRV", "IND"};
+            snprintf(line, sizeof line, "bar %4u song %u.%3u/%3u %c %s mv%d fx %%04x bpm %.1f %s\n", H.bar - 1u,
+                     (unsigned)H.song_n, H.song_bar, H.song_len, SEC[wz_st.section % 6u], m, H.moving, (double)bpm_now,
+                     STY[SG(T_KICK)->style & 3u]);
             line_fx = (unsigned)fx_auto;
             log_fx = 0;
         }

@@ -186,8 +186,8 @@ AUTO PLAY is a DJ-like set. Press HOME again to reach the AUTO page. To start a 
 ![The AUTO page: AUTO OFF, SONG 1 HARD GROOVE, 0 MIN, the shape of the set above, and the knobs Length 60 MIN, Seed NEW, Hands 50 and Mode HAND](img/screen-auto.png "AUTO")
 
 - **K1 LENGTH.** The set lasts 30, 60 or 90 minutes, or goes on without end. It counts from the next set you start.
-- **K2 SEED.** NEW plays a different set each time. A number plays the same set again. It counts from the next set you
-  start.
+- **K2 SEED.** NEW plays a different set each time; while it plays, the knob shows its number (NEW 27, say). A number
+  plays the same set again, if it starts from the same song. It counts from the next set you start.
 - **K3 HANDS.** How often the hands play effects in AUTO, 0 to 100 (default 50; at 0 they play none). In FLOW they play
   them now and then, whatever it is set to. See 10. FX.
 - **K4 MODE.** As on HOME.
