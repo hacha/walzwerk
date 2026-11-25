@@ -201,7 +201,7 @@ Songs follow one another. Each is blended into the next a part at a time over ab
 groove or industrial song, sometimes in half that): hats first, then the percussion, the lines and chords, and last the
 bass and the kick together, after a bar with the lows cut. The tempo rises through the set and eases at the end. The
 styles move from deep and hypnotic towards hard groove and industrial, and back. The last song plays out, thinning to
-the kick (and the air, if the song has it), and the set stops.
+the kick (with the hats or the air, in some songs), and the set stops.
 
 NEXT on HOME takes the next song of the set at once (see 6. HOME and the modes).
 
@@ -257,7 +257,7 @@ the music is stopped, REC waits for PLAY. If the hands move that track over to t
 On TRIG, while REC is recording, the white keys put hits on the step that is playing, with the strength you play them. Tracks
 that play notes take the note of the key.
 
-Hold REC for about a second to clear the selected track's locks. The LOCK page shows them.
+Hold REC for a moment (under a second) to clear the selected track's locks. The LOCK page shows them.
 
 ---
 
