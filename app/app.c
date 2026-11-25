@@ -299,6 +299,43 @@ static wz_song_t *cur_song(void) { return &wz_song[wz_src[T_KICK] & 1u]; }
 static int pitched(int t) { return t == T_LOW || t == T_LOOP || t == T_STAB || t == T_ATMOS; }
 static int noted(int t) { return pitched(t) || t == T_TOM || t == T_METAL; }
 
+/* a song's notes into another scale: a degree to the same degree (between two seven-note scales), else to the
+ * nearest note of the new one (lower on a tie); on the tracks that play the root's notes */
+static int scale_pcs(int scale, int8_t pc[7])
+{
+    int8_t d[7];
+    int i, n = 0;
+    wz_scale_notes(scale, d);
+    for (i = 0; i < 7; i++)
+        if (d[i] < 12)
+            pc[n++] = d[i];
+    return n;
+}
+static void rescale(wz_song_t *s, int from, int to)
+{
+    int8_t a[7], b[7];
+    int na = scale_pcs(from, a), nb = scale_pcs(to, b), t, i, k;
+    for (t = 0; t < WZ_NTRACK; t++) {
+        if (!pitched(t))
+            continue;
+        for (i = 0; i < WZ_STEPS; i++) {
+            int n = s->tr[t].step[i].note, oct = (n + 120) / 12 - 10, pc = n - oct * 12, best = 0, bd = 99, deg = -1;
+            for (k = 0; k < na; k++)
+                if (a[k] == pc)
+                    deg = k;
+            if (deg >= 0 && na == 7 && nb == 7)
+                best = b[deg];
+            else
+                for (k = 0; k <= nb; k++) {   /* (k == nb: the root an octave up) */
+                    int c = k < nb ? b[k] : 12, d = c > pc ? c - pc : pc - c;
+                    if (d < bd)
+                        bd = d, best = c;
+                }
+            s->tr[t].step[i].note = (int8_t)clampi(oct * 12 + best, -24, 24);
+        }
+    }
+}
+
 /* ------------------------------------------------------------- the knobs --- */
 static const char *const MODE_NAME[WZ_NMODE] = {"HAND", "FLOW", "AUTO"};
 static const char *const SHAPE_NAME[WZ_NLSHAPE] = {"SINE", "TRI", "DOWN", "UP", "SQUARE", "RANDOM"};
@@ -659,9 +696,13 @@ static void knob_turn(int k, int e)
         sel_song()->root = (uint8_t)((r + 12) % 12);
         break;
     }
-    case PG_ARP * 4 + 1:
-        sel_song()->scale = (uint8_t)clampi(sel_song()->scale + (e > 0 ? 1 : -1), 0, WZ_NSCALE - 1);
+    case PG_ARP * 4 + 1: {
+        int was = sel_song()->scale;
+        sel_song()->scale = (uint8_t)clampi(was + (e > 0 ? 1 : -1), 0, WZ_NSCALE - 1);
+        if (sel_song()->scale != was)
+            rescale(sel_song(), was, sel_song()->scale);
         break;
+    }
     case PG_ARP * 4 + 2:
         if (noted(ui.track)) {
             arp_seed += (uint32_t)(e > 0 ? 7919 : 104729);
@@ -844,7 +885,7 @@ static void key_down(uint32_t key, int vel)
     if (b >= 0) {
         if (ui.page == PG_FX) {        /* FX: the tracks muted and back */
             wz.mute ^= 1u << b;
-            app_say(wz_track_name(b), wz.mute >> b & 1u ? "MUTED" : "ON");
+            app_say(wz_track_name(b), wz.mute >> b & 1u ? "MUTED" : wz_st.amute >> b & 1u ? "ON, HANDS HAVE IT OUT" : "ON");
         } else {
             select_track(b);
             app_say("TRACK", wz_track_name(b));
@@ -1239,7 +1280,12 @@ static void draw_gauges(uint32_t now, int y0)
         int p = knob_par(ui.page, k), y = y0 + k * 19, v = p >= 0 ? sel_tr()->par[p] : 0;
         int hot = now - ui.turned_at[k] < 600u;
         cv_text(8, y, &FONT_T, knob_label(ui.page, k), hot ? C_HOT : C_LABEL);
-        draw_bar(76, y + 3, 110, 6, v, 100, hot ? heat(210 + v / 2) : heat(70 + v * 140 / 100));
+        if (p == P_LSHAPE || p == P_LDEST) {   /* a choice: its places, the chosen one lit */
+            int n = p == P_LSHAPE ? WZ_NLSHAPE : WZ_NLDEST, at = v * n / 101, i, w = (110 + 2) / n;
+            for (i = 0; i < n; i++)
+                cv_rect(76 + i * w, y + 3, w - 2, 6, i == at ? (hot ? C_HOT : C_ORANGE) : C_LANE);
+        } else
+            draw_bar(76, y + 3, 110, 6, v, 100, hot ? heat(210 + v / 2) : heat(70 + v * 140 / 100));
         knob_text(ui.page, k, t);
         cv_text(194, y, &FONT_T, t, hot ? C_HOT : C_ORANGE);
     }
@@ -1315,10 +1361,10 @@ static void draw_fx(void)
         }
     }
     for (t = 0; t < WZ_NTRACK; t++) {  /* the mutes, in the black keys' order */
-        int x = 6 + t * 21, mu = (int)((wz.mute >> t) & 1u), m = wz_st.meter[t];
-        cv_rect(x, 104, 19, 18, mu ? C_DARK : mix565(C_LANE, heat(60 + m / 2), m));
-        cv_rect(x, 121, 19, 1, mu ? C_DARK : mix565(C_LANE, TEMPER[GROUP[t]], 120));
-        cv_text(x + 3, 107, &FONT_T, SHORT[t], mu ? C_FAINT : m > 140 ? C_HOT : C_LABEL);
+        int x = 6 + t * 21, mu = (int)((wz.mute >> t) & 1u), out = (int)((wz_st.amute >> t) & 1u), m = wz_st.meter[t];
+        cv_rect(x, 104, 19, 18, mu ? C_DARK : out ? mix565(C_DARK, TEMPER[GROUP[t]], 16) : mix565(C_LANE, heat(60 + m / 2), m));
+        cv_rect(x, 121, 19, 1, mu ? C_DARK : mix565(C_LANE, TEMPER[GROUP[t]], out ? 50 : 120));
+        cv_text(x + 3, 107, &FONT_T, SHORT[t], mu ? C_FAINT : out ? C_STEEL : m > 140 ? C_HOT : C_LABEL);
     }
 }
 
