@@ -552,8 +552,13 @@ static void hands_bar(void)
             for (t = 0; t < WZ_NTRACK; t++)
                 m[t] = (amute >> t & 1u) ? '.' : (wz_src[t] != wz_src[T_KICK] ? 'n' : "KLCHORTMPSA"[t]);
             m[WZ_NTRACK] = 0;
-            printf("bar %4u song %u.%3u/%3u %c %s mv%d fx %04x bpm %.1f\n", H.bar - 1u, (unsigned)H.song_n, H.song_bar,
-                   H.song_len, SEC[wz_st.section % 6u], m, H.moving, (unsigned)(fx_auto | log_fx), (double)bpm_now);
+            static char line[96];      /* (a bar's line printed as the next begins: the effects over all of it) */
+            static unsigned line_fx;
+            if (line[0])
+                printf(line, line_fx | log_fx);
+            snprintf(line, sizeof line, "bar %4u song %u.%3u/%3u %c %s mv%d fx %%04x bpm %.1f\n", H.bar - 1u,
+                     (unsigned)H.song_n, H.song_bar, H.song_len, SEC[wz_st.section % 6u], m, H.moving, (double)bpm_now);
+            line_fx = (unsigned)fx_auto;
             log_fx = 0;
         }
     }
