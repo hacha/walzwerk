@@ -1,0 +1,37 @@
+# Walzwerk
+
+![Walzwerk](app/docs/img/screen-home.png)
+
+A techno groovebox and a generative techno player for the M-VAVE FM-1.
+
+Eleven tracks play on a grid of sixteenth steps: a kick, a bass, percussion, a hypnotic line, chords and a held
+atmosphere. You can write every step yourself, let "the hands" arrange the song as it plays, or start AUTO PLAY and let a
+whole set of songs play out, one blended into the next. Four styles, from deep and hypnotic to hard and industrial, set
+what the songs sound like. The manual: [app/docs/MANUAL.md](app/docs/MANUAL.md) (日本語:
+[app/docs/MANUAL.ja.md](app/docs/MANUAL.ja.md)).
+
+**Status: a first version, in development.** It is not on any firmware hub yet, and it has not been tried on a real FM-1:
+so far it has only run in the host simulator. Expect rough edges. It reads nothing another firmware saved (projects,
+presets, samples), and that may not be there when you go back to it: back it up first.
+
+## Build
+
+```sh
+./build.sh --host                     # host simulator (a C compiler is enough)
+./test.sh                             # the quick host tests (first, edit, pages, flow, auto)
+./test.sh auto60 balance              # the long renders
+./build.sh --web && ./serve.sh        # the emulator in the browser: http://localhost:8000/ (needs Emscripten)
+./build.sh                            # device firmware: app/build/walzwerk.fwsc
+./install.sh                          # write it to an FM-1 connected by USB
+```
+
+The tests write WAVs into `app/build/host`. `tools/` has scripts that analyse them: `levels.py`, `balance.py`,
+`spectrum.py` and `hit.py`.
+
+## Licence
+
+GPL-3.0-only (see LICENSE). Built on [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal
+(MPL-2.0; the app started from its template app) and felucca-bsp, from
+[Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita, Hügelton Instruments. See `base/LICENSING.md` and
+`base/CREDITS.md`. "M-VAVE" and "FM-1" are trademarks of their owners; Walzwerk is independent firmware, not affiliated
+with or endorsed by them.
