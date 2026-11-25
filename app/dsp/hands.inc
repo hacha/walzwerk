@@ -127,7 +127,7 @@ static float energy_at(uint32_t ph, uint32_t nph)
     if (H.brk_at >= 0 && (int)ph == H.brk_at + H.brk_len)
         return 1.0f;
     if (ph + 4u >= nph && H.ending) {  /* the set's end: down to the kick and the air */
-        static const float END[4] = {0.55f, 0.36f, 0.2f, 0.06f};
+        static const float END[4] = {0.62f, 0.44f, 0.24f, 0.06f};   /* (a few parts a phrase) */
         return END[ph + 4u - nph < 4u ? ph + 4u - nph : 3u];
     }
     if (ph + 4u >= nph)
@@ -335,8 +335,17 @@ static void hand_fx(void)
     uint32_t inbar = H.song_bar % 16u;
     int brk_end = H.in_break && !H.cue_break && H.brk_at >= 0 && (H.song_bar % 8u) == 6u &&
                   (int)(H.song_bar / 8u) + 1 == H.brk_at + H.brk_len;
+    int brk_start = H.in_break && !H.cue_break && H.brk_at >= 0 && H.song_bar == (uint32_t)H.brk_at * 8u;
+    int deep = SG(T_KICK)->style == ST_DEEP;
     if (H.fx_hold_until)
         return;
+    if (brk_start && often > 0 && rnd() % 100u < 60u) {   /* a break's first bar: the space washed (the kick's gap
+                                                           * filled with its tail) */
+        H.fx_from = (int)s16;
+        H.fx_bits = 1u << FX_WASH;
+        H.fx_hold_until = (int)(s16 + 16u);
+        return;
+    }
     if (brk_end && often > 0) {        /* a break's last two bars: the riser */
         H.fx_from = (int)s16;
         H.fx_bits = 1u << FX_RISER;
@@ -360,7 +369,8 @@ static void hand_fx(void)
         H.fx_hold_until = (int)(s16 + 32u);
     } else if (inbar == 15u) {  /* a phrase's last bar: a throw, a sweep or a repeat */
         uint32_t k = rnd() % 4u;
-        H.fx_bits = k == 0 ? 1u << FX_THROW : k == 1 ? 1u << FX_LP : k == 2 ? 1u << FX_HP : 1u << FX_R8;
+        H.fx_bits = k == 0 ? (deep && (rnd() & 1u) ? 1u << FX_DUB : 1u << FX_THROW)   /* (DEEP: a dub throw, darker) */
+                  : k == 1 ? 1u << FX_LP : k == 2 ? 1u << FX_HP : 1u << FX_R8;
         H.fx_hold_until = (int)(s16 + 16u);
         if (k == 3)                    /* (the repeat: the bar's last beat only) */
             H.fx_from = (int)(s16 + 12u);

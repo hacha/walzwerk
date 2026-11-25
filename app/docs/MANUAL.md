@@ -347,8 +347,9 @@ The white keys are sixteen effects. Each one works while you hold it, and stops 
 On this page the black keys mute and unmute the tracks. The strip under the effects shows them: a track you muted is
 dark, and a track the hands keep out for now is grey.
 
-In FLOW and AUTO the hands sometimes play some of the effects themselves (THROW, LP, HP, 1/8, GATE and RISER, mostly
-at the end of a phrase or a break), and their keys light.
+In FLOW and AUTO the hands sometimes play some of the effects themselves, and their keys light: THROW, DUB, LP, HP,
+1/8 or GATE near the end of a phrase, WASH as a break begins, RISER as it ends, and LOW CUT for the bar before the bass
+and the kick go over to the next song.
 
 ---
 
