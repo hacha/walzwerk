@@ -14,7 +14,7 @@ expect section 1
 expect kick_out 1
 shot flow_break.png
 tapkey w2
-wait 2500
+wait 8000
 expect kick_out 0
 tapkey w3
 wait 20000

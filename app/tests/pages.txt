@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# Every page's screen with a busy song (HARD GROOVE 1, everything playing): p_*.png
+wait 2500
+tap HOME
+turn K4 -1
+turn PRESET 32
+wait 1200
+tap PLAY
+wait 6000
+shot p_home.png
+tap HOME
+shot p_auto.png
+tapkey b8
+tap SEQ
+wait 50
+shot p_trig.png
+tap SEQ
+tapkey w5
+shot p_step.png
+tap SEQ
+shot p_lock.png
+tap EDIT
+turn K2 3
+shot p_edit1.png
+tap EDIT
+shot p_edit2.png
+tap ENV
+shot p_env.png
+tapkey b3
+tap LFO
+shot p_lfo.png
+tap SEL
+shot p_mix.png
+tap FX
+key w5 down
+key w9 down
+wait 300
+shot p_fx.png
+key w5 up
+key w9 up
+tapkey b2
+wait 100
+shot p_fx_mute.png
+tapkey b2
+tapkey b8
+tap ARP
+shot p_arp.png
+tap GLO
+wait 1200
+shot p_glo.png
+tap HOME
+tapkey w1
+wait 8000
+shot p_home_break.png

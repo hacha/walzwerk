@@ -39,16 +39,16 @@ const char *wz_track_name(int t) { return t >= 0 && t < WZ_NTRACK ? NAME[t] : ""
 
 static const char *const PNAME[WZ_NTRACK][12] = {
     {"TUNE", "DRIVE", "CLICK", "TONE", "HOLD", "RUMBLE", "DUCK", "GRIT", "ATTACK", "DECAY", "PUNCH", "SWEEP"},
-    {"WAVE", "CUTOFF", "RES", "DRIVE", "FM", "SUB", "DETUNE", "GLIDE", "ATTACK", "DECAY", "ENV", "ENV T"},
-    {"TONE", "SPREAD", "BURSTS", "DRIVE", "SNARE", "BODY", "COLOR", "ROOM", "ATTACK", "DECAY", "BEND", "BEND T"},
-    {"TONE", "METAL", "RES", "PITCH", "BELL", "DRIVE", "SPREAD", "GRIT", "ATTACK", "DECAY", "SWEEP", "SWP T"},
-    {"TONE", "METAL", "RES", "PITCH", "BELL", "DRIVE", "SPREAD", "GRIT", "ATTACK", "DECAY", "SWEEP", "SWP T"},
-    {"TONE", "METAL", "RES", "PITCH", "BELL", "DRIVE", "SPREAD", "GRIT", "ATTACK", "DECAY", "SWEEP", "SWP T"},
-    {"TUNE", "TONE", "NOISE", "DRIVE", "LOWPASS", "SPREAD", "RING", "GRIT", "ATTACK", "DECAY", "BEND", "BEND T"},
-    {"PITCH", "RATIO", "INDEX", "NOISE", "FILTER", "RES", "DRIVE", "SPREAD", "ATTACK", "DECAY", "STRIKE", "STRK T"},
-    {"WAVE", "CUTOFF", "RES", "DRIVE", "DETUNE", "OCTAVE", "ACCENT", "GLIDE", "ATTACK", "DECAY", "ENV", "ENV T"},
-    {"CHORD", "CUTOFF", "RES", "DETUNE", "VOICES", "SPREAD", "DRIVE", "WAVE", "ATTACK", "DECAY", "ENV", "ENV T"},
-    {"COLOR", "MOTION", "DRONE", "RES", "TUNE", "AIR", "DARK", "GRIT", "ATTACK", "DECAY", "BLOOM", "BLM T"},
+    {"WAVE", "CUTOFF", "RES", "DRIVE", "FM", "SUB", "DETUNE", "GLIDE", "ATTACK", "DECAY", "ENV AMT", "ENV TIME"},
+    {"TONE", "SPREAD", "BURSTS", "DRIVE", "SNARE", "BODY", "COLOR", "ROOM", "ATTACK", "DECAY", "BEND", "BEND TIME"},
+    {"TONE", "METAL", "RES", "PITCH", "BELL", "DRIVE", "SPREAD", "GRIT", "ATTACK", "DECAY", "SWEEP", "SWP TIME"},
+    {"TONE", "METAL", "RES", "PITCH", "BELL", "DRIVE", "SPREAD", "GRIT", "ATTACK", "DECAY", "SWEEP", "SWP TIME"},
+    {"TONE", "METAL", "RES", "PITCH", "BELL", "DRIVE", "SPREAD", "GRIT", "ATTACK", "DECAY", "SWEEP", "SWP TIME"},
+    {"TUNE", "TONE", "NOISE", "DRIVE", "LOWPASS", "SPREAD", "RING", "GRIT", "ATTACK", "DECAY", "BEND", "BEND TIME"},
+    {"PITCH", "RATIO", "INDEX", "NOISE", "FILTER", "RES", "DRIVE", "SPREAD", "ATTACK", "DECAY", "STRIKE", "STRK TIME"},
+    {"WAVE", "CUTOFF", "RES", "DRIVE", "DETUNE", "OCTAVE", "ACCENT", "GLIDE", "ATTACK", "DECAY", "ENV AMT", "ENV TIME"},
+    {"CHORD", "CUTOFF", "RES", "DETUNE", "VOICES", "SPREAD", "DRIVE", "WAVE", "ATTACK", "DECAY", "ENV AMT", "ENV TIME"},
+    {"COLOR", "MOTION", "DRONE", "RES", "TUNE", "AIR", "DARK", "GRIT", "ATTACK", "DECAY", "BLOOM", "BLM TIME"},
 };
 static const char *const PNAME_REST[8] = {"RATE", "SHAPE", "DEST", "DEPTH", "LEVEL", "PAN", "ECHO", "REVERB"};
 const char *wz_par_name(int t, int p)
@@ -59,7 +59,7 @@ const char *wz_par_name(int t, int p)
 }
 static const char *const STYLE[WZ_NSTYLE] = {"HYPNOTIC", "DEEP", "HARD GROOVE", "INDUSTRIAL"};
 const char *wz_style_name(int s) { return s >= 0 && s < WZ_NSTYLE ? STYLE[s] : ""; }
-static const char *const SCALE[WZ_NSCALE] = {"MINOR", "PHRYGIAN", "DORIAN", "HARMONIC", "PENTATONIC"};
+static const char *const SCALE[WZ_NSCALE] = {"MINOR", "PHRYGIAN", "DORIAN", "HARMONIC", "PENTA"};
 const char *wz_scale_name(int s) { return s >= 0 && s < WZ_NSCALE ? SCALE[s] : ""; }
 static const int8_t SCALE_NOTES[WZ_NSCALE][7] = {{0, 2, 3, 5, 7, 8, 10}, {0, 1, 3, 5, 7, 8, 10}, {0, 2, 3, 5, 7, 9, 10},
                                                  {0, 2, 3, 5, 7, 8, 11}, {0, 3, 5, 7, 10, 12, 15}};

@@ -410,7 +410,8 @@ static void hands_bar(void)
         if (H.cue_drop)
             H.cue_break = 0, H.cue_drop = 0, amute = 0;
     } else {
-        if (H.cue_drop) {              /* a drop asked: now, as a phrase's first bar at full energy */
+        if (H.cue_drop && (H.song_bar % 4u) == 0u) {   /* a drop asked: on the next four bars, as a phrase's first
+                                                         * bar at full energy (the four-bar parts kept in step) */
             uint32_t ph;
             if ((H.song_bar % 8u) != 0u)
                 H.song_bar = (H.song_bar / 8u + 1u) * 8u;

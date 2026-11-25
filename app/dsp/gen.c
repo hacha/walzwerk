@@ -450,6 +450,79 @@ static void atmos(wz_track_t *tr, int style)
     jit(tr, P_DEC, 65, 85);
 }
 
+/* ------------------------------------------------------------- four bars --- */
+/* a one-bar part made four, the fourth answering the first three (its steps and locks copied, then changed) */
+static void four(wz_track_t *tr)
+{
+    int b, i, k;
+    for (b = 1; b < 4; b++)
+        for (i = 0; i < 16; i++) {
+            tr->step[b * 16 + i] = tr->step[i];
+            for (k = 0; k < WZ_NLOCK; k++)
+                tr->lock[k][b * 16 + i] = tr->lock[k][i];
+        }
+    tr->len = 64;
+}
+static int on(const wz_track_t *tr, int i) { return (tr->step[i].v & WZ_ON) != 0; }
+
+static void vary(wz_song_t *s, int style, const int8_t sc[7])
+{
+    wz_track_t *tr;
+    int i;
+    tr = &s->tr[T_LOW];                /* the bass: the last beat's notes move (the octave, the fifth), a pickup */
+    if (tr->len == 16 && pc(55)) {
+        four(tr);
+        for (i = 60; i < 64; i++)
+            if (on(tr, i) && pc(60))
+                tr->step[i].note = (int8_t)(pc(50) ? 12 : degree(sc, pc(50) ? 4 : 6) - 12);
+        if (!on(tr, 63) && pc(50))
+            hit(tr, 63, 90), tr->step[63].note = (int8_t)(pc(50) ? 12 : 0);
+    }
+    tr = &s->tr[T_HAT];                /* the hats: a breath in the fourth bar, or its last steps louder */
+    if (tr->len == 16 && pc(55)) {
+        four(tr);
+        if (pc(50)) {
+            for (i = 56; i < 60; i++)
+                if ((i & 3) != 2)
+                    tr->step[i].v &= (uint8_t)~WZ_ON;
+        } else
+            for (i = 60; i < 64; i++)
+                if (on(tr, i))
+                    tr->step[i].v = (uint8_t)(WZ_ON | 118), tr->step[i].chance = 100;
+    }
+    tr = &s->tr[T_LOOP];               /* the line: one or two notes of the fourth bar another of its notes */
+    if (tr->len == 16 && pc(60)) {
+        int n = 0, i0 = -1;
+        four(tr);
+        for (i = 48; i < 64; i++)
+            if (on(tr, i) && tr->step[i].note != tr->step[48].note && i0 < 0)
+                i0 = i;
+        for (i = 52; i < 64 && n < 2; i++)
+            if (on(tr, i) && pc(40)) {
+                tr->step[i].note = (int8_t)(i0 >= 0 && pc(60) ? tr->step[i0].note : degree(sc, rn(1, 5)));
+                n++;
+            }
+        if (style == ST_HYPNOTIC && pc(50))   /* (or a step more, out of the bar's pattern) */
+            hit(tr, 62, 100), tr->step[62].note = tr->step[48].note;
+    }
+    tr = &s->tr[T_TOM];                /* the toms: a roll at the fourth bar's end */
+    if (tr->len == 16 && (style == ST_GROOVE || style == ST_INDUSTRIAL) && pc(60)) {
+        four(tr);
+        hit(tr, 61, 85), tr->step[61].ratchet = 2;
+        hit(tr, 63, 100), tr->step[63].note = (int8_t)(degree(sc, 4) - 12);
+    }
+    tr = &s->tr[T_CLAP];               /* the clap: a ghost before the fourth bar's last backbeat */
+    if (tr->len == 16 && on(tr, 12) && (style == ST_GROOVE || style == ST_DEEP) && pc(40)) {
+        four(tr);
+        hit(tr, 59, 55);
+    }
+    tr = &s->tr[T_KICK];               /* the kick (hard groove, industrial): a ghost at the fourth bar's end */
+    if (tr->len == 16 && (style == ST_GROOVE || style == ST_INDUSTRIAL) && pc(30)) {
+        four(tr);
+        hit(tr, 62, 70);
+    }
+}
+
 /* ------------------------------------------------------------------- song --- */
 void wz_gen(wz_song_t *s, int style, int root, int bpm10, uint32_t seed)
 {
@@ -497,6 +570,7 @@ void wz_gen(wz_song_t *s, int style, int root, int bpm10, uint32_t seed)
     loop(&s->tr[T_LOOP], style, sc);
     stab(&s->tr[T_STAB], style);
     atmos(&s->tr[T_ATMOS], style);
+    vary(s, style, sc);
     for (t = 0; t < WZ_NTRACK; t++)
         lane_tidy(&s->tr[t]);
     for (t = 0; t < WZ_NTRACK; t++)    /* the pans a little apart, song to song */

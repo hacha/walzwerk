@@ -412,7 +412,7 @@ static void knob_text(int page, int k, char *out)
             par_text(ui.track, lp, v, out);
         break;
     }
-    case PG_LOCK * 4 + 2: text_cat(out, "TURN"); break;
+    case PG_LOCK * 4 + 2: text_cat(out, "LANE"); break;
     case PG_FX * 4 + 0: text_cat(out, ECHO_NAME[bin(wz.fxk[0], 6)]); break;
     case PG_FX * 4 + 1: int_text(wz.fxk[1], out); break;
     case PG_FX * 4 + 2: int_text(wz.fxk[2], out); break;
@@ -979,7 +979,7 @@ void app_input_only(void) { input(); }
 #define C_EMBER RGB(150, 40, 12)
 #define C_STEEL RGB(70, 76, 84)
 #define C_LANE RGB(24, 27, 30)
-#define C_LABEL RGB(150, 156, 164)
+#define C_LABEL RGB(172, 178, 186)
 #define C_FAINT RGB(46, 50, 56)
 #define C_DARK RGB(14, 16, 18)
 
@@ -1004,6 +1004,7 @@ static uint16_t heat(int h)
 
 /* the lanes' ground: a temper colour a group, faintly (low end straw, drums bronze, percussion purple, notes blue) */
 static const uint8_t GROUP[WZ_NTRACK] = {0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 3};
+static const char *const SHORT[WZ_NTRACK] = {"KI", "LW", "CL", "HH", "OH", "RD", "TM", "MT", "LP", "ST", "AT"};
 static const uint16_t TEMPER[4] = {RGB(200, 165, 90), RGB(170, 100, 60), RGB(120, 70, 140), RGB(60, 100, 170)};
 static uint16_t lane_ground(int t) { return mix565(C_LANE, TEMPER[GROUP[t]], 30); }
 
@@ -1027,32 +1028,47 @@ static void draw_header(uint32_t now)
         int_text((int32_t)(wz_st.bpm_now + 0.5f), t);
         x = 232 - text_w(&FONT_B, t);
         cv_text(x, 7, &FONT_B, t, C_HOT);
-        cv_text(x - 6 - text_w(&FONT_T, MODE_NAME[wz.mode]), 11, &FONT_T, MODE_NAME[wz.mode],
-                wz.mode == MODE_AUTO ? C_ORANGE : C_LABEL);
+        if (rec.state)                 /* REC: armed (blinking) or taking */
+            cv_text(x - 6 - text_w(&FONT_T, "REC"), 11, &FONT_T, "REC",
+                    rec.state == 2 || (now / 250u) & 1u ? C_ORANGE : C_EMBER);
+        else
+            cv_text(x - 6 - text_w(&FONT_T, MODE_NAME[wz.mode]), 11, &FONT_T, MODE_NAME[wz.mode],
+                    wz.mode == MODE_AUTO ? C_ORANGE : C_LABEL);
     }
     cv_rect(0, 30, 240, 1, C_FAINT);
     cv_blit(0, 0);
 }
 
 /* the lanes: each track's sixteen steps (the window it plays in; on TRIG the selected one's own), the plates as their
- * velocity, the roller where it plays */
+ * velocity; the roller (its caps above and below) over the sixteenth playing; a step white-hot as it sounds, cooling
+ * through orange to ember; the selected lane framed */
 static void draw_lanes(uint32_t now, int y0, int h)
 {
-    int t, s;
+    int t, s, roll = (int)(wz_st.s16 % 16u);
+    if (wz.playing) {                  /* the roller's caps */
+        int x = 44 + roll * 12;
+        cv_rect(x + 2, y0 - 4, 8, 3, C_STEEL);
+        cv_rect(x + 2, y0 + WZ_NTRACK * h, 8, 3, C_STEEL);
+    }
     for (t = 0; t < WZ_NTRACK; t++) {
         const wz_track_t *tr = trk(t);
         int y = y0 + t * h, pos = wz_st.pos[t], sel = t == ui.track;
         int win = (ui.page == PG_TRIG && sel) ? ui.win[t] : pos / 16;
         int muted = (int)(((wz.mute | wz_st.amute) >> t) & 1u);
         uint32_t since = now - ui.hit_at[t];
-        int glow = since < 140u ? 255 - (int)since * 255 / 140 : 0;
-        cv_rect(0, y, 2, h - 1, mix565(C_LANE, TEMPER[GROUP[t]], 150));
+        int glow = since < 160u ? 255 - (int)since * 255 / 160 : 0;
+        cv_rect(0, y, 2, h - 1, sel ? C_ORANGE : mix565(C_LANE, TEMPER[GROUP[t]], 150));
         cv_text(5, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_HOT : muted ? C_FAINT : C_LABEL);
         if (muted)
             cv_rect(5, y + h / 2, text_w(&FONT_T, wz_track_name(t)), 1, C_LABEL);
-        cv_rect(42, y, 196, h - 1, sel && ui.page == PG_TRIG ? mix565(lane_ground(t), C_STEEL, 60) : lane_ground(t));
+        cv_rect(42, y, 196, h - 1, lane_ground(t));
+        if (sel) {                     /* the selected lane: a thin frame */
+            uint16_t f = mix565(C_LANE, C_ORANGE, 150);
+            cv_rect(42, y, 196, 1, f), cv_rect(42, y + h - 2, 196, 1, f);
+            cv_rect(42, y, 1, h - 1, f), cv_rect(237, y, 1, h - 1, f);
+        }
         if (wz_st.xf[t] > 8)           /* in a move: how far the part has gone over */
-            cv_rect(42, y + h - 2, 196 * wz_st.xf[t] / 255, 1, C_EMBER);
+            cv_rect(43, y + h - 3, 194 * wz_st.xf[t] / 255, 1, C_EMBER);
         for (s = 0; s < 16; s++) {
             int idx = win * 16 + s, x = 44 + s * 12;
             const wz_step_t *st;
@@ -1062,20 +1078,18 @@ static void draw_lanes(uint32_t now, int y0, int h)
             }
             st = &tr->step[idx];
             if (st->v & WZ_ON) {
-                int v = st->v & 127, ph = 3 + (h - 6) * v / 127;
-                uint16_t c = muted ? C_FAINT : mix565(C_FAINT, C_STEEL, 120 + v);
-                if (idx == pos && wz.playing && glow && !muted)
-                    c = heat(140 + glow * 116 / 255);
-                cv_rect(x + 1, y + h - 2 - ph, 10, ph, c);
-                if (st->chance < 100)  /* a chance: its plate's top cut */
-                    cv_rect(x + 1, y + h - 2 - ph, 10, 1, C_LANE);
+                int v = st->v & 127, ph = 3 + (h - 7) * v / 127;
+                if (idx == pos && wz.playing && glow && !muted) {   /* sounding: the whole plate, hot */
+                    cv_rect(x + 1, y + 2, 10, h - 5, glow > 150 ? C_ORANGE : heat(100 + glow));
+                    cv_rect(x + 2, y + 3, 8, h - 7, heat(120 + glow * 136 / 255));
+                } else {
+                    cv_rect(x + 2, y + h - 3 - ph, 8, ph, muted ? C_FAINT : mix565(C_FAINT, C_STEEL, 120 + v));
+                    if (st->chance < 100)   /* a chance: its plate's top cut */
+                        cv_rect(x + 2, y + h - 3 - ph, 8, 1, C_LANE);
+                }
             }
             if (sel && ui.page == PG_TRIG && idx == ui.step)
-                cv_rect(x + 1, y + h - 1, 10, 1, C_ORANGE);
-        }
-        if (wz.playing && pos / 16 == win) {   /* the roller: the step playing */
-            int x = 44 + (pos % 16) * 12;
-            cv_rect(x, y, 12, 1, glow && !muted ? heat(120 + glow / 2) : C_STEEL);
+                cv_rect(x + 2, y + h - 2, 8, 1, C_HOT);
         }
     }
 }
@@ -1090,7 +1104,7 @@ static void draw_track_title(void)
 {
     const char *n = wz_track_name(ui.track);
     int32_t x = cv_text(8, 2, &FONT_M, n, C_HOT);
-    cv_rect(x + 8, 12, 24, 4, mix565(C_LANE, TEMPER[GROUP[ui.track]], 150));
+    cv_rect(x + 8, 13, 20, 3, mix565(C_LANE, TEMPER[GROUP[ui.track]], 110));
     if (wz_src[ui.track] != wz_src[T_KICK])
         cv_text(x + 40, 8, &FONT_T, "NEXT SONG", C_LABEL);
 }
@@ -1155,13 +1169,10 @@ static void draw_mix(void)
         const wz_track_t *tr = trk(t);
         int x = 6 + t * 21, sel = t == ui.track, lv = tr->par[P_LEVEL], m = wz_st.meter[t];
         int muted = (int)(((wz.mute | wz_st.amute) >> t) & 1u);
-        char c[3] = {wz_track_name(t)[0], wz_track_name(t)[1], 0};
         cv_rect(x, 8, 17, 96, sel ? mix565(lane_ground(t), C_STEEL, 70) : lane_ground(t));
         cv_rect(x + 2, 8 + 96 - m * 96 / 255, 6, m * 96 / 255, muted ? C_FAINT : heat(100 + m / 2));
         cv_rect(x + 10, 8 + 96 - lv * 94 / 100 - 2, 5, 2, sel ? C_HOT : C_LABEL);
-        cv_rect(x + 2, 108, 13 * tr->par[P_ECHO] / 100 + 1, 2, C_EMBER);
-        cv_rect(x + 2, 112, 13 * tr->par[P_REVERB] / 100 + 1, 2, C_STEEL);
-        cv_text(x + 1, 118, &FONT_T, c, sel ? C_HOT : muted ? C_FAINT : C_LABEL);
+        cv_text(x + 1, 108, &FONT_T, SHORT[t], sel ? C_HOT : muted ? C_FAINT : C_LABEL);
         if (sel)
             cv_rect(x, 5, 17, 2, C_ORANGE);
     }
@@ -1183,10 +1194,10 @@ static void draw_fx(void)
         }
     }
     for (t = 0; t < WZ_NTRACK; t++) {  /* the mutes, in the black keys' order */
-        int x = 6 + t * 21, mu = (int)((wz.mute >> t) & 1u);
-        char n[3] = {wz_track_name(t)[0], wz_track_name(t)[1], 0};
-        cv_rect(x, 104, 19, 18, mu ? C_LANE : heat(90 + wz_st.meter[t] / 2));
-        cv_text(x + 2, 107, &FONT_T, n, mu ? C_FAINT : C_HOT);
+        int x = 6 + t * 21, mu = (int)((wz.mute >> t) & 1u), m = wz_st.meter[t];
+        cv_rect(x, 104, 19, 18, mu ? C_DARK : mix565(C_LANE, heat(60 + m / 2), m));
+        cv_rect(x, 121, 19, 1, mu ? C_DARK : mix565(C_LANE, TEMPER[GROUP[t]], 120));
+        cv_text(x + 3, 107, &FONT_T, SHORT[t], mu ? C_FAINT : m > 140 ? C_HOT : C_LABEL);
     }
 }
 
@@ -1246,8 +1257,18 @@ static void draw_lock(void)
                 cv_rect(x, y - 1, 10, 1, C_HOT);
         }
     }
+    {
+        int x = 60 + (ui.step - win * 16) * 11;
+        char t[24];
+        if (ui.step >= win * 16 && ui.step < win * 16 + 16)
+            cv_rect(x - 1, 34, 12, 1, C_ORANGE), cv_rect(x - 1, 123, 12, 1, C_ORANGE);
+        t[0] = 0;
+        text_cat(t, "STEP ");
+        int_cat(t, ui.step + 1);
+        cv_text(8, 128, &FONT_T, t, C_LABEL);
+    }
     if (rec.state)
-        cv_text(8, 128, &FONT_T, rec.state == 1 ? "REC: FROM THE NEXT BAR" : "REC: TAKING", C_ORANGE);
+        cv_text(120, 128, &FONT_T, rec.state == 1 ? "REC: NEXT BAR" : "REC: TAKING", C_ORANGE);
 }
 
 static void draw_auto(void)
@@ -1325,17 +1346,19 @@ static void draw_glo(void)
         int_cat(t, v % 10);
         cv_text(x, y + 13, &FONT_T, t, C_ORANGE);
     }
-    t[0] = 0;
-    int_text((int32_t)st_over, t);
-    text_cat(t, " OVER 90%");
-    cv_text(8, 120, &FONT_T, t, st_over ? C_ORANGE : C_FAINT);
+    if (st_over) {                     /* (blocks the render took over 90 % of: none, nothing shown) */
+        t[0] = 0;
+        int_text((int32_t)st_over, t);
+        text_cat(t, " BLOCKS OVER 90%");
+        cv_text(8, 120, &FONT_T, t, C_ORANGE);
+    }
 }
 
 static void draw_main(uint32_t now)
 {
     cv_begin(240, 144, C_BLACK);
     switch (ui.page) {
-    case PG_HOME: case PG_TRIG: draw_lanes(now, 1, 13); break;
+    case PG_HOME: case PG_TRIG: draw_lanes(now, 5, 12); break;
     case PG_AUTO: draw_auto(); break;
     case PG_STEP: draw_step(); break;
     case PG_LOCK: draw_lock(); break;
@@ -1367,20 +1390,22 @@ static void draw_knobs(uint32_t now)
     cv_rect(4, 0, text_w(&FONT_T, PAGE_NAME[ui.page]) + 8, 13, C_BLACK);
     x = cv_text(8, 0, &FONT_T, PAGE_NAME[ui.page], C_ORANGE);
     for (k = 0; n > 1 && k < n; k++)
-        cv_rect(x + 6 + k * 7, 4, 5, 3, k == at ? C_ORANGE : C_STEEL);
+        cv_rect(x + 6 + k * 9, 3, 6, 5, k == at ? C_ORANGE : C_STEEL);
     if (ui.page == PG_TRIG || ui.page == PG_STEP || ui.page == PG_LOCK) {
         t[0] = 0;
         int_text(ui.win[ui.track] * 16 + 1, t);
         text_cat(t, "-");
         int_cat(t, ui.win[ui.track] * 16 + 16);
-        cv_rect(x + 30, 0, text_w(&FONT_T, t) + 6, 13, C_BLACK);
-        cv_text(x + 33, 0, &FONT_T, t, C_LABEL);
+        cv_rect(x + 8 + n * 9, 0, text_w(&FONT_T, t) + 6, 13, C_BLACK);
+        cv_text(x + 11 + n * 9, 0, &FONT_T, t, C_LABEL);
     }
     if (rec.state)
         cv_rect(150, 2, 8, 8, rec.state == 2 || (now / 250u) & 1u ? C_ORANGE : C_EMBER);
-    cv_rect(228 - text_w(&FONT_T, wz_track_name(ui.track)), 0, text_w(&FONT_T, wz_track_name(ui.track)) + 12, 13,
-            C_BLACK);
-    cv_text(232 - text_w(&FONT_T, wz_track_name(ui.track)), 0, &FONT_T, wz_track_name(ui.track), C_HOT);
+    if (ui.page != PG_AUTO && ui.page != PG_GLO) {   /* (the track, where the page is about one) */
+        cv_rect(228 - text_w(&FONT_T, wz_track_name(ui.track)), 0, text_w(&FONT_T, wz_track_name(ui.track)) + 12, 13,
+                C_BLACK);
+        cv_text(232 - text_w(&FONT_T, wz_track_name(ui.track)), 0, &FONT_T, wz_track_name(ui.track), C_HOT);
+    }
     for (k = 0; k < 4; k++) {
         int hot = now - ui.turned_at[k] < 600u;
         const char *lab = knob_label(ui.page, k);
@@ -1524,7 +1549,7 @@ static void dump_song(const wz_song_t *s)
         const wz_track_t *tr = &s->tr[t];
         int any = 0;
         printf("%-6s len %2d late %2d |", wz_track_name(t), tr->len, tr->late);
-        for (i = 0; i < tr->len && i < 32; i++) {
+        for (i = 0; i < tr->len; i++) {
             const wz_step_t *st = &tr->step[i];
             int v = st->v & 127;
             any |= st->v & WZ_ON;
@@ -1535,7 +1560,7 @@ static void dump_song(const wz_song_t *s)
         if (!any)
             continue;
         printf("       notes");
-        for (i = 0; i < tr->len && i < 32; i++)
+        for (i = 0; i < tr->len; i++)
             if (tr->step[i].v & WZ_ON)
                 printf(" %d", tr->step[i].note);
         printf("\n       sound");
@@ -1545,7 +1570,7 @@ static void dump_song(const wz_song_t *s)
         for (p = 0; p < WZ_NLOCK; p++)
             if (tr->lock_par[p] != WZ_NOLOCK) {
                 printf("       lock %s:", wz_par_name(t, tr->lock_par[p]));
-                for (i = 0; i < tr->len && i < 32; i++)
+                for (i = 0; i < tr->len; i++)
                     printf(tr->lock[p][i] == WZ_NOLOCK ? " -" : " %d", tr->lock[p][i]);
                 printf("\n");
             }
