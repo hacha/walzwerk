@@ -153,8 +153,8 @@ static void arrange(void)
             out = 1;
         if (H.in_break && (t == T_ATMOS || t == T_STAB))
             out = 0;
-        if (touched_lately(t))         /* edited by the user: it plays, as written */
-            out = 0;
+        if (touched_lately(t) && !(H.in_break && (t == T_KICK || t == T_LOW)))
+            out = 0;                   /* edited by the user: it plays, as written (but for a break's low end) */
         if (out)
             m |= 1u << t;
         else if (amute >> t & 1u) {    /* coming in: from thin, opening over two bars */
@@ -357,6 +357,8 @@ static void hands_stop(void)
 {
     int t;
     H.bar = 0;
+    for (t = 0; t < WZ_NTRACK; t++)    /* (the bars count again from 0) */
+        touched_at[t] = 0;
     H.set_on = 0;
     H.ending = 0;
     H.in_break = 0;
@@ -440,7 +442,8 @@ static void hands_bar(void)
         if ((H.song_bar % 8u) == 0u || (H.cue_break == 1 && (H.song_bar % 4u) == 0u))
             arrange();                 /* (each phrase; the hand's BREAK on the next four bars) */
         for (t = 0; t < WZ_NTRACK; t++)   /* a track the user edits comes in on the next bar, not the next phrase */
-            if (touched_lately(t) && (amute >> t & 1u) && !(H.moving && wz_src[t] == H.dst)) {
+            if (touched_lately(t) && (amute >> t & 1u) && !(H.moving && wz_src[t] == H.dst) &&
+                !(H.in_break && (t == T_KICK || t == T_LOW))) {
                 amute &= ~(1u << t);
                 xh_t[t] = 0.0f;        /* (full, at once: it is being worked on) */
             }

@@ -238,7 +238,8 @@ A lock gives one step its own value for one of the sound's values (see 9. Shapin
 values, one in each lane. The white keys choose the step. SELECT chooses the lane.
 
 - **K1 PARAM.** Which value the lane locks. The steps keep their values when you change it.
-- **K2 VALUE.** The value of this step. Turn it down past 0 and the step has no lock again.
+- **K2 VALUE.** The value of this step. A step with no lock takes one when you turn it up. Turn it down past 0 and
+  the step has no lock again.
 - **K3 CLEAR.** Turn it on, a few notches, to clear the lane. A small nudge does nothing.
 
 ### 8.4 REC

@@ -207,6 +207,7 @@ static const uint8_t PAGE_BTN[NPAGE] = {B_HOME, B_HOME, B_SEQ, B_SEQ, B_SEQ, B_E
 
 static struct {
     int page, track, step, lane;         /* the page, the selected track, STEP's step, LOCK's lane */
+    int step_keyed;                      /* STEP: the track + 1 whose step a key chose on this page (0: none) */
     int win[WZ_NTRACK];                  /* TRIG's sixteen-step window, a track each (0..3) */
     char msg[2][24];
     uint32_t msg_until;
@@ -556,6 +557,8 @@ static void knob_turn(int k, int e)
         par_turn(ui.track, p, e);
         return;
     }
+    if ((page == PG_TRIG && k != 3) || page == PG_STEP || page == PG_LOCK)
+        wz_touched(ui.track);          /* (the pattern or its locks: the hands let the track play) */
     switch (page * 4 + k) {
     case PG_HOME * 4 + 0: wz.macro[0] = (uint8_t)clampi(wz.macro[0] + e, 0, 100); break;
     case PG_HOME * 4 + 1: wz.macro[1] = (uint8_t)clampi(wz.macro[1] + e, 0, 100); break;
@@ -610,8 +613,10 @@ static void knob_turn(int k, int e)
     case PG_LOCK * 4 + 1: {
         int lp = tr->lock_par[ui.lane], v = tr->lock[ui.lane][ui.step];
         if (lp < WZ_NPAR) {            /* (none: from the track's value; at 0 turned on down: none again) */
-            if (v == WZ_NOLOCK)
-                tr->lock[ui.lane][ui.step] = (uint8_t)clampi(tr->par[lp] + e, 0, 100);
+            if (v == WZ_NOLOCK) {
+                if (e > 0)
+                    tr->lock[ui.lane][ui.step] = (uint8_t)clampi(tr->par[lp] + e, 0, 100);
+            }
             else if (v == 0 && e < 0)
                 tr->lock[ui.lane][ui.step] = WZ_NOLOCK;
             else
@@ -621,11 +626,12 @@ static void knob_turn(int k, int e)
     }
     case PG_LOCK * 4 + 2: {            /* (turned on a while, not nudged: four notches within a second) */
         static uint32_t at;
-        static int n;
+        static int n, of = -1;
         uint32_t now = plat_ms();
-        int i;
-        n = now - at < 1000u ? n + (e < 0 ? -e : e) : (e < 0 ? -e : e);
+        int i, here = ui.track * WZ_NLOCK + ui.lane;
+        n = now - at < 1000u && of == here ? n + (e < 0 ? -e : e) : (e < 0 ? -e : e);
         at = now;
+        of = here;
         if (n < 4) {
             app_say("LANE", "TURN ON TO CLEAR");
             break;
@@ -874,13 +880,15 @@ static void key_down(uint32_t key, int vel)
         wz_track_t *tr = sel_tr();
         int idx = ui.win[ui.track] * 16 + w;
         if (idx < tr->len) {
-            if (ui.page == PG_STEP && idx == ui.step) {
+            if (ui.page == PG_STEP && idx == ui.step && ui.step_keyed == ui.track + 1) {
                 tr->step[idx].v ^= WZ_ON;
                 if (tr->step[idx].v & WZ_ON)
                     tr->step[idx].v = (uint8_t)(WZ_ON | clampi(vel, 20, 127));
                 wz_touched(ui.track);
             }
             ui.step = idx;
+            if (ui.page == PG_STEP)
+                ui.step_keyed = ui.track + 1;
         }
         break;
     }
@@ -1652,6 +1660,8 @@ void app_frame(void)
 {
     uint32_t now = plat_ms(), t;
     input();
+    if (ui.page != PG_STEP)            /* (STEP's toggle: only for a step its key chose there) */
+        ui.step_keyed = 0;
     rec_frame();
     songs_frame();
     ann_tick(now);

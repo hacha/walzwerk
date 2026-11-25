@@ -60,7 +60,12 @@ static AI float tsin(float ph)         /* any phase */
         ph += 1.0f;
     return tsin01(ph);
 }
-static AI float wrap1(float p) { return p >= 1.0f ? p - 1.0f : p; }
+static AI float wrap1(float p)         /* back into 0..1 however far it went (a phase's step can pass 1: high notes
+                                        * and the LFO's PITCH) */
+{
+    p -= (float)(int32_t)p;
+    return p < 0.0f ? p + 1.0f : p;
+}
 
 /* the envelopes' times from 0..1 */
 static AI float att_s(float a, float scale) { return (0.0005f + 0.25f * a * a) * scale; }
