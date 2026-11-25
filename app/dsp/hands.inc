@@ -408,7 +408,9 @@ static void hand_fx(void)
             wz_st.section = SEC_BUILD;
         return;
     }
-    if (H.moving && often > 0 && H.swap_at[T_KICK] >= 0 && H.mv_bar == (uint32_t)H.swap_at[T_KICK]) {
+    if (H.moving && often > 0 && H.swap_at[T_KICK] >= 0 && H.mv_bar == (uint32_t)H.swap_at[T_KICK] &&
+        !touched_lately(T_KICK) && !touched_lately(T_LOW)) {   /* (a kick or a bass being edited: no cut; the
+                                                                * kick's swap waits, and an edit plays as written) */
         H.fx_from = (int)s16;          /* the bar before the low swap: the lows cut, as a DJ does */
         H.fx_bits = 1u << FX_LOWCUT;
         H.fx_hold_until = (int)(s16 + 16u);
