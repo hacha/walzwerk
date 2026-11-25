@@ -4,7 +4,7 @@
 
 Walzwerk is a techno groovebox and a generative techno player for the M-VAVE FM-1. Eleven tracks play on a grid of
 sixteenth steps: a kick, a bass, percussion, a hypnotic line, chords and a held atmosphere. You can write every step
-yourself, let "the hands" arrange the song as it plays, or start AUTO PLAY and let a whole set of songs play out, one
+yourself, let "the hands" (see 6. HOME and the modes) arrange the song as it plays, or start AUTO PLAY and let a whole set of songs play out, one
 blended into the next. Four styles, from deep and hypnotic to hard and industrial, set what the songs sound like.
 
 ![The HOME page while it plays: the song GRV-011, the mode HAND and the tempo 133 in the header, eleven lanes of steps from KICK to ATMOS with the KICK lane selected, a few steps glowing orange, and the four knobs Filter OPEN, Space 50, Drive 30 and Mode HAND](img/screen-home.png "HOME, playing")
@@ -47,15 +47,15 @@ installer.
 
 Switch the FM-1 on, and press PLAY to start or stop the music.
 
-The first song is the first HYPNOTIC song, or the one you saved as the song to start with (see 12. GLO).
+The first song is the first HYPNOTIC song (see 5. Tracks and styles), or the one you saved as the song to start with (see 12. GLO).
 
 Three ways to begin:
 
-- **Listen.** Press PLAY. In FLOW, the mode it starts in, the hands arrange the song as it plays. Turn PRESETS for
+- **Listen.** Press PLAY. In FLOW, the mode it starts in (see 6. HOME and the modes), the hands arrange the song as it plays. Turn PRESETS for
   another song, or press the white key 4 (NEXT) on HOME for a new one like it.
 - **A set.** On HOME, turn K4 to AUTO and press PLAY. Songs follow one another until the set ends (see 7. AUTO PLAY).
 - **Your own.** Turn PRESETS to an empty U slot (NEW SONG): only the kick plays. Pick a track with a black key, press
-  SEQ, and switch steps on with the white keys. Turn K4 on HOME to HAND if you want everything to play as you wrote
+  SEQ (see 8. Writing a pattern), and switch steps on with the white keys. Turn K4 on HOME to HAND if you want everything to play as you wrote
   it. Press SAVE to keep the song.
 
 ---
@@ -63,9 +63,9 @@ Three ways to begin:
 ## 3. The screen
 
 1. **The header.** The name of the song: a style prefix and a number (HYP-, DEEP-, GRV-, IND-), or U1 to U8 for your own. While one song is blended into the next, it also shows `>` and the next song's name in small type (see
-   7. AUTO PLAY). At the right, the mode (see 6. HOME and the modes) and the tempo in beats per minute. While REC takes,
-   REC shows in place of the mode (see 8.4). For a moment after you do something, a short message takes the header's
-   place, on a dark ember band, so it reads as passing.
+   7. AUTO PLAY). At the right, the mode (see 6. HOME and the modes) and the tempo in beats per minute. While REC is
+   recording, REC shows in place of the mode (see 8.4). For a moment after you do something, a short message takes the
+   header's place.
 2. **The page.** What each page shows is described in its own section.
 3. **The page bar.** The name of the page, and small squares for the pages of that button, with the shown one lit. At the
    right, the selected track.
@@ -76,7 +76,7 @@ brighter as they are louder. A step glows white-hot in an orange ring as it soun
 The roller marks above and below the lanes show the sixteenth that is playing. The selected track has a thin frame. A
 track that is out (you muted it, or the hands left it out of the arrangement) has its name dimmed and its lane darker.
 
-![HOME during a break: the names KICK and LOW are dimmed and their lanes are darker, LOW is the selected track, and the other lanes go on](img/screen-home_break.png "HOME, in a break")
+![HOME during a break (see 6. HOME and the modes): the names KICK and LOW are dimmed and their lanes are darker, LOW is the selected track, and the other lanes go on](img/screen-home_break.png "HOME, in a break")
 
 ---
 
@@ -171,23 +171,25 @@ On HOME the white keys 1 to 4 are:
 | Key | What it does |
 | --- | --- |
 | 1 FILL | A fill at the end of the bar. |
-| 2 BREAK | From the next four bars the kick and the bass go. It ends by itself after a few phrases, or with DROP. |
-| 3 DROP | On the next four bars everything comes back at full strength. |
+| 2 BREAK | At the start of the next four bars the kick and the bass go. It ends by itself after a few phrases, or with DROP. |
+| 3 DROP | At the start of the next four bars everything comes back at full strength. |
 | 4 NEXT | A new song like this one, blended in (the one it replaces stays as PRESETS' BACK, see 13. Songs). In AUTO, the next song of the set, now. |
 
-In HAND, BREAK and DROP work from the next bar, and a break lasts until you press DROP.
+In HAND, BREAK and DROP work at the start of the next bar instead, and a break lasts until you press DROP.
 
 ---
 
 ## 7. AUTO PLAY
 
-AUTO PLAY is a DJ-like set. Press HOME again to reach the AUTO page. To start a set, turn MODE (K4, on HOME or on AUTO) to AUTO while the music plays, or set AUTO and press PLAY. The set begins then. Turn MODE to anything else and the set ends; the music keeps playing in that mode.
+AUTO PLAY is a DJ-like set. Press HOME again to reach the AUTO page. To start a set, turn MODE (K4, on HOME or on AUTO) to AUTO while the music plays, or set AUTO and press PLAY. The set begins at that point. Turn MODE to anything else and the set ends; the music keeps playing in that mode.
 
 ![The AUTO page: AUTO OFF, SONG 1 HARD GROOVE, 0 MIN, the shape of the set above, and the knobs Length 60 MIN, Seed NEW, Hands 50 and Mode HAND](img/screen-auto.png "AUTO")
 
-- **K1 LENGTH.** The set lasts 30, 60 or 90 minutes, or goes on without end.
-- **K2 SEED.** NEW plays a different set each time. A number plays the same set again.
-- **K3 HANDS.** How often the hands play effects, 0 to 100 (default 50; at 0 they play none). See 10. FX.
+- **K1 LENGTH.** The set lasts 30, 60 or 90 minutes, or goes on without end. It counts from the next set you start.
+- **K2 SEED.** NEW plays a different set each time. A number plays the same set again. It counts from the next set you
+  start.
+- **K3 HANDS.** How often the hands play effects in AUTO, 0 to 100 (default 50; at 0 they play none). In FLOW they play
+  them now and then, whatever it is set to. See 10. FX.
 - **K4 MODE.** As on HOME.
 
 The shape on the page is the set's arc: how its energy rises and falls over its length, lit where the set has already gone.
@@ -228,7 +230,7 @@ hear it only once the step is on.
 - **K1 VELOCITY.** How hard it sounds.
 - **K2 CHANCE.** How often it sounds, in percent.
 - **K3 RATCHET.** How many hits it is split into, 1 to 4.
-- **K4 NOTE.** The note, in semitones up or down from the track's root note.
+- **K4 NOTE.** The note, in semitones up or down from the track's root note (see 11. ARP).
 
 ### 8.3 LOCK
 
@@ -248,7 +250,7 @@ Tap REC and, from the next bar, for one turn of the selected track's pattern, th
 MIX are written into that track's steps as locks. Each step keeps its own value. Tap REC again to stop. Tapped while
 the music is stopped, REC waits for PLAY. If the hands move that track over to the next song, REC stops.
 
-On TRIG, while REC takes, the white keys put hits on the step that is playing, with the strength you play them. Tracks
+On TRIG, while REC is recording, the white keys put hits on the step that is playing, with the strength you play them. Tracks
 that play notes take the note of the key.
 
 Hold REC for about a second to clear the selected track's locks. The LOCK page shows them.
@@ -258,7 +260,8 @@ Hold REC for about a second to clear the selected track's locks. The LOCK page s
 ## 9. Shaping the sound
 
 On EDIT, ENV, LFO and MIX, the knobs belong to the selected track. The white keys play the selected track, in its
-scale (the 8th white key is the root; on the drum tracks the keys tune the hit by the same steps), so you can hear what you do, also while the music is stopped.
+scale (see 11. ARP). The 8th white key is the root; on the drum tracks the keys tune the hit by the same steps. You
+can hear what you do, also while the music is stopped.
 
 ### 9.1 EDIT
 
@@ -318,17 +321,18 @@ The eleven channels side by side, each with its meter. The knobs are for the sel
 
 The knobs set the echo and the reverb of the whole mix.
 
-- **K1 TIME.** The length of the echo's delay.
+- **K1 TIME.** The time between the echo's repeats.
 - **K2 FEEDBACK.** How long the echo goes on.
 - **K3 SIZE.** The size of the reverb.
 - **K4 RUMBLE.** The low tail of the reverb under the kick.
 
-The white keys are sixteen effects. Each one works while you hold it.
+The white keys are sixteen effects. Each one works while you hold it, and stops if you leave the page.
 
 | Row | Key | What it does |
 | --- | --- | --- |
-| REPEAT | 1/4, 1/8, 1/16, 1/32 | Repeats the last beat, eighth or sixteenth, or doubles the hits. |
-| FILTER | LP, HP | Close the whole mix over a bar. |
+| REPEAT | 1/4, 1/8, 1/16 | Repeats the last beat, eighth or sixteenth. |
+| | 1/32 | Doubles the hits. |
+| FILTER | LP, HP | Filter the whole mix over a bar: LP darkens it, HP thins it. |
 | | BAND | Sweeps a band up over two bars. |
 | | LOW CUT | Takes the lows away. |
 | SPACE | THROW | Sends everything into the echo. |
@@ -340,8 +344,11 @@ The white keys are sixteen effects. Each one works while you hold it.
 | | GATE | Chops each sixteenth. |
 | | CRUSH | A rougher, lo-fi sound. |
 
-On this page the black keys mute and unmute the tracks. In FLOW and AUTO the hands sometimes play some of these
-themselves, and their keys light.
+On this page the black keys mute and unmute the tracks. The strip under the effects shows them: a track you muted is
+dark, and a track the hands keep out for now is grey.
+
+In FLOW and AUTO the hands sometimes play some of the effects themselves (THROW, LP, HP, 1/8, GATE and RISER, mostly
+at the end of a phrase or a break), and their keys light.
 
 ---
 
@@ -352,10 +359,11 @@ themselves, and their keys light.
 The notes of the selected track. The screen shows the note of each step, and under them the key and the scale in orange
 (for example A PENTA).
 
-- **K1 ROOT.** The key of the song. Changing it transposes every track with notes.
-- **K2 SCALE.** MINOR, PHRYGIAN, DORIAN, HARMONIC or PENTA.
+- **K1 ROOT.** The key of the song. Changing it transposes LOW, LOOP, STAB and ATMOS. TOM and METAL keep their tuning.
+- **K2 SCALE.** MINOR, PHRYGIAN, DORIAN, HARMONIC or PENTA. Changing it moves the notes of LOW, LOOP, STAB and ATMOS
+  into the new scale.
 - **K3 NEW.** On the tracks with notes (LOW, TOM, METAL, LOOP, STAB, ATMOS), turn it to write new notes for the selected track from the scale. The knob reads TURN.
-- **K4 RANGE.** How many octaves the notes reach, 1 to 3.
+- **K4 RANGE.** How many octaves the notes NEW writes reach, 1 to 3.
 
 The white keys play the selected track.
 
@@ -365,12 +373,13 @@ The white keys play the selected track.
 
 ![The GLO page: LOAD 0% and PEAK 0%, 2 CORES and 0 XRUN, the load of each track and of the bus, and the knobs Tempo 133.0, Swing 29 and Lights LOW](img/screen-glo.png "GLO")
 
-- **K1 TEMPO.** The tempo, in beats per minute.
+- **K1 TEMPO.** The tempo, 80 to 180 beats per minute. In FLOW and AUTO, while one song blends into the next, the
+  tempo glides to the new song's.
 - **K2 SWING.** The swing of the song.
 - **K3 LIGHTS.** How brightly the buttons glow: OFF, LOW or HIGH.
 
-LOAD and PEAK show how much of the sound engine's time is used, for the whole sound and for each track. If it nears 90%,
-the sound may break up.
+LOAD and PEAK show how hard the FM-1 is working to make the sound, in all and for each track. If they near 90%, the
+sound may break up.
 
 SAVE on this page keeps the settings: the mode, the AUTO settings, the knobs of HOME and FX, the lights, and the song to
 start with (see 13. Songs).
