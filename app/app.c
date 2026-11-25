@@ -39,12 +39,20 @@
 static float eng_l[APP_BLOCK], eng_r[APP_BLOCK], gain_now;
 static int cpu2_ok;
 static volatile uint32_t st_last, st_peak, st_sum, st_n, st_over;
+#ifdef PLAT_HOST
+static uint32_t host_nonfinite;
+#endif
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t i, t0 = plat_ticks24(), pct, budget;
     float gain = (float)master_q12 / 4096.0f * 8388000.0f;
     wz_render(eng_l, eng_r, n);
+#ifdef PLAT_HOST
+    for (i = 0; i < n; i++)            /* (the host counts samples not finite: expect nonfinite 0) */
+        if (!(eng_l[i] - eng_l[i] == 0.0f) || !(eng_r[i] - eng_r[i] == 0.0f))
+            host_nonfinite++;
+#endif
     budget = n * 1000000u / 44100u * PLAT_TICKS_PER_US;
     pct = (plat_ticks24() - t0) * 1000u / budget;
     st_last = pct;
@@ -1737,6 +1745,44 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         app_splash();
         return 1;
     }
+    if (!strcmp(cmd, "wild")) {        /* wild SEED: both songs' every value, step and lock at random, often at its
+                                        * ends, notes to +-24, the macros and the held effects too (a stress test) */
+        uint32_t r = (uint32_t)atoi(a) * 2654435761u + 1u;
+        int sl, t, i, k;
+#define RND() (r = r * 1664525u + 1013904223u, r >> 8)
+#define WILD() ((int)(RND() % 3u) == 0 ? 0 : (int)(RND() % 3u) == 0 ? 100 : (int)(RND() % 101u))
+        for (sl = 0; sl < 2; sl++)
+            for (t = 0; t < WZ_NTRACK; t++) {
+                wz_track_t *tr = &wz_song[sl].tr[t];
+                for (k = 0; k < WZ_NPAR; k++)
+                    tr->par[k] = (uint8_t)WILD();
+                tr->len = (uint8_t)(1 + RND() % WZ_STEPS);
+                tr->late = (uint8_t)(RND() % 51u);
+                for (i = 0; i < WZ_STEPS; i++) {
+                    tr->step[i].v = (uint8_t)((RND() & 1u ? WZ_ON : 0u) | (1u + RND() % 127u));
+                    tr->step[i].chance = (uint8_t)(RND() % 101u);
+                    tr->step[i].ratchet = (uint8_t)(1u + RND() % 4u);
+                    tr->step[i].note = (int8_t)((int)(RND() % 49u) - 24);
+                }
+                for (k = 0; k < WZ_NLOCK; k++) {
+                    tr->lock_par[k] = RND() & 1u ? (uint8_t)(RND() % WZ_NPAR) : WZ_NOLOCK;
+                    for (i = 0; i < WZ_STEPS; i++)
+                        tr->lock[k][i] = RND() % 3u ? WZ_NOLOCK : (uint8_t)WILD();
+                }
+                wz_song[sl].swing = (uint8_t)(RND() % 101u);
+                wz_song[sl].root = (uint8_t)(RND() % 12u);
+                wz_song[sl].scale = (uint8_t)(RND() % WZ_NSCALE);
+            }
+        for (k = 0; k < 4; k++) {
+            wz.macro[k] = (uint8_t)WILD();
+            wz.fxk[k] = (uint8_t)WILD();
+        }
+        wz.fx_held = RND() % 4u ? 0u : (uint32_t)(RND() & 0xFFFFu);
+        wz.bpm = (float)(80 + RND() % 101u);
+#undef WILD
+#undef RND
+        return 1;
+    }
     if (!strcmp(cmd, "gen")) {         /* gen STYLE SEED: into the slot playing (stopped) */
         int t;
         wz_gen(&wz_song[0], atoi(a), 9, 1300, (uint32_t)atoi(b));
@@ -1751,6 +1797,8 @@ int app_expect(const char *what, int *got)
 {
     if (!strcmp(what, "page"))
         *got = ui.page;
+    else if (!strcmp(what, "nonfinite"))  /* samples not finite out of the engine so far */
+        *got = (int)host_nonfinite;
     else if (!strcmp(what, "track"))
         *got = ui.track;
     else if (!strcmp(what, "playing"))

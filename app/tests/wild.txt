@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# Stress: both songs' every value, step and lock at random (host command wild), forty times, playing in HAND, FLOW and
+# AUTO; nothing not finite comes out of the engine. Best on a build with UBSan (see tools/fuzz.py)
+wait 2500
+tap PLAY
+wild 1
+turn K4 -2
+wait 6000
+wild 2
+turn K4 1
+wait 6000
+wild 3
+turn K4 1
+wait 6000
+wild 4
+turn K4 -2
+wait 6000
+wild 5
+turn K4 1
+wait 6000
+wild 6
+turn K4 1
+wait 6000
+wild 7
+turn K4 -2
+wait 6000
+wild 8
+turn K4 1
+wait 6000
+wild 9
+turn K4 1
+wait 6000
+wild 10
+turn K4 -2
+wait 6000
+wild 11
+turn K4 1
+wait 6000
+wild 12
+turn K4 1
+wait 6000
+wild 13
+turn K4 -2
+wait 6000
+wild 14
+turn K4 1
+wait 6000
+wild 15
+turn K4 1
+wait 6000
+wild 16
+turn K4 -2
+wait 6000
+wild 17
+turn K4 1
+wait 6000
+wild 18
+turn K4 1
+wait 6000
+wild 19
+turn K4 -2
+wait 6000
+wild 20
+turn K4 1
+wait 6000
+wild 21
+turn K4 1
+wait 6000
+wild 22
+turn K4 -2
+wait 6000
+wild 23
+turn K4 1
+wait 6000
+wild 24
+turn K4 1
+wait 6000
+wild 25
+turn K4 -2
+wait 6000
+wild 26
+turn K4 1
+wait 6000
+wild 27
+turn K4 1
+wait 6000
+wild 28
+turn K4 -2
+wait 6000
+wild 29
+turn K4 1
+wait 6000
+wild 30
+turn K4 1
+wait 6000
+wild 31
+turn K4 -2
+wait 6000
+wild 32
+turn K4 1
+wait 6000
+wild 33
+turn K4 1
+wait 6000
+wild 34
+turn K4 -2
+wait 6000
+wild 35
+turn K4 1
+wait 6000
+wild 36
+turn K4 1
+wait 6000
+wild 37
+turn K4 -2
+wait 6000
+wild 38
+turn K4 1
+wait 6000
+wild 39
+turn K4 1
+wait 6000
+wild 40
+turn K4 -2
+wait 6000
+expect nonfinite 0
+expect playing 1

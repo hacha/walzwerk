@@ -4,7 +4,8 @@
 """A random script for the host simulator: presses, turns, keys held and let go, REC held, SAVE, waits (short and up
    to a move's length). tools/fuzz.py SEED [N] > fuzz.txt, then app/build/host/walzwerk_host fuzz.txt OUTDIR; best on
    a build with UBSan: a wrapper cc that adds -fsanitize=undefined,bounds -fno-sanitize-recover=undefined,bounds
-   -fno-sanitize=float-divide-by-zero,shift-base, as CC=... ./build.sh --host (ASan hangs at start on recent macOS)."""
+   -fno-sanitize=float-divide-by-zero,shift-base, as CC=... ./build.sh --host (ASan hangs at start on recent macOS).
+   Its partner for the sound: app/tests/wild.txt (every value at random, often at its ends)."""
 import random, sys
 random.seed(int(sys.argv[1]) if len(sys.argv) > 1 else 1)
 n = int(sys.argv[2]) if len(sys.argv) > 2 else 5000
