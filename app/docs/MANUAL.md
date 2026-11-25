@@ -195,7 +195,7 @@ AUTO PLAY is a DJ-like set. Press HOME again to reach the AUTO page. To start a 
 The shape on the page is the set's arc: how its energy rises and falls over its length, lit where the set has already gone.
 
 Songs follow one another. Each is blended into the next a part at a time over about a minute and a half: hats first,
-then the percussion, the lines and chords, the bass, and the kick last. The tempo rises through the set and eases at
+then the percussion, the lines and chords, and last the bass and the kick together, after a bar with the lows cut. The tempo rises through the set and eases at
 the end. The styles move from deep and hypnotic towards hard groove and industrial, and back. The last song plays out,
 thinning to the kick, and the set stops.
 

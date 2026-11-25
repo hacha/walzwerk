@@ -39,7 +39,12 @@ static struct {
     int fx_from, fx_hold_until;        /* the hands' effect: the sixteenths it is held over (until 0: none) */
     uint32_t fx_bits;
     int dropping;                      /* DROP asked: the phrase it lands on at full energy */
+    uint32_t kick_mv;                  /* the move's bar the kick went over at (the new song's bar 32) */
+    uint32_t wave_ofs;                 /* the song's own place in the energy's wave */
 } H;
+#if defined(PLAT_HOST) && !defined(PLAT_WEB)
+static uint32_t log_fx;                /* (the host's log: the hands' effects over the bar) */
+#endif
 
 void wz_touched(int track)
 {
@@ -68,8 +73,8 @@ static const float THR[WZ_NSTYLE][WZ_NTRACK] = {
     /*            KICK  LOW   CLAP  HAT   OPEN  RIDE  TOM   METAL LOOP  STAB  ATMOS */
     /* HYPNOTIC */ {0.0f, 0.2f, 0.6f, 0.15f, 0.5f, 0.7f, 0.8f, 0.75f, 0.3f, 0.85f, 0.0f},
     /* DEEP     */ {0.0f, 0.25f, 0.5f, 0.2f, 0.55f, 0.75f, 0.85f, 0.9f, 0.5f, 0.3f, 0.0f},
-    /* GROOVE   */ {0.0f, 0.3f, 0.45f, 0.1f, 0.4f, 0.6f, 0.25f, 0.55f, 0.5f, 0.8f, 0.3f},
-    /* INDUSTR. */ {0.0f, 0.2f, 0.5f, 0.25f, 0.6f, 0.65f, 0.45f, 0.3f, 0.6f, 0.85f, 0.1f},
+    /* GROOVE   */ {0.0f, 0.3f, 0.45f, 0.1f, 0.72f, 0.75f, 0.25f, 0.55f, 0.5f, 0.8f, 0.3f},
+    /* INDUSTR. */ {0.0f, 0.2f, 0.5f, 0.25f, 0.72f, 0.75f, 0.45f, 0.3f, 0.72f, 0.85f, 0.1f},
 };
 
 static int has_notes(const wz_track_t *tr)
@@ -87,9 +92,14 @@ static void song_plan(int slot, uint32_t at_bar)
     const wz_song_t *s = &wz_song[slot];
     int t, st = s->style < WZ_NSTYLE ? s->style : 0;
     uint32_t r = (uint32_t)s->seed * 2654435761u + 1u + H.bar * 40503u;   /* (FLOW's next round: another plan) */
+    r ^= r >> 16;                      /* (mixed: the songs' lengths and breaks not in step with each other) */
+    r *= 0x7FEB352Du;
+    r ^= r >> 15;
     H.song_bar = at_bar;
     H.song_len = 176u + 8u * (r % 5u);  /* 176..208 bars: five to six and a half minutes */
-    H.brk_at = (r >> 8) % 100u < 70u ? (int)(9 + (r >> 16) % 6u) : -1;
+    H.brk_at = (r >> 8) % 100u < 45u ? (int)(8 + (r >> 16) % 3u) : -1;   /* (a break in about half the songs, in
+                                                                          * their first half: a long run after) */
+    H.wave_ofs = (r >> 28) & 3u;
     H.brk_len = 1 + (int)((r >> 20) & 1u);
     for (t = 0; t < WZ_NTRACK; t++) {
         r = r * 1664525u + 1013904223u;
@@ -122,7 +132,7 @@ static float energy_at(uint32_t ph, uint32_t nph)
     }
     if (ph + 4u >= nph)
         return 0.75f - 0.12f * (float)(ph + 4u - nph);
-    return 0.72f + WAVE[ph & 3u] + (H.brk_at >= 0 && (int)ph > H.brk_at ? 0.12f : 0.0f);
+    return 0.72f + WAVE[((ph >> 1) + H.wave_ofs) & 3u] + (H.brk_at >= 0 && (int)ph > H.brk_at ? 0.06f : 0.0f);
 }
 
 /* the arrangement for this phrase: who plays (the moving parts left to the move) */
@@ -182,7 +192,8 @@ void wz_move_to_other(int bars)
     int t, from = wz_src[T_KICK] & 1, to = 1 - from;
     const wz_song_t *a = &wz_song[from], *b = &wz_song[to];
     uint32_t q = bars >= 32 ? 8u : bars >= 16 ? 4u : 2u;   /* a phase's bars */
-    static const uint8_t PHASE[WZ_NTRACK] = {5, 4, 2, 1, 1, 1, 2, 2, 3, 3, 3};
+    static const uint8_t PHASE[WZ_NTRACK] = {5, 5, 2, 1, 1, 1, 2, 2, 3, 3, 3};   /* (the bass and the kick over
+                                                                                * together: a DJ's low swap) */
     if (H.moving)
         return;
     for (t = 0; t < WZ_NTRACK; t++) {
@@ -231,6 +242,8 @@ static void move_bar(void)
                 send_add[t] = 0.5f;    /* the last of it into the echo */
             wz_src[t] = H.dst;
             V[t].choke = 0;
+            if (t == T_KICK)
+                H.kick_mv = H.mv_bar;
             if (t == T_KICK || t == T_LOW) {   /* the low end at a phrase: straight over */
                 xh[t] = xh_t[t] = 0.0f;
             } else {                   /* the newcomer: thin, opening over the phase */
@@ -252,7 +265,8 @@ static void move_bar(void)
         wz_st.moving = 0;
         song_ready = 0;
         song_plan(H.dst, 0);
-        H.song_bar = 4u * 8u;          /* (its intro played under the move) */
+        H.song_bar = 4u * 8u + (H.mv_bar - 1u - H.kick_mv);   /* (its intro played under the move; its bar 32 the
+                                                               * one the kick went over at: the phrases in step) */
         H.asked = 0;
         if (H.set_on)
             H.song_n++;
@@ -323,7 +337,7 @@ static void hand_fx(void)
                   (int)(H.song_bar / 8u) + 1 == H.brk_at + H.brk_len;
     if (H.fx_hold_until)
         return;
-    if (brk_end && (int)(rnd() % 100u) < (often > 70 ? often : 70)) {   /* a break's last two bars: the riser, mostly */
+    if (brk_end && often > 0) {        /* a break's last two bars: the riser */
         H.fx_from = (int)s16;
         H.fx_bits = 1u << FX_RISER;
         H.fx_hold_until = (int)(s16 + 32u);
@@ -331,10 +345,20 @@ static void hand_fx(void)
             wz_st.section = SEC_BUILD;
         return;
     }
+    if (H.moving && often > 0 && H.swap_at[T_KICK] >= 0 && H.mv_bar == (uint32_t)H.swap_at[T_KICK]) {
+        H.fx_from = (int)s16;          /* the bar before the low swap: the lows cut, as a DJ does */
+        H.fx_bits = 1u << FX_LOWCUT;
+        H.fx_hold_until = (int)(s16 + 16u);
+        return;
+    }
     if ((int)(rnd() % 100u) >= often)
         return;
     H.fx_from = (int)s16;
-    if (inbar == 15u) {         /* a phrase's last bar: a throw, a sweep or a repeat */
+    if (inbar == 14u && rnd() % 3u == 0u) {   /* now and then two bars: a throw or a sweep into the phrase */
+        uint32_t k = rnd() % 3u;
+        H.fx_bits = k == 0 ? 1u << FX_THROW : k == 1 ? 1u << FX_LP : 1u << FX_HP;
+        H.fx_hold_until = (int)(s16 + 32u);
+    } else if (inbar == 15u) {  /* a phrase's last bar: a throw, a sweep or a repeat */
         uint32_t k = rnd() % 4u;
         H.fx_bits = k == 0 ? 1u << FX_THROW : k == 1 ? 1u << FX_LP : k == 2 ? 1u << FX_HP : 1u << FX_R8;
         H.fx_hold_until = (int)(s16 + 16u);
@@ -519,7 +543,8 @@ static void hands_bar(void)
                 m[t] = (amute >> t & 1u) ? '.' : (wz_src[t] != wz_src[T_KICK] ? 'n' : "KLCHORTMPSA"[t]);
             m[WZ_NTRACK] = 0;
             printf("bar %4u song %u.%3u/%3u %c %s mv%d fx %04x bpm %.1f\n", H.bar - 1u, (unsigned)H.song_n, H.song_bar,
-                   H.song_len, SEC[wz_st.section % 6u], m, H.moving, (unsigned)fx_auto, (double)bpm_now);
+                   H.song_len, SEC[wz_st.section % 6u], m, H.moving, (unsigned)(fx_auto | log_fx), (double)bpm_now);
+            log_fx = 0;
         }
     }
 #endif
@@ -550,6 +575,9 @@ static void hands_step(void)
         else if (nx >= H.fx_from)
             fx_auto |= H.fx_bits;
         wz_st.fx_auto = fx_auto;
+#if defined(PLAT_HOST) && !defined(PLAT_WEB)
+        log_fx |= fx_auto;
+#endif
     }
     {                                  /* REPEAT: the hand's held repeat, or the hands' */
         uint32_t held = wz.fx_held | fx_auto, len = held & (1u << FX_R4) ? 4u : held & (1u << FX_R8) ? 2u
