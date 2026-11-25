@@ -27,6 +27,7 @@ static struct {
     /* a move to the other song */
     int moving;
     uint32_t mv_bar, mv_len;           /* bars into it, its bars */
+    uint32_t mv_glide;                 /* the bars the tempo is carried over */
     int16_t swap_at[WZ_NTRACK];        /* the bar of the move each part goes over (-1 done or none) */
     uint8_t dst;                       /* the slot it moves to */
     float bpm_from, bpm_to;
@@ -196,8 +197,13 @@ void wz_move_to_other(int bars)
     uint32_t q = bars >= 32 ? 8u : bars >= 16 ? 4u : 2u;   /* a phase's bars */
     static const uint8_t PHASE[WZ_NTRACK] = {5, 5, 2, 1, 1, 1, 2, 2, 3, 3, 3};   /* (the bass and the kick over
                                                                                 * together: a DJ's low swap) */
+    static const uint8_t QUICK[WZ_NTRACK] = {3, 3, 2, 1, 1, 1, 2, 2, 2, 2, 2};   /* (into a hard song, now and
+                                                                                * then: quicker, as DJs mix those) */
+    const uint8_t *ph = PHASE;
     if (H.moving)
         return;
+    if (q == 8u && (b->style == ST_GROOVE || b->style == ST_INDUSTRIAL) && (rnd() & 1u))
+        ph = QUICK;
     for (t = 0; t < WZ_NTRACK; t++) {
         int a_on = has_notes(&a->tr[t]) && !(amute >> t & 1u), b_on = has_notes(&b->tr[t]);
         if (!a_on && !b_on)
@@ -205,11 +211,12 @@ void wz_move_to_other(int bars)
         else if (!a_on)
             H.swap_at[t] = 0;          /* the other song's part comes in over this one at once */
         else
-            H.swap_at[t] = (int16_t)(PHASE[t] * q);
+            H.swap_at[t] = (int16_t)(ph[t] * q);
     }
     H.moving = 1;
     H.mv_bar = 0;
     H.mv_len = 6u * q;
+    H.mv_glide = H.swap_at[T_KICK] > 0 && (uint32_t)H.swap_at[T_KICK] < 4u * q ? (uint32_t)H.swap_at[T_KICK] : 4u * q;
     H.dst = (uint8_t)to;
     H.bpm_from = (float)a->bpm10 * 0.1f;
     H.bpm_to = (float)b->bpm10 * 0.1f;
@@ -221,8 +228,9 @@ static void move_bar(void)
 {
     int t, done = 1;
     uint32_t q = H.mv_len / 6u;
-    if (wz.mode == MODE_AUTO || wz.mode == MODE_FLOW) {   /* the tempo carried over the first two thirds */
-        float f = clampf((float)H.mv_bar / (float)(4u * q), 0.0f, 1.0f);
+    if (wz.mode == MODE_AUTO || wz.mode == MODE_FLOW) {   /* the tempo carried over the first two thirds (or up
+                                                          * to the kick's bar, if that comes sooner) */
+        float f = clampf((float)H.mv_bar / (float)(H.mv_glide ? H.mv_glide : 4u * q), 0.0f, 1.0f);
         if (H.bpm_to > 40.0f)
             wz.bpm = H.bpm_from + (H.bpm_to - H.bpm_from) * f;
     }
@@ -263,6 +271,8 @@ static void move_bar(void)
     }
     H.mv_bar++;
     if (done) {                        /* over: the new song is the song */
+        if ((wz.mode == MODE_AUTO || wz.mode == MODE_FLOW) && H.bpm_to > 40.0f)
+            wz.bpm = H.bpm_to;         /* (at its own tempo) */
         H.moving = 0;
         wz_st.moving = 0;
         song_ready = 0;
