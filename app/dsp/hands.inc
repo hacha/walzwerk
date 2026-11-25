@@ -134,6 +134,14 @@ static void arrange(void)
     if (H.energy < 0.05f)
         H.energy = 0.05f;              /* (the kick, whatever: thresholds of 0 stay in) */
     H.in_break = H.brk_at >= 0 && (int)ph >= H.brk_at && (int)ph < H.brk_at + H.brk_len;
+    if (H.in_break) {                  /* (a planned break only with something to play over it: not in a song of
+                                        * the kick alone, as a new one starts) */
+        int rest = 0;
+        for (t = 0; t < WZ_NTRACK; t++)
+            if (t != T_KICK && t != T_LOW && has_notes(TR(t)))
+                rest = 1;
+        H.in_break = rest;
+    }
     if (H.cue_break && ++H.cue_break > (wz.mode == MODE_AUTO ? 3 : 5))
         H.cue_break = 0, H.dropping = 1;   /* (the hand's break: two phrases in AUTO, four else, then the drop) */
     if (H.cue_break)
