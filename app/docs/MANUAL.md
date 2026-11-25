@@ -379,7 +379,7 @@ The white keys play the selected track.
 - **K3 LIGHTS.** How brightly the buttons glow: OFF, LOW or HIGH.
 
 LOAD and PEAK show how hard the FM-1 is working to make the sound, in all and for each track. If they near 90%, the
-sound may break up.
+sound may break up. When it comes that close, a `!` shows in the header for a few seconds, on every page.
 
 SAVE on this page keeps the settings: the mode, the AUTO settings, the knobs of HOME and FX, the lights, and the song to
 start with (see 13. Songs).

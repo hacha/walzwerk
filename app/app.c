@@ -1200,6 +1200,14 @@ static void draw_header(uint32_t now)
         else
             cv_text(x - 6 - text_w(&FONT_T, MODE_NAME[wz.mode]), 11, &FONT_T, MODE_NAME[wz.mode],
                     wz.mode == MODE_AUTO ? C_ORANGE : C_LABEL);
+        {                              /* the render near its limit lately: a mark for three seconds (GLO tells more) */
+            static uint32_t seen, at;
+            uint32_t o = st_over;
+            if (o != seen)
+                seen = o, at = now;
+            if (seen && now - at < 3000u)
+                cv_text(x - 18 - text_w(&FONT_T, rec.state ? "REC" : MODE_NAME[wz.mode]), 11, &FONT_T, "!", C_HOT);
+        }
     }
     cv_rect(0, 30, 240, 1, C_FAINT);
     cv_blit(0, 0);
