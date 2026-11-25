@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# The night's review fixes, kept fixed: a break takes out a kick edited lately; the STEP knobs count as an edit (a
+# track the hands keep out comes in); on STEP a key toggles only a step a key chose there; LOCK VALUE from none makes
+# no lock turning down; CLEAR's notches count for one lane; SCALE through PENTA and back gives the notes back
+wait 2500
+expect mode 1
+tap PLAY
+wait 20000
+tap EDIT
+turn K2 2
+tap HOME
+tapkey w1
+wait 11000
+expect section 1
+expect kick_out 1
+tap PLAY
+wait 500
+tap PLAY
+wait 2500
+tapkey b2
+expect track 2
+expect out 1
+tap SEQ
+tap SEQ
+expect page 3
+turn K4 3
+turn K2 -5
+wait 2500
+expect out 0
+tap PLAY
+tap HOME
+tapkey b0
+tap SEQ
+expect page 2
+expect steps 4369
+tapkey w5
+expect steps 4401
+tap SEQ
+expect page 3
+tapkey w5
+expect steps 4401
+tap SEQ
+expect page 4
+tapkey w0
+turn K1 4
+turn K2 -1
+expect lockv -1
+turn K2 -10
+expect lockv -1
+turn K2 3
+expect lockv >0
+turn SELECT 1
+turn K1 2
+turn K2 5
+expect lockv >0
+turn SELECT -1
+turn K3 3
+turn SELECT 1
+turn K3 1
+expect lanelocks 1
+tapkey b8
+tap ARP
+turn K3 1
+expect notesum 9894
+turn K2 4
+expect notesum 9902
+turn K2 -4
+expect notesum 9894

@@ -300,7 +300,9 @@ static int pitched(int t) { return t == T_LOW || t == T_LOOP || t == T_STAB || t
 static int noted(int t) { return pitched(t) || t == T_TOM || t == T_METAL; }
 
 /* a song's notes into another scale: a degree to the same degree (between two seven-note scales), else to the
- * nearest note of the new one (lower on a tie); on the tracks that play the root's notes */
+ * nearest note of the new one (lower on a tie); on the tracks that play the root's notes. Always from the notes as
+ * they were when SCALE first moved (kept while nothing else changes them), so turning through the scales and back
+ * gives the line back as it was */
 static int scale_pcs(int scale, int8_t pc[7])
 {
     int8_t d[7];
@@ -311,29 +313,53 @@ static int scale_pcs(int scale, int8_t pc[7])
             pc[n++] = d[i];
     return n;
 }
+static int scale_map(int n, const int8_t *a, int na, const int8_t *b, int nb)
+{
+    int oct = (n + 120) / 12 - 10, pc = n - oct * 12, best = 0, bd = 99, deg = -1, k;
+    for (k = 0; k < na; k++)
+        if (a[k] == pc)
+            deg = k;
+    if (deg >= 0 && na == 7 && nb == 7)
+        best = b[deg];
+    else
+        for (k = 0; k <= nb; k++) {    /* (k == nb: the root an octave up) */
+            int c = k < nb ? b[k] : 12, d = c > pc ? c - pc : pc - c;
+            if (d < bd)
+                bd = d, best = c;
+        }
+    return clampi(oct * 12 + best, -24, 24);
+}
+static const uint8_t PITCHED[4] = {T_LOW, T_LOOP, T_STAB, T_ATMOS};
+static struct {
+    const wz_song_t *song;
+    int8_t was[4][WZ_STEPS], wrote[4][WZ_STEPS];   /* the notes before SCALE moved, the ones it last wrote */
+    uint8_t scale0, scale_now, ok;
+} snap;
 static void rescale(wz_song_t *s, int from, int to)
 {
     int8_t a[7], b[7];
-    int na = scale_pcs(from, a), nb = scale_pcs(to, b), t, i, k;
-    for (t = 0; t < WZ_NTRACK; t++) {
-        if (!pitched(t))
-            continue;
-        for (i = 0; i < WZ_STEPS; i++) {
-            int n = s->tr[t].step[i].note, oct = (n + 120) / 12 - 10, pc = n - oct * 12, best = 0, bd = 99, deg = -1;
-            for (k = 0; k < na; k++)
-                if (a[k] == pc)
-                    deg = k;
-            if (deg >= 0 && na == 7 && nb == 7)
-                best = b[deg];
-            else
-                for (k = 0; k <= nb; k++) {   /* (k == nb: the root an octave up) */
-                    int c = k < nb ? b[k] : 12, d = c > pc ? c - pc : pc - c;
-                    if (d < bd)
-                        bd = d, best = c;
-                }
-            s->tr[t].step[i].note = (int8_t)clampi(oct * 12 + best, -24, 24);
-        }
+    int na, nb, k, i, same = snap.ok && snap.song == s && snap.scale_now == from;
+    for (k = 0; k < 4 && same; k++)
+        for (i = 0; i < WZ_STEPS; i++)
+            if (s->tr[PITCHED[k]].step[i].note != snap.wrote[k][i])
+                same = 0;
+    if (!same) {                       /* (the notes changed since, or a new song: from these) */
+        for (k = 0; k < 4; k++)
+            for (i = 0; i < WZ_STEPS; i++)
+                snap.was[k][i] = s->tr[PITCHED[k]].step[i].note;
+        snap.song = s;
+        snap.scale0 = (uint8_t)from;
+        snap.ok = 1;
     }
+    na = scale_pcs(snap.scale0, a);
+    nb = scale_pcs(to, b);
+    for (k = 0; k < 4; k++)
+        for (i = 0; i < WZ_STEPS; i++) {
+            int n = to == snap.scale0 ? snap.was[k][i] : scale_map(snap.was[k][i], a, na, b, nb);
+            s->tr[PITCHED[k]].step[i].note = (int8_t)n;
+            snap.wrote[k][i] = (int8_t)n;
+        }
+    snap.scale_now = (uint8_t)to;
 }
 
 /* ------------------------------------------------------------- the knobs --- */
@@ -1898,7 +1924,19 @@ int app_expect(const char *what, int *got)
         *got = m;
     } else if (!strcmp(what, "par0"))
         *got = knob_par(ui.page, 0) >= 0 ? sel_tr()->par[knob_par(ui.page, 0)] : -1;
-    else if (!strcmp(what, "lock0"))
+    else if (!strcmp(what, "lockv"))      /* LOCK: the selected step's value in the selected lane (-1: none) */
+        *got = sel_tr()->lock[ui.lane][ui.step] == WZ_NOLOCK ? -1 : sel_tr()->lock[ui.lane][ui.step];
+    else if (!strcmp(what, "lanelocks")) { /* LOCK: the selected lane's steps locked */
+        int i, m = 0;
+        for (i = 0; i < WZ_STEPS; i++)
+            m += sel_tr()->lock[ui.lane][i] != WZ_NOLOCK;
+        *got = m;
+    } else if (!strcmp(what, "notesum")) { /* the selected track's notes, summed over its 64 steps, + 10000 */
+        int i, m = 10000;
+        for (i = 0; i < WZ_STEPS; i++)
+            m += sel_tr()->step[i].note;
+        *got = m;
+    } else if (!strcmp(what, "lock0"))
         *got = sel_tr()->lock_par[0] == WZ_NOLOCK ? -1 : sel_tr()->lock_par[0];
     else if (!strcmp(what, "rec"))
         *got = rec.state;

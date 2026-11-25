@@ -30,7 +30,7 @@ void app_overload(void);
 void app_splash(void);
 
 /* the host simulator's checks: page, track, playing, mode, bar, song, moving, amute, out, step, steps, par, lock, rec,
- * fx, mute, set, load, peak, nonfinite (samples not finite out of the engine) */
+ * fx, mute, set, load, peak, nonfinite (samples not finite out of the engine), lockv, lanelocks, notesum */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);
 /* the host's own commands: "dump" (the song playing, as text: its tracks' steps and sounds), "splash" (the boot's screen), "gen STYLE SEED" (a song
