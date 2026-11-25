@@ -26,7 +26,8 @@ presets, samples), and that may not be there when you go back to it: back it up 
 ```
 
 The tests write WAVs into `app/build/host`. `tools/` has scripts that analyse them: `levels.py`, `balance.py`,
-`spectrum.py` and `hit.py`; `fuzz.py` writes random scripts for the host (best on a build with UBSan, see its top).
+`spectrum.py` and `hit.py`; `setlog.py` sums up an AUTO PLAY set's bar log (`WZ_LOG=1`); `fuzz.py` writes random
+scripts for the host (best on a build with UBSan, see its top).
 The host's own commands (`dump`, `gen`, `wild`, `cpu`, `splash`) and checks are listed in `app/app.h`.
 
 ## Licence
