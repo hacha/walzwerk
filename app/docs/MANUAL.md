@@ -230,12 +230,13 @@ values, one in each lane. The white keys choose the step. SELECT chooses the lan
 
 - **K1 PARAM.** Which value the lane locks. The steps keep their values when you change it.
 - **K2 VALUE.** The value of this step. Turn it down past 0 and the step has no lock again.
-- **K3 CLEAR.** Turn it to clear the lane.
+- **K3 CLEAR.** Turn it on, a few notches, to clear the lane. A small nudge does nothing.
 
 ### 8.4 REC
 
 Tap REC and, from the next bar, for one turn of the selected track's pattern, the values you turn on EDIT, ENV, LFO and
-MIX are written into that track's steps as locks. Each step keeps its own value. Tap REC again to stop.
+MIX are written into that track's steps as locks. Each step keeps its own value. Tap REC again to stop. Tapped while
+the music is stopped, REC waits for PLAY. If the hands move that track over to the next song, REC stops.
 
 On TRIG, while REC takes, the white keys put hits on the step that is playing, with the strength you play them. Tracks
 that play notes take the note of the key.

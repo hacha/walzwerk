@@ -616,8 +616,18 @@ static void knob_turn(int k, int e)
         }
         break;
     }
-    case PG_LOCK * 4 + 2: {
+    case PG_LOCK * 4 + 2: {            /* (turned on a while, not nudged: four notches within a second) */
+        static uint32_t at;
+        static int n;
+        uint32_t now = plat_ms();
         int i;
+        n = now - at < 1000u ? n + (e < 0 ? -e : e) : (e < 0 ? -e : e);
+        at = now;
+        if (n < 4) {
+            app_say("LANE", "TURN ON TO CLEAR");
+            break;
+        }
+        n = 0;
         for (i = 0; i < WZ_STEPS; i++)
             tr->lock[ui.lane][i] = WZ_NOLOCK;
         app_say("LANE", "CLEARED");
