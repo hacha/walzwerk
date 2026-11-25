@@ -144,11 +144,13 @@ static void arrange(void)
     if (H.energy < 0.05f)
         H.energy = 0.05f;              /* (the kick, whatever: thresholds of 0 stay in) */
     H.in_break = H.brk_at >= 0 && (int)ph >= H.brk_at && (int)ph < H.brk_at + H.brk_len;
-    if (H.in_break) {                  /* (a planned break only with something to play over it: not in a song of
-                                        * the kick alone, as a new one starts) */
+    if (H.in_break) {                  /* (a planned break only with something to play over it, as below: not in a
+                                        * song of the kick alone, as a new one starts, nor one of parts that need
+                                        * more energy than a break's) */
         int rest = 0;
         for (t = 0; t < WZ_NTRACK; t++)
-            if (t != T_KICK && t != T_LOW && has_notes(TR(t)))
+            if (t != T_KICK && t != T_LOW && has_notes(TR(t)) && !(wz.mute >> t & 1u) &&
+                (t == T_ATMOS || t == T_STAB || H.energy >= H.thr[t] || touched_lately(t)))
                 rest = 1;
         H.in_break = rest;
     }

@@ -810,9 +810,11 @@ static int preset_take(int p)
     wz_song_t *s;
     if (p == P_BACK && !back_has)
         return 0;
+    if (wz.playing && wz_want_song)
+        return -1;
+    if (p >= 0 && p < NUSER && user_has[p] && user_load(p, &song_io) != 0)
+        return 0;                      /* (read first: a song that cannot be read leaves the one waiting as it was) */
     if (wz.playing) {
-        if (wz_want_song)
-            return -1;
         wz_song_unready();             /* (a song waiting there: no move to it while it is written) */
         slot = wz_free_slot();
         if (slot < 0)
@@ -823,8 +825,6 @@ static int preset_take(int p)
         song_io = song_back;
     else if (p < NUSER && !user_has[p])
         blank_song(&song_io, p);
-    else if (p < NUSER && user_load(p, &song_io) != 0)
-        return 0;
     back_keep();
     if (!wz.playing)
         for (t = 0; t < WZ_NTRACK; t++)
@@ -1316,7 +1316,7 @@ static void draw_gauges(uint32_t now, int y0)
         int hot = now - ui.turned_at[k] < 600u;
         cv_text(8, y, &FONT_T, knob_label(ui.page, k), hot ? C_HOT : C_LABEL);
         if (p == P_LSHAPE || p == P_LDEST) {   /* a choice: its places, the chosen one lit */
-            int n = p == P_LSHAPE ? WZ_NLSHAPE : WZ_NLDEST, at = v * n / 101, i, w = (110 + 2) / n;
+            int n = p == P_LSHAPE ? WZ_NLSHAPE : WZ_NLDEST, at = bin(v, n), i, w = (110 + 2) / n;
             for (i = 0; i < n; i++)
                 cv_rect(76 + i * w, y + 3, w - 2, 6, i == at ? (hot ? C_HOT : C_ORANGE) : C_LANE);
         } else
@@ -1348,7 +1348,7 @@ static void draw_env(void)
 static void draw_lfo(void)
 {
     const wz_track_t *tr = sel_tr();
-    int i, shape = tr->par[P_LSHAPE] * 6 / 101, depth = tr->par[P_LDEPTH];
+    int i, shape = bin(tr->par[P_LSHAPE], 6), depth = tr->par[P_LDEPTH];
     for (i = 0; i < 200; i++) {
         float ph = (float)(i % 50) / 50.0f, v;
         switch (shape) {
