@@ -1110,6 +1110,7 @@ static void input(void)
         if (ui.page == PG_STEP) {
             ui.step = clampi(ui.step + (int)e, 0, sel_tr()->len - 1);
             ui.win[ui.track] = ui.step / 16;
+            ui.step_keyed = 0;         /* (a step SELECT chose: its key chooses it first, then switches it) */
         } else if (ui.page == PG_LOCK)
             ui.lane = clampi(ui.lane + (int)e, 0, WZ_NLOCK - 1);
         else if (ui.page == PG_TRIG)

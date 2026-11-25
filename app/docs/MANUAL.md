@@ -104,7 +104,7 @@ The button is lit while one of its pages shows.
 | ALGORITHM | Picks the track, on every page. |
 | PRESETS | Picks the song (see 13. Songs). |
 | K1 to K4 | The four knobs of the page that is shown. |
-| OCT- · OCT+ | The next or the previous page of a button. On TRIG, STEP and LOCK they move to the next or the previous 16 steps instead, when the track is longer than 16 (press SEQ again for the next page). |
+| OCT- · OCT+ | The next or the previous page of a button. On TRIG, STEP and LOCK they move to the next or the previous 16 steps instead when the track is longer than 16, and do nothing when it is not (press SEQ again for the next page). |
 | White keys | Their job depends on the page (see the pages). |
 | Black keys | Pick the track: KICK to ATMOS, from left to right. On FX they mute and unmute the tracks instead (see 10. FX). |
 | SAVE | Saves (see 13. Songs). |
@@ -156,8 +156,8 @@ HOME has the lanes and four knobs.
 ### The three modes
 
 - **HAND.** Everything plays as written. Nothing is changed for you.
-- **FLOW** (the default). The hands arrange the song. From PLAY it starts with the kick and the hats, the bass joining
-  after a phrase. Parts come in and drop out with the phrases, there are breaks,
+- **FLOW** (the default). The hands arrange the song. From PLAY it starts with the kick and the hats (and the air, in HYPNOTIC
+  and DEEP songs), the bass joining after a phrase. Parts come in and drop out with the phrases, there are breaks,
   there are fills before a new phrase, and now and then an effect. When the song has played through, it goes round again.
 - **AUTO.** AUTO PLAY, a DJ-like set of songs (see 7. AUTO PLAY).
 
@@ -171,7 +171,7 @@ On HOME the white keys 1 to 4 are:
 | Key | What it does |
 | --- | --- |
 | 1 FILL | A fill at the end of the bar. |
-| 2 BREAK | At the start of the next four bars the kick and the bass go. It ends by itself after a few phrases, or with DROP. |
+| 2 BREAK | At the start of the next four bars the kick and the bass go, and in FLOW and AUTO so do the parts that need more energy. It ends by itself after a few phrases, or with DROP. |
 | 3 DROP | At the start of the next four bars everything comes back at full strength. |
 | 4 NEXT | A new song like this one, blended in (the one it replaces stays as PRESETS' BACK, see 13. Songs). In AUTO, the next song of the set, now. |
 
@@ -197,7 +197,7 @@ The shape on the page is the set's arc: how its energy rises and falls over its 
 Songs follow one another. Each is blended into the next a part at a time over about a minute and a half: hats first,
 then the percussion, the lines and chords, and last the bass and the kick together, after a bar with the lows cut. The tempo rises through the set and eases at
 the end. The styles move from deep and hypnotic towards hard groove and industrial, and back. The last song plays out,
-thinning to the kick, and the set stops.
+thinning to the kick (and the air, if the song has it), and the set stops.
 
 NEXT on HOME takes the next song of the set at once (see 6. HOME and the modes).
 
@@ -358,7 +358,8 @@ and the kick go over to the next song.
 ![The ARP page: the track LOW, the note of each step as a mark on the faint lines of the scale, the root's lines named A0, A1 and A2, the key and scale A PENTA in orange under the notes, and the knobs Root A, Scale PENTA, New TURN and Range 2 OCT](img/screen-arp.png "ARP")
 
 The notes of the selected track. The screen shows the note of each step on faint lines, one for each note of the scale,
-with the root's lines brighter and named with their octave (on TOM and METAL, how far the hit is tuned up or down). Under
+with the root's lines brighter and named with their octave (on TOM and METAL only the middle line and the octaves, named
+by how far the hit is tuned up or down). Under
 them, the key and the scale in orange (for example A PENTA).
 
 - **K1 ROOT.** The key of the song. Changing it transposes LOW, LOOP, STAB and ATMOS. TOM and METAL keep their tuning.

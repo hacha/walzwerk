@@ -40,6 +40,17 @@ tap SEQ
 expect page 3
 tapkey w5
 expect steps 4401
+tapkey w5
+expect steps 4369
+tapkey w5
+expect steps 4401
+turn SELECT 1
+tapkey w6
+expect steps 4401
+tapkey w6
+expect steps 4465
+tapkey w6
+expect steps 4401
 tap SEQ
 expect page 4
 tapkey w0
