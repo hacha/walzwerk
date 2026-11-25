@@ -173,7 +173,7 @@ HAND では、BREAK と DROP は4小節を待たずに次の小節の頭で効�
 AUTO PLAY は DJ のようなセットです。HOME をもう一度押すと AUTO ページになります。
 
 セットを始めるには、鳴っている間に MODE（K4。HOME でも AUTO でも）を AUTO に回します。止まっているときは、AUTO にしてから PLAY を押します。
-MODE を AUTO 以外にするとセットは終わり、そのモードで音楽は鳴り続けます。
+MODE を AUTO 以外にするとセットは終わり、そのモードで音楽は鳴り続けます。PLAY で止めてもセットは終わり、次に PLAY を押すと新しいセットが始まります。
 
 ![AUTO ページ。AUTO OFF、SONG 1 HARD GROOVE、0 MIN、上にセットの形、下に Length 60 MIN、Seed NEW、Hands 50、Mode HAND の4つのノブ](img/screen-auto.png "AUTO")
 
