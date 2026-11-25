@@ -12,6 +12,10 @@
 #include "plat.h"
 #define inline inline __attribute__((always_inline))
 #include "fastmath.h"
+#if defined(PLAT_HOST) && !defined(PLAT_WEB)
+#include <stdio.h>
+#include <stdlib.h>
+#endif
 #undef inline
 
 #define CR 16u                         /* samples to a control segment */

@@ -9,12 +9,15 @@ turn K1 -1
 tap PLAY
 wav auto.wav
 wait 300000
-expect song >1
 shot auto5.png
 wait 300000
+expect song >1
 shot auto10.png
 wait 600000
+expect song >3
 shot auto20.png
 wait 660000
 shot auto31.png
 wavstop
+wait 120000
+expect playing 0

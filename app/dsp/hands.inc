@@ -404,6 +404,22 @@ static void hands_bar(void)
     H.bar++;
     wz_st.amute = amute;
     wz_st.fx_auto = fx_auto;
+#if defined(PLAT_HOST) && !defined(PLAT_WEB)
+    {                                  /* the host's log, a line a bar: WZ_LOG=1 */
+        static int log_on = -1;
+        if (log_on < 0)
+            log_on = getenv("WZ_LOG") != 0;
+        if (log_on) {
+            static const char SEC[] = "GBbIOM";
+            char m[WZ_NTRACK + 1];
+            for (t = 0; t < WZ_NTRACK; t++)
+                m[t] = (amute >> t & 1u) ? '.' : (wz_src[t] != wz_src[T_KICK] ? 'n' : "KLCHORTMPSA"[t]);
+            m[WZ_NTRACK] = 0;
+            printf("bar %4u song %u.%3u/%3u %c %s mv%d fx %04x bpm %.1f\n", H.bar - 1u, (unsigned)H.song_n, H.song_bar,
+                   H.song_len, SEC[wz_st.section % 6u], m, H.moving, (unsigned)fx_auto, (double)bpm_now);
+        }
+    }
+#endif
 }
 
 /* each sixteenth: the fill's beat */

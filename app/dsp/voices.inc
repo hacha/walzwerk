@@ -585,7 +585,8 @@ static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
     const float color = 400.0f * fm_exp2f(3.0f * e->p[0]), motion = 0.02f + 0.5f * e->p[1] * e->p[1],
                 drone = e->p[2], q0 = 1.0f + 10.0f * e->p[3], iv = INTERVALS[(int)(e->p[4] * 5.99f)],
                 air = e->p[5], dark = 150.0f * fm_exp2f(5.0f * e->p[6]), grit = e->p[7];
-    const float atk = att_s(e->atk, 16.0f), rdec = 1.0f / tau_s(e->dec, 0.2f, 8.0f), pmul = v->pmul;
+    const float atk = att_s(e->atk, 16.0f), rdec = 1.0f / tau_s(e->dec, 0.2f, 8.0f), pmul = v->pmul,
+                bloom = 2.5f * e->mod, rbl = 1.0f / tau_s(e->mtime, 0.3f, 16.0f);   /* BLOOM: dark at the start, opening */
     float inc = note_hz(root) * pmul * DT, inc2 = note_hz(root + iv) * pmul * DT, r1 = 1.0f / inc, r2 = 1.0f / inc2;
     uint32_t s, i, z = v->nz;
     svfc_t cd;
@@ -612,8 +613,11 @@ static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
         if (lt > 1.0f)
             lt -= 1.0f;
         lfo = tsin01(lt);
-        svf_set(&c1, color * (1.0f + 0.5f * lfo), q0);
-        svf_set(&c2, color * 2.6f * (1.0f - 0.35f * lfo), q0);
+        {
+            float cb = bloom > 0.0f ? color * fm_exp2f(-bloom * fm_expf(-t * rbl)) : color;
+            svf_set(&c1, cb * (1.0f + 0.5f * lfo), q0);
+            svf_set(&c2, cb * 2.6f * (1.0f - 0.35f * lfo), q0);
+        }
         da = (a1 - amp) * (1.0f / CR);
         a = amp;
         for (i = 0; i < CR; i++) {
