@@ -42,6 +42,8 @@ static struct {
     int dropping;                      /* DROP asked: the phrase it lands on at full energy */
     uint32_t kick_mv;                  /* the move's bar the kick went over at (the new song's bar 32) */
     uint32_t wave_ofs;                 /* the song's own place in the energy's wave */
+    int next_quick;                    /* the set's next move quick (from its SEED) */
+    float end_bpm;                     /* the set's last song: its tempo as it began to end */
 } H;
 #if defined(PLAT_HOST) && !defined(PLAT_WEB)
 static uint32_t log_fx;                /* (the host's log: the hands' effects over the bar) */
@@ -92,7 +94,9 @@ static void song_plan(int slot, uint32_t at_bar)
 {
     const wz_song_t *s = &wz_song[slot];
     int t, st = s->style < WZ_NSTYLE ? s->style : 0;
-    uint32_t r = (uint32_t)s->seed * 2654435761u + 1u + H.bar * 40503u;   /* (FLOW's next round: another plan) */
+    uint32_t r = (uint32_t)s->seed * 2654435761u + 1u +
+                 (H.set_on ? (uint32_t)H.set_seed * 977u + (uint32_t)H.song_n : H.bar) * 40503u;
+    /* (FLOW's next round: another plan; a set's: from its SEED, the same again) */
     r ^= r >> 16;                      /* (mixed: the songs' lengths and breaks not in step with each other) */
     r *= 0x7FEB352Du;
     r ^= r >> 15;
@@ -117,7 +121,8 @@ static void song_plan(int slot, uint32_t at_bar)
             d = d < 0.0f ? -d : d;
             if (i == 4 && best >= 0)
                 break;
-            if (has_notes(&s->tr[TG[i]]) && d < bd)
+            if (has_notes(&s->tr[TG[i]]) && H.thr[TG[i]] >= 0.65f && d < bd)   /* (not a part of the middle
+                                                                                 * energies: DEEP's open hat) */
                 bd = d, best = TG[i];
         }
         if (best >= 0)
@@ -219,7 +224,7 @@ void wz_move_to_other(int bars)
     const uint8_t *ph = PHASE;
     if (H.moving)
         return;
-    if (q == 8u && (b->style == ST_GROOVE || b->style == ST_INDUSTRIAL) && (rnd() & 1u))
+    if (q == 8u && (b->style == ST_GROOVE || b->style == ST_INDUSTRIAL) && (H.set_on ? H.next_quick : (int)(rnd() & 1u)))
         ph = QUICK;
     for (t = 0; t < WZ_NTRACK; t++) {
         int a_on = has_notes(&a->tr[t]) && !(amute >> t & 1u), b_on = has_notes(&b->tr[t]);
@@ -235,7 +240,7 @@ void wz_move_to_other(int bars)
     H.mv_len = 6u * q;
     H.mv_glide = H.swap_at[T_KICK] > 0 && (uint32_t)H.swap_at[T_KICK] < 4u * q ? (uint32_t)H.swap_at[T_KICK] : 4u * q;
     H.dst = (uint8_t)to;
-    H.bpm_from = (float)a->bpm10 * 0.1f;
+    H.bpm_from = clampf(wz.bpm, 80.0f, 180.0f);   /* (the tempo playing: GLO may have moved it) */
     H.bpm_to = (float)b->bpm10 * 0.1f;
     wz_st.moving = 1;
 }
@@ -347,9 +352,10 @@ static void ask_next(void)
     }
     wz_want_style = (uint8_t)st;
     wz_want_root = (uint8_t)root;
+    H.next_quick = (int)((r >> 24) & 1u);
     {                                  /* the tempo: the set's arc, within 2 BPM of the song playing */
         int want = (int)(10.0f * (128.0f + 10.0f * arc + (float)((r >> 16) % 3u) - 1.0f)),
-            now = SG(T_KICK)->bpm10;
+            now = (int)(clampf(wz.bpm, 80.0f, 180.0f) * 10.0f + 0.5f);   /* (the tempo playing) */
         want = want > now + 20 ? now + 20 : want < now - 20 ? now - 20 : want;
         wz_want_bpm10 = (uint16_t)want;
     }
@@ -552,6 +558,7 @@ static void hands_bar(void)
             if (left < rest + 96u) {
                 H.song_len = (H.song_bar + (left > 48u ? left : 48u) + 7u) / 8u * 8u;
                 H.ending = 1;
+                H.end_bpm = clampf(wz.bpm, 80.0f, 180.0f);
                 if (H.brk_at >= 0 && (uint32_t)(H.brk_at + H.brk_len + 4) * 8u > H.song_len)
                     H.brk_at = -1;     /* (no break inside the outro) */
             }
@@ -569,6 +576,11 @@ static void hands_bar(void)
         } else if (song_ready && !H.moving && (H.song_bar % 8u) == 0u) {
             wz_move_to_other(H.asked ? 32 : 16);   /* PRESETS' song (or NEXT's), from the next phrase */
             H.cue_next = 0;
+        }
+        if (H.set_on && H.ending && !H.moving && H.song_len >= 64u && H.song_bar + 64u >= H.song_len) {
+            /* the set's last 64 bars: the tempo eases down, 4 BPM at most (not under 126) */
+            float to = H.end_bpm - 4.0f < 126.0f ? (H.end_bpm < 126.0f ? H.end_bpm : 126.0f) : H.end_bpm - 4.0f;
+            wz.bpm = H.end_bpm + (to - H.end_bpm) * clampf((float)(H.song_bar + 64u - H.song_len) / 64.0f, 0.0f, 1.0f);
         }
         if (H.moving)
             move_bar();

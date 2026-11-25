@@ -297,7 +297,7 @@ static void hats(wz_track_t *hat, wz_track_t *open, wz_track_t *ride, int style)
         int k = lane(hat, P_DEC);
         if (k >= 0)
             for (i = 0; i < 16; i++)
-                hat->lock[k][i] = (i & 3) == 3 && pc(35) ? (uint8_t)(hat->par[P_DEC] + rn(12, 25)) : WZ_NOLOCK;
+                hat->lock[k][i] = (style == ST_DEEP ? (i & 3) == 2 : (i & 3) == 3) && pc(35) ?   /* (DEEP's hats: the offbeats) */ (uint8_t)(hat->par[P_DEC] + rn(12, 25)) : WZ_NOLOCK;
     }
     lfo(hat, rn(5, 7), pc(50) ? LS_SINE : LS_TRI, LD_TONE, rn(10, 25));
 }
