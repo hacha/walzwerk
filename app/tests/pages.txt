@@ -11,9 +11,9 @@ wait 6000
 shot p_home.png
 tap HOME
 shot p_auto.png
-tapkey b8
+tapkey b1
 tap SEQ
-wait 50
+wait 1400
 shot p_trig.png
 tap SEQ
 tapkey w5
@@ -29,6 +29,7 @@ tap ENV
 shot p_env.png
 tapkey b3
 tap LFO
+wait 1400
 shot p_lfo.png
 tap SEL
 shot p_mix.png
@@ -40,16 +41,17 @@ shot p_fx.png
 key w5 up
 key w9 up
 tapkey b2
-wait 100
+wait 1400
 shot p_fx_mute.png
 tapkey b2
 tap ARP
-tapkey b8
+tapkey b1
+wait 1400
 shot p_arp.png
 tap GLO
 wait 1200
 shot p_glo.png
 tap HOME
 tapkey w1
-wait 8000
+wait 9500
 shot p_home_break.png

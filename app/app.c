@@ -1013,8 +1013,9 @@ static void draw_header(uint32_t now)
     char t[24];
     int32_t x;
     cv_begin(240, 32, C_BLACK);
-    if (now < ui.msg_until) {
+    if (now < ui.msg_until) {          /* a message: on an ember band, so it reads as passing */
         int big = 18 + text_w(&FONT_B, ui.msg[0]) + text_w(&FONT_B, ui.msg[1]) <= 230;
+        cv_rect(0, 2, 240, 27, mix565(C_BLACK, C_EMBER, 80));
         x = cv_text(8, big ? 7 : 9, big ? &FONT_B : &FONT_XS, ui.msg[0], C_HOT);
         cv_text(x + 8, big ? 7 : 9, big ? &FONT_B : &FONT_XS, ui.msg[1], C_ORANGE);
     } else {
@@ -1055,20 +1056,18 @@ static void draw_lanes(uint32_t now, int y0, int h)
         int y = y0 + t * h, pos = wz_st.pos[t], sel = t == ui.track;
         int win = (ui.page == PG_TRIG && sel) ? ui.win[t] : pos / 16;
         int muted = (int)(((wz.mute | wz_st.amute) >> t) & 1u);
-        uint32_t since = now - ui.hit_at[t];
+        uint32_t since = now - ui.hit_at[t];   /* (muted: the name in steel, the lane darker, its tiles faint) */
         int glow = since < 160u ? 255 - (int)since * 255 / 160 : 0;
-        cv_rect(0, y, 2, h - 1, sel ? C_ORANGE : mix565(C_LANE, TEMPER[GROUP[t]], 150));
-        cv_text(5, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_HOT : muted ? C_FAINT : C_LABEL);
-        if (muted)
-            cv_rect(5, y + h / 2, text_w(&FONT_T, wz_track_name(t)), 1, C_LABEL);
-        cv_rect(42, y, 196, h - 1, lane_ground(t));
+        cv_rect(0, y, 2, h - 1, sel ? C_ORANGE : mix565(C_LANE, TEMPER[GROUP[t]], muted ? 60 : 150));
+        cv_text(5, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_HOT : muted ? C_STEEL : C_LABEL);
+        cv_rect(42, y, 196, h - 1, muted ? mix565(C_DARK, TEMPER[GROUP[t]], 16) : lane_ground(t));
         if (sel) {                     /* the selected lane: a thin frame */
             uint16_t f = mix565(C_LANE, C_ORANGE, 150);
             cv_rect(42, y, 196, 1, f), cv_rect(42, y + h - 2, 196, 1, f);
             cv_rect(42, y, 1, h - 1, f), cv_rect(237, y, 1, h - 1, f);
         }
         if (wz_st.xf[t] > 8)           /* in a move: how far the part has gone over */
-            cv_rect(43, y + h - 3, 194 * wz_st.xf[t] / 255, 1, C_EMBER);
+            cv_rect(43, y + h - 2, 194 * wz_st.xf[t] / 255, 1, C_EMBER);
         for (s = 0; s < 16; s++) {
             int idx = win * 16 + s, x = 44 + s * 12;
             const wz_step_t *st;
@@ -1077,19 +1076,23 @@ static void draw_lanes(uint32_t now, int y0, int h)
                 continue;
             }
             st = &tr->step[idx];
-            if (st->v & WZ_ON) {
-                int v = st->v & 127, ph = 3 + (h - 7) * v / 127;
-                if (idx == pos && wz.playing && glow && !muted) {   /* sounding: the whole plate, hot */
-                    cv_rect(x + 1, y + 2, 10, h - 5, glow > 150 ? C_ORANGE : heat(100 + glow));
-                    cv_rect(x + 2, y + 3, 8, h - 7, heat(120 + glow * 136 / 255));
-                } else {
-                    cv_rect(x + 2, y + h - 3 - ph, 8, ph, muted ? C_FAINT : mix565(C_FAINT, C_STEEL, 120 + v));
-                    if (st->chance < 100)   /* a chance: its plate's top cut */
-                        cv_rect(x + 2, y + h - 3 - ph, 8, 1, C_LANE);
+            if (st->v & WZ_ON) {       /* a tile, brighter as it is louder; white-hot in an orange ring as it
+                                        * sounds, the one before cooling to ember */
+                int v = st->v & 127, prev = (pos + tr->len - 1) % tr->len;
+                uint16_t c = muted ? C_FAINT : v >= 110 ? mix565(C_STEEL, C_LABEL, 50) : mix565(C_FAINT, C_STEEL, 2 * v);
+                if (idx == pos && wz.playing && glow && !muted) {
+                    cv_rect(x + 1, y + 1, 10, h - 3, glow > 120 ? C_ORANGE : heat(110 + glow));
+                    cv_rect(x + 2, y + 2, 8, h - 5, heat(150 + glow * 106 / 255));
+                    continue;
                 }
+                if (idx == prev && wz.playing && !muted)
+                    c = mix565(c, C_EMBER, 170);
+                cv_rect(x + 1, y + 1, 10, h - 3, c);
+                if (st->chance < 100)   /* a chance: its tile's top cut */
+                    cv_rect(x + 1, y + 1, 10, 2, lane_ground(t));
             }
             if (sel && ui.page == PG_TRIG && idx == ui.step)
-                cv_rect(x + 2, y + h - 2, 8, 1, C_HOT);
+                cv_rect(x + 1, y + h - 2, 10, 1, C_HOT);
         }
     }
 }
@@ -1107,6 +1110,26 @@ static void draw_track_title(void)
     cv_rect(x + 8, 13, 20, 3, mix565(C_LANE, TEMPER[GROUP[ui.track]], 110));
     if (wz_src[ui.track] != wz_src[T_KICK])
         cv_text(x + 40, 8, &FONT_T, "NEXT SONG", C_LABEL);
+}
+
+/* EDIT: the track's eight sound values, EDIT 1's left and EDIT 2's right, the shown page's bright */
+static void draw_edit(uint32_t now)
+{
+    int c, k;
+    char t[16];
+    draw_track_title();
+    for (c = 0; c < 2; c++) {
+        int pg = PG_EDIT1 + c, cur = pg == ui.page, x = 8 + c * 118;
+        for (k = 0; k < 4; k++) {
+            int p = knob_par(pg, k), y = 46 + k * 19, v = p >= 0 ? sel_tr()->par[p] : 0;
+            int hot = cur && now - ui.turned_at[k] < 600u;
+            cv_text(x, y, &FONT_T, knob_label(pg, k), hot ? C_HOT : cur ? C_LABEL : C_STEEL);
+            draw_bar(x + 46, y + 3, 44, 6, v, 100,
+                     hot ? heat(210 + v / 2) : cur ? heat(70 + v * 140 / 100) : mix565(C_LANE, C_STEEL, 150));
+            knob_text(pg, k, t);
+            cv_text(x + 94, y, &FONT_T, t, hot ? C_HOT : cur ? C_ORANGE : C_STEEL);
+        }
+    }
 }
 
 /* a sound page: four gauges, hot as they are turned */
@@ -1224,8 +1247,10 @@ static void draw_step(void)
             if (st->chance < 100)
                 cv_rect(x, 110 - h, 12 * st->chance / 100, 2, C_HOT);
         }
-        if (idx == ui.step)
-            cv_rect(x, 113, 12, 3, C_ORANGE);
+        if (idx == ui.step) {          /* the selected step: framed */
+            cv_rect(x - 1, 39, 14, 1, C_ORANGE), cv_rect(x - 1, 110, 14, 1, C_ORANGE);
+            cv_rect(x - 1, 39, 1, 72, C_ORANGE), cv_rect(x + 12, 39, 1, 72, C_ORANGE);
+        }
     }
     t[0] = 0;
     text_cat(t, "STEP ");
@@ -1319,7 +1344,7 @@ static void draw_arp(void)
     text_cat(t, NOTE_NAME[sel_song()->root % 12u]);
     text_cat(t, " ");
     text_cat(t, wz_scale_name(sel_song()->scale));
-    cv_text(8, 124, &FONT_T, t, C_LABEL);
+    cv_text(8, 122, &FONT_XS, t, C_ORANGE);
 }
 
 static void draw_glo(void)
@@ -1362,7 +1387,7 @@ static void draw_main(uint32_t now)
     case PG_AUTO: draw_auto(); break;
     case PG_STEP: draw_step(); break;
     case PG_LOCK: draw_lock(); break;
-    case PG_EDIT1: case PG_EDIT2: draw_track_title(); draw_gauges(now, 46); break;
+    case PG_EDIT1: case PG_EDIT2: draw_edit(now); break;
     case PG_ENV: draw_track_title(); draw_env(); draw_gauges(now, 72); break;
     case PG_LFO: draw_track_title(); draw_lfo(); draw_gauges(now, 72); break;
     case PG_MIX: draw_mix(); break;
