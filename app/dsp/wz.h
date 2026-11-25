@@ -1,0 +1,149 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 hacha */
+/* Walzwerk's engine: eleven techno tracks, their sequencer, the bus, and the hands that play them (FLOW, AUTO PLAY).
+ *
+ * A song is eleven tracks, each its sound (WZ_NPAR values, 0..100), its pattern (up to 64 sixteenths: on, velocity,
+ * chance, ratchet, note) and its locks (four lanes, a parameter's value at each step), with a tempo, a root and a
+ * scale. Two songs live in memory (wz_song[0] and [1]); each track plays from one of them (wz_src[t]), so a set
+ * moves from one song to the next a part at a time, as a DJ does with two records, with one voice a track.
+ *
+ * Threads: wz_render() runs in the audio interrupt, and with it the sequencer and the hands (at each bar). The UI
+ * (main loop) writes the songs' values and the controls in wz (single bytes and words: no locks), and asks for a
+ * new song with wz_gen_* when the hands want one (wz_want_song). */
+#pragma once
+#include <stdint.h>
+
+#define WZ_SR 44100.0f
+#define WZ_NTRACK 11
+enum { T_KICK, T_LOW, T_CLAP, T_HAT, T_OPEN, T_RIDE, T_TOM, T_METAL, T_LOOP, T_STAB, T_ATMOS };
+#define WZ_STEPS 64
+#define WZ_NLOCK 4                     /* lock lanes a track */
+#define WZ_NOLOCK 0xFFu
+
+/* a track's values: EDIT's eight (two pages), ENV's four, LFO's four, MIX's four */
+enum {
+    P_E0, P_E1, P_E2, P_E3, P_E4, P_E5, P_E6, P_E7,
+    P_ATK, P_DEC, P_MOD, P_MTIME,
+    P_LRATE, P_LSHAPE, P_LDEST, P_LDEPTH,
+    P_LEVEL, P_PAN, P_ECHO, P_REVERB,
+    WZ_NPAR
+};
+enum { LD_TONE, LD_DECAY, LD_PITCH, LD_LEVEL, LD_PAN, LD_ECHO, LD_MOD, LD_DRIVE, WZ_NLDEST };   /* the LFO's goals */
+enum { LS_SINE, LS_TRI, LS_DOWN, LS_UP, LS_SQUARE, LS_RANDOM, WZ_NLSHAPE };
+
+typedef struct {
+    uint8_t v;                         /* bit 7 on; 0..127 the velocity (kept while off) */
+    uint8_t chance;                    /* 0..100 % */
+    uint8_t ratchet;                   /* 1..4 hits in the sixteenth */
+    int8_t note;                       /* semitones from the song's root (a drum: its pitch moved) */
+} wz_step_t;
+#define WZ_ON 0x80u
+
+typedef struct {
+    uint8_t par[WZ_NPAR];
+    uint8_t len;                       /* 1..64 */
+    uint8_t late;                      /* 0..50: the track pushed later, % of a sixteenth */
+    uint8_t lock_par[WZ_NLOCK];        /* the parameter each lane locks (WZ_NOLOCK: none) */
+    uint8_t rsv[2];
+    wz_step_t step[WZ_STEPS];
+    uint8_t lock[WZ_NLOCK][WZ_STEPS];  /* 0..100, WZ_NOLOCK: the step not locked */
+} wz_track_t;
+
+enum { ST_HYPNOTIC, ST_DEEP, ST_GROOVE, ST_INDUSTRIAL, WZ_NSTYLE };
+enum { SC_MINOR, SC_PHRYGIAN, SC_DORIAN, SC_HARMONIC, SC_PENTA, WZ_NSCALE };
+#define WZ_SONG_MAGIC 0x31575A57u      /* "WZW1" */
+typedef struct {
+    uint32_t magic;
+    uint16_t bpm10;                    /* the tempo x10 */
+    uint16_t seed;
+    uint8_t style, root, scale, swing; /* root 0..11 (C..B); swing 0..100 */
+    uint8_t number;                    /* the song's number in the set (0: not AUTO PLAY's) */
+    uint8_t rsv[3];
+    char name[12];
+    wz_track_t tr[WZ_NTRACK];
+} wz_song_t;
+
+extern wz_song_t wz_song[2];
+extern volatile uint8_t wz_src[WZ_NTRACK];   /* the song each track plays from */
+
+/* the hands: how much the machine plays (HOME's K4) */
+enum { MODE_HAND, MODE_FLOW, MODE_AUTO, WZ_NMODE };
+
+/* the performance's sixteen (FX's white keys), held: bit i */
+enum {
+    FX_R4, FX_R8, FX_R16, FX_R32,      /* REPEAT: the sequencer loops the last 1/4, 1/8, 1/16 beat (1/32: ratchets) */
+    FX_LP, FX_HP, FX_BAND, FX_LOWCUT,  /* FILTER */
+    FX_THROW, FX_WASH, FX_DUB, FX_FREEZE,   /* SPACE */
+    FX_RISER, FX_ROLL, FX_GATE, FX_CRUSH,   /* TENSION */
+    WZ_NFX
+};
+
+typedef struct {
+    volatile int playing;
+    volatile int mode;                 /* MODE_* */
+    volatile float bpm;                /* the tempo the hands or GLO ask for (glided to) */
+    volatile uint8_t macro[4];         /* HOME: filter (50 flat), space, drive, (unused) */
+    volatile uint8_t fxk[4];           /* FX's knobs: echo time, feedback, reverb size, rumble */
+    volatile uint32_t fx_held;         /* the performance's held keys (bit FX_*), the hand's */
+    volatile uint32_t mute;            /* the hand's mutes (FX's black keys), 1 << T_* */
+    volatile int8_t audition;          /* a key's test hit on the selected track: the note + 1 (0 none), taken */
+    volatile uint8_t audition_track, audition_vel;
+    volatile uint8_t cue;              /* HOME's keys: CUE_* asked, taken at the next bar */
+    volatile uint8_t auto_len;         /* AUTO PLAY's length: 0 30 min, 1 60, 2 90, 3 endless */
+    volatile uint16_t auto_seed;       /* 0: a new one each start */
+    volatile uint8_t auto_start;       /* the style it starts in */
+    volatile uint8_t auto_fx;          /* how much it plays the effects (0..100) */
+    volatile uint8_t lights_unused;
+    volatile int two;                  /* hand half the voices to the second core (when it runs) */
+} wz_ctl_t;
+extern wz_ctl_t wz;
+enum { CUE_NONE, CUE_FILL, CUE_BREAK, CUE_DROP, CUE_NEXT };
+
+/* what the UI reads */
+typedef struct {
+    volatile uint32_t s16;             /* sixteenths since PLAY */
+    volatile uint32_t bar;             /* bars since PLAY */
+    volatile uint8_t pos[WZ_NTRACK];   /* each track's step now */
+    volatile uint32_t hits[WZ_NTRACK]; /* each track's hits (a change: it sounded) */
+    volatile uint8_t meter[WZ_NTRACK]; /* each track's level, 0..255 (held a while) */
+    volatile uint32_t amute;           /* the hands' mutes (the arrangement), 1 << T_* */
+    volatile uint32_t fx_auto;         /* the effects the hands play now (bit FX_*) */
+    volatile uint8_t xf[WZ_NTRACK];    /* 0..255: how far each track is into its move to the other song */
+    volatile uint8_t section;          /* SEC_* */
+    volatile uint8_t song_n;           /* AUTO PLAY: the song number in the set (1..) */
+    volatile uint32_t set_bars;        /* AUTO PLAY: bars since it began */
+    volatile uint32_t set_total;       /* its planned bars (0: endless) */
+    volatile uint8_t moving;           /* a move to the other song under way */
+    volatile float bpm_now;
+    volatile uint32_t ticks[WZ_NTRACK + 2];   /* the render's time, each track's, the voices' extra, the bus's
+                                               * (plat_ticks24: the UI takes and clears them) */
+} wz_stat_t;
+extern wz_stat_t wz_st;
+enum { SEC_GROOVE, SEC_BREAK, SEC_BUILD, SEC_INTRO, SEC_OUTRO, SEC_MOVE };
+#define WZ_TICK_BUS (WZ_NTRACK + 1)
+
+void wz_init(void);
+void wz_render(float *l, float *r, uint32_t n);
+int wz_two_used(void);
+
+/* songs: the hands ask for one (main loop answers with wz_gen into the free slot, then wz_song_ready) */
+extern volatile uint8_t wz_want_song;  /* 1: the hands wait for a song in the other slot */
+extern volatile uint8_t wz_want_style, wz_want_root;
+extern volatile uint16_t wz_want_bpm10, wz_want_seed;
+void wz_gen(wz_song_t *s, int style, int root, int bpm10, uint32_t seed);   /* gen.c */
+void wz_song_ready(void);              /* the other slot holds the new song */
+int wz_free_slot(void);                /* the slot no track plays from (-1: both in use) */
+void wz_move_to_other(int bars);       /* move to the song in the other slot, part by part, over about bars */
+
+/* the user's edits: what AUTO PLAY leaves alone for a while */
+void wz_touched(int track);
+
+/* names and ranges */
+const char *wz_track_name(int t);
+const char *wz_par_name(int t, int p);
+const char *wz_style_name(int s);
+const char *wz_scale_name(int s);
+const char *wz_fx_name(int i);
+int wz_tone_par(int t);                /* the parameter LD_TONE moves (the track's filter or brightness) */
+void wz_defaults(wz_track_t *tr, int t);
+void wz_scale_notes(int scale, int8_t out[7]);

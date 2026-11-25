@@ -1,48 +1,55 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Copyright (C) 2026 hacha */
-/* Walzwerk, for now its CPU bench: the eleven tracks and the bus of dsp/bench.c play, and the screen shows how much
- * of each audio block's time the render took (its own reading, from plat_ticks24 around bn_render), with
- * fm1-base's own (plat_cpu_pct), the blocks over 70 % and 90 %, and the xruns.
+ * Copyright (C) 2026 hacha
+ * Started from fm1-base's template app (charlesvestal/fm1-base, template/app.c, MPL-2.0, by Charles Vestal) by way of
+ * RhinoTiger's; a few of its idioms remain (app_say(), the keys' edges, the rule over the knobs). */
+/* Walzwerk on fm1-base: the app's unity build (compiled into fm1-base's, after the platform: gfx.c and announce.c
+ * are in scope), the glue to the engine (dsp/wz.c, its own -O2 unit; dsp/gen.c the songs) and the screen.
  *
- * Controls (taps and knobs only):
- *   K1 BPM 100..180      K2 STRESS (GROOVE / FULL / RATCHET)      K3 STAB notes 1..4      K4 FX (NONE / ECHO / +REV / ALL)
- *   PRESETS  extra three-operator FM voices, 0..8 (the headroom, in voices)
- *   SEL      the second core on or off (when it runs)
- *   HOME     the peak, the max and the counts from zero
- *   PLAY     plays or stops (stopped: the atmosphere alone)
- *   ALGORITHM  the oscillators' sine: POLY13 (fastmath's) / POLY7 / TABLE
- *   FX       the voices as first written (PLAIN) or as written for speed (FAST: the table's sine whatever SINE says)
- *   white keys 1..11  a track on or off; key 12 all on
- * Part of the unity build (device/unity.c, host/plat_host.c), after the platform: gfx.c and announce.c are in scope. */
+ * Every button does what its print says; pressed again (or OCT- / OCT+) it turns to its next page, and is lit while
+ * one of its pages shows. SELECT chooses within a page, ALGORITHM the track (on every page; the black keys too, but
+ * on FX, where they mute).
+ *   HOME     1 HOME   the eleven tracks, the roller where they play. K1 Filter (left low-pass, right high-pass),
+ *                     K2 Space (the echo's and the reverb's return), K3 Drive, K4 Mode (HAND, FLOW, AUTO). White keys
+ *                     1..4: FILL, BREAK, DROP, NEXT (the next song)
+ *            2 AUTO   AUTO PLAY's set: K1 Length (30, 60, 90 min, endless), K2 Seed (0: a new one each time), K3 Hands
+ *                     (how often it plays the effects), K4 Mode
+ *   SEQ      1 TRIG   white keys: the selected track's sixteen steps on and off (OCT-/+ or SELECT the next sixteen);
+ *                     K1 Length, K2 Rotate, K3 Late, K4 Swing
+ *            2 STEP   a step (SELECT, or a white key): K1 Velocity, K2 Chance, K3 Ratchet, K4 Note
+ *            3 LOCK   the step's locks (a white key the step): SELECT the lane, K1 its parameter, K2 the step's value,
+ *                     K3 Clear (the lane)
+ *   EDIT     1, 2     the selected track's sound: eight values, four a page
+ *   ENV               Attack, Decay, and the envelope that moves its pitch or its filter (how far, how long)
+ *   LFO               Rate (a sixteenth to sixteen bars), Shape, Dest (where it goes), Depth
+ *   SEL      MIX      the eleven side by side: the selected one's Level, Pan, Echo, Reverb
+ *   FX                K1..K4 Echo time, Feedback, Reverb size, Rumble. White keys: sixteen effects while held
+ *                     (REPEAT 1/4 1/8 1/16 1/32, FILTER LP HP BAND LOW CUT, SPACE THROW WASH DUB FREEZE, TENSION
+ *                     RISER ROLL GATE CRUSH); black keys: the tracks muted and back
+ *   ARP               the notes: K1 Root, K2 Scale, K3 New (turned: the selected track's notes made anew), K4 Range
+ *   GLO               K1 Tempo, K2 Swing, K3 Lights; the render's load. SAVE here keeps the settings
+ * PRESETS: a song (U1..U8 the saved ones, then each style's), from the next phrase, a part at a time. SAVE: the song
+ * as it plays into the U slot PRESETS shows (or the first empty one). REC tapped: from the next bar, one turn of the
+ * selected track, the knobs turned are written as locks at each step (the keys on TRIG as steps); held, the track's
+ * locks gone. PLAY: play or stop.
+ * On EDIT, ENV, LFO, MIX and ARP the white keys play the selected track (stopped too). */
 #include "fastmath.h"
-#include "bench.h"
+#include "wz.h"
 
 /* ------------------------------------------------------------------ audio --- */
 static float eng_l[APP_BLOCK], eng_r[APP_BLOCK], gain_now;
-static int cpu2_ok;                    /* plat_cpu2_set(1) answered: the second core runs */
-
-/* the readings: the render's ticks per block, as % x10 of the block's time */
-static volatile uint32_t st_last, st_peak, st_max, st_blocks, st_over70, st_over90, st_overload;
-static volatile uint32_t st_sum, st_n;  /* for the average the screen shows (it takes and clears them) */
+static int cpu2_ok;
+static volatile uint32_t st_last, st_peak, st_sum, st_n, st_over;
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
-    uint32_t i, t0 = plat_ticks24(), dt, pct, budget;
+    uint32_t i, t0 = plat_ticks24(), pct, budget;
     float gain = (float)master_q12 / 4096.0f * 8388000.0f;
-    bn_render(eng_l, eng_r, n);
-    dt = plat_ticks24() - t0;
+    wz_render(eng_l, eng_r, n);
     budget = n * 1000000u / 44100u * PLAT_TICKS_PER_US;
-    pct = dt * 1000u / budget;
+    pct = (plat_ticks24() - t0) * 1000u / budget;
     st_last = pct;
     if (pct > st_peak)
         st_peak = pct;
-    if (pct > st_max)
-        st_max = pct;
-    st_blocks++;
-    if (pct > 700u)
-        st_over70++;
-    if (pct > 900u)
-        st_over90++;
     st_sum += pct;
     st_n++;
     for (i = 0; i < n; i++) {
@@ -51,25 +58,142 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         lr[2 * i + 1] = (int32_t)(eng_r[i] * gain_now);
     }
 }
+void app_panic(void) { wz.playing = 0; }
+void app_overload(void) { st_over++; }
 
-void app_panic(void) { bn.playing = 0; }
-void app_overload(void) { st_overload++; }
+/* --------------------------------------------------------------- settings --- */
+#define SET_MAGIC 0x31535A57u            /* "WZS1" */
+typedef struct {
+    uint32_t magic;
+    uint8_t lights, mode, auto_len, auto_fx;
+    uint16_t auto_seed;
+    uint8_t macro[4], fxk[4];
+    uint8_t preset, rsv[3];
+} settings_t;
+static settings_t set;
 
-void app_init(void)
+static void settings_defaults(void)
 {
-    bn_init();
-    cpu2_ok = plat_cpu2_set(1) == 0;
+    int i;
+    uint8_t *p = (uint8_t *)&set;
+    for (i = 0; i < (int)sizeof set; i++)
+        p[i] = 0;
+    set.magic = SET_MAGIC;
+    set.lights = 1;
+    set.mode = MODE_FLOW;
+    set.auto_len = 1;
+    set.auto_fx = 50;
+    set.preset = 8;
+}
+static void settings_apply(void)
+{
+    int i;
+    wz.mode = set.mode < WZ_NMODE ? set.mode : MODE_FLOW;
+    wz.auto_len = set.auto_len & 3u;
+    wz.auto_fx = set.auto_fx > 100 ? 100 : set.auto_fx;
+    wz.auto_seed = set.auto_seed;
+    if (set.macro[0] || set.macro[1])
+        for (i = 0; i < 4; i++)
+            wz.macro[i] = set.macro[i], wz.fxk[i] = set.fxk[i];
+}
+static void settings_take(void)
+{
+    int i;
+    set.mode = (uint8_t)wz.mode;
+    set.auto_len = wz.auto_len;
+    set.auto_fx = wz.auto_fx;
+    set.auto_seed = wz.auto_seed;
+    for (i = 0; i < 4; i++)
+        set.macro[i] = wz.macro[i], set.fxk[i] = wz.fxk[i];
+}
+
+/* ------------------------------------------------------------------ songs --- */
+#define NUSER 8
+#define NGEN 16                          /* each style's songs in PRESETS */
+#define NPRESET (NUSER + WZ_NSTYLE * NGEN)
+#define HALF ((uint32_t)sizeof(wz_song_t) / 2u)
+static uint8_t user_has[NUSER];          /* a saved song in the slot */
+static char user_name[NUSER][12];
+static PLAT_POOL wz_song_t song_io;      /* a saved song read or written whole */
+
+static void gen_preset(wz_song_t *s, int p)
+{
+    static const uint8_t ROOTS[8] = {9, 2, 7, 4, 0, 5, 10, 1};
+    static const uint16_t BPM10[WZ_NSTYLE] = {1300, 1260, 1340, 1380};
+    int st = (p - NUSER) / NGEN, k = (p - NUSER) % NGEN;
+    wz_gen(s, st, ROOTS[k & 7], BPM10[st] + (k % 3) * 10 - 10, (uint32_t)(st * 1000 + k * 37 + 11));
+}
+static int user_load(int u, wz_song_t *s)
+{
+    uint8_t *p = (uint8_t *)s;
+    uint32_t rest = (uint32_t)sizeof(wz_song_t) - HALF;
+    if (plat_store_load((uint32_t)(OBJ_SONG0 + 2 * u), p, HALF) != (int)HALF)
+        return -1;
+    if (plat_store_load((uint32_t)(OBJ_SONG0 + 2 * u + 1), p + HALF, rest) != (int)rest)
+        return -1;
+    return s->magic == WZ_SONG_MAGIC ? 0 : -1;
+}
+static int user_save(int u, const wz_song_t *s)
+{
+    const uint8_t *p = (const uint8_t *)s;
+    if (plat_store_save((uint32_t)(OBJ_SONG0 + 2 * u), p, HALF) != 0)
+        return -1;
+    return plat_store_save((uint32_t)(OBJ_SONG0 + 2 * u + 1), p + HALF, (uint32_t)sizeof(wz_song_t) - HALF);
+}
+static void user_scan(void)
+{
+    int u, i;
+    for (u = 0; u < NUSER; u++) {
+        wz_song_t *s = &song_io;
+        user_has[u] = 0;
+        if (plat_store_head((uint32_t)(OBJ_SONG0 + 2 * u), s, 32) == 32 && s->magic == WZ_SONG_MAGIC) {
+            user_has[u] = 1;
+            for (i = 0; i < 11; i++)
+                user_name[u][i] = s->name[i];
+            user_name[u][11] = 0;
+        }
+    }
 }
 
 /* --------------------------------------------------------------------- UI --- */
+enum { PG_HOME, PG_AUTO, PG_TRIG, PG_STEP, PG_LOCK, PG_EDIT1, PG_EDIT2, PG_ENV, PG_LFO, PG_MIX, PG_FX, PG_ARP, PG_GLO,
+       NPAGE };
+static const char *const PAGE_NAME[NPAGE] = {"HOME", "AUTO", "TRIG", "STEP", "LOCK", "EDIT 1", "EDIT 2", "ENV", "LFO",
+                                             "MIX", "FX", "ARP", "GLOBAL"};
+static const uint8_t PAGE_BTN[NPAGE] = {B_HOME, B_HOME, B_SEQ, B_SEQ, B_SEQ, B_EDIT, B_EDIT, B_ENV, B_LFO, B_SEL, B_FX,
+                                        B_ARP, B_GLO};
+
 static struct {
+    int page, track, step, lane;         /* the page, the selected track, STEP's step, LOCK's lane */
+    int win[WZ_NTRACK];                  /* TRIG's sixteen-step window, a track each (0..3) */
     char msg[2][24];
-    uint32_t msg_until, keys, btn, shown_at;
-    uint32_t avg, peak;                /* % x10: the last second's average and peak */
-    uint32_t part[BN_NTICK];           /* % x10 of a block: each track's, the extra voices', the bus's, last second */
-    uint8_t redraw;
+    uint32_t msg_until;
+    uint32_t btn, keys;
+    uint32_t btn_at[NB];                 /* when each button went down */
+    uint32_t turned_at[4];               /* when each knob last turned */
+    uint32_t hit_seen[WZ_NTRACK], hit_at[WZ_NTRACK];
+    int preset, preset_shown;            /* PRESETS' song: chosen, and on screen (not yet taken) */
+    uint32_t preset_at;
+    int arp_range;
+    uint32_t load_avg, load_peak, shown_at, part[WZ_NTRACK + 2];
 } ui;
 
+/* REC: one turn of the selected track, the knobs turned written as locks */
+static struct {
+    int state;                           /* 0 off, 1 armed (the next bar), 2 taking */
+    int track;
+    uint32_t start, len, last_s16;
+    uint8_t lane_of[WZ_NPAR];            /* a turned parameter's lane + 1 (0: not turned) */
+    uint8_t val[WZ_NPAR];
+} rec;
+
+static int slen(const char *s)
+{
+    int n = 0;
+    while (s[n])
+        n++;
+    return n;
+}
 static void text_cat(char *d, const char *s)
 {
     while (*d)
@@ -78,7 +202,13 @@ static void text_cat(char *d, const char *s)
         *d++ = *s++;
     *d = 0;
 }
-
+static void text_cpy(char *d, const char *s, int max)
+{
+    int i;
+    for (i = 0; i < max - 1 && s && s[i]; i++)
+        d[i] = s[i];
+    d[i] = 0;
+}
 static void int_text(int32_t v, char *b)
 {
     char t[12];
@@ -93,28 +223,14 @@ static void int_text(int32_t v, char *b)
         *b++ = t[--n];
     *b = 0;
 }
-
-static void pct_text(uint32_t x10, char *b)   /* 123 -> "12.3%" */
-{
-    char t[12];
-    int_text((int32_t)(x10 / 10u), b);
-    text_cat(b, ".");
-    int_text((int32_t)(x10 % 10u), t);
-    text_cat(b, t);
-    text_cat(b, "%");
-}
+static void int_cat(char *d, int32_t v) { int_text(v, d + slen(d)); }
+static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 void app_say(const char *a, const char *b)
 {
-    uint32_t i;
-    for (i = 0; i < 23u && a && a[i]; i++)
-        ui.msg[0][i] = a[i];
-    ui.msg[0][i] = 0;
-    for (i = 0; i < 23u && b && b[i]; i++)
-        ui.msg[1][i] = b[i];
-    ui.msg[1][i] = 0;
+    text_cpy(ui.msg[0], a, 24);
+    text_cpy(ui.msg[1], b, 24);
     ui.msg_until = plat_ms() + 1300u;
-    ui.redraw = 1;
     if (ann_on()) {
         char t[48];
         t[0] = 0;
@@ -125,246 +241,1257 @@ void app_say(const char *a, const char *b)
     }
 }
 
-static const char *const STRESS_NAME[3] = {"GROOVE", "FULL", "RATCHET"};
-static const char *const FX_NAME[4] = {"NONE", "ECHO", "+REV", "ALL"};
-static const char *const SINE_NAME[3] = {"POLY13", "POLY7", "TABLE"};
+static wz_track_t *trk(int t) { return &wz_song[wz_src[t] & 1u].tr[t]; }
+static wz_track_t *sel_tr(void) { return trk(ui.track); }
+static wz_song_t *sel_song(void) { return &wz_song[wz_src[ui.track] & 1u]; }
+static wz_song_t *cur_song(void) { return &wz_song[wz_src[T_KICK] & 1u]; }
+static int pitched(int t) { return t == T_LOW || t == T_LOOP || t == T_STAB || t == T_ATMOS; }
+static int noted(int t) { return pitched(t) || t == T_TOM || t == T_METAL; }
 
-static void reset_stats(void)
+/* ------------------------------------------------------------- the knobs --- */
+static const char *const MODE_NAME[WZ_NMODE] = {"HAND", "FLOW", "AUTO"};
+static const char *const SHAPE_NAME[WZ_NLSHAPE] = {"SINE", "TRI", "DOWN", "UP", "SQUARE", "RANDOM"};
+static const char *const DEST_NAME[WZ_NLDEST] = {"TONE", "DECAY", "PITCH", "LEVEL", "PAN", "ECHO", "MOD", "DRIVE"};
+static const char *const RATE_NAME[9] = {"1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS", "4 BARS", "8 BARS",
+                                         "16 BARS"};
+static const char *const LEN_NAME[4] = {"30 MIN", "60 MIN", "90 MIN", "ENDLESS"};
+static const char *const ECHO_NAME[6] = {"1/16", "1/8", "3/16", "1/4", "3/8", "1/2"};
+static const char *const NOTE_NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+static const char *const CHORD_NAME[8] = {"MIN7", "MIN9", "SUS", "FIFTHS", "MINOR", "MIN11", "OCTAVES", "DARK"};
+
+/* the track value a page's knob is (-1: not one) */
+static int knob_par(int page, int k)
 {
-    st_peak = st_max = st_blocks = st_over70 = st_over90 = st_overload = 0;
-    ui.peak = 0;
-    app_say("RESET", "");
+    switch (page) {
+    case PG_EDIT1: return P_E0 + k;
+    case PG_EDIT2: return P_E4 + k;
+    case PG_ENV: return P_ATK + k;
+    case PG_LFO: return P_LRATE + k;
+    case PG_MIX: return P_LEVEL + k;
+    default: return -1;
+    }
 }
 
-static int knob(int v, int e, int lo, int hi)
+static void par_text(int t, int p, int v, char *out)
 {
-    v += e;
-    return v < lo ? lo : v > hi ? hi : v;
+    out[0] = 0;
+    if (p == P_LRATE)
+        text_cat(out, RATE_NAME[v * 9 / 101]);
+    else if (p == P_LSHAPE)
+        text_cat(out, SHAPE_NAME[v * 6 / 101]);
+    else if (p == P_LDEST)
+        text_cat(out, DEST_NAME[v * 8 / 101]);
+    else if (p == P_PAN) {
+        if (v == 50)
+            text_cat(out, "C");
+        else {
+            text_cat(out, v < 50 ? "L" : "R");
+            int_cat(out, v < 50 ? 50 - v : v - 50);
+        }
+    } else if (t == T_STAB && p == P_E0)
+        text_cat(out, CHORD_NAME[v * 8 / 101]);
+    else if (t == T_STAB && p == P_E4)
+        int_text(1 + v * 4 / 101, out);
+    else if (t == T_LOOP && p == P_E5) {
+        static const char *const O[4] = {"-1", "0", "+1", "+2"};
+        text_cat(out, O[v * 4 / 101]);
+    } else if (t == T_CLAP && p == P_E2)
+        int_text(1 + v * 5 / 101, out);
+    else
+        int_text(v, out);
+}
+
+static const char *knob_label(int page, int k)
+{
+    static const char *const L[NPAGE][4] = {
+        {"FILTER", "SPACE", "DRIVE", "MODE"}, {"LENGTH", "SEED", "HANDS", "MODE"},
+        {"LENGTH", "ROTATE", "LATE", "SWING"}, {"VELOCITY", "CHANCE", "RATCHET", "NOTE"},
+        {"PARAM", "VALUE", "CLEAR", ""}, {0}, {0}, {0}, {0}, {0},
+        {"TIME", "FEEDBACK", "SIZE", "RUMBLE"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "SWING", "LIGHTS", ""}};
+    int p = knob_par(page, k);
+    if (p >= 0)
+        return wz_par_name(ui.track, p);
+    return L[page][k] ? L[page][k] : "";
+}
+
+static void knob_text(int page, int k, char *out)
+{
+    wz_track_t *tr = sel_tr();
+    const wz_step_t *st = &tr->step[ui.step];
+    int p = knob_par(page, k);
+    out[0] = 0;
+    if (p >= 0) {
+        par_text(ui.track, p, tr->par[p], out);
+        return;
+    }
+    switch (page * 4 + k) {
+    case PG_HOME * 4 + 0:
+        if (wz.macro[0] >= 45 && wz.macro[0] <= 55)
+            text_cat(out, "OPEN");
+        else {
+            text_cat(out, wz.macro[0] < 45 ? "LP " : "HP ");
+            int_cat(out, wz.macro[0] < 45 ? 45 - wz.macro[0] : wz.macro[0] - 55);
+        }
+        break;
+    case PG_HOME * 4 + 1: int_text(wz.macro[1], out); break;
+    case PG_HOME * 4 + 2: int_text(wz.macro[2], out); break;
+    case PG_HOME * 4 + 3: case PG_AUTO * 4 + 3: text_cat(out, MODE_NAME[wz.mode]); break;
+    case PG_AUTO * 4 + 0: text_cat(out, LEN_NAME[wz.auto_len & 3u]); break;
+    case PG_AUTO * 4 + 1:
+        if (wz.auto_seed)
+            int_text(wz.auto_seed, out);
+        else
+            text_cat(out, "NEW");
+        break;
+    case PG_AUTO * 4 + 2: int_text(wz.auto_fx, out); break;
+    case PG_TRIG * 4 + 0: int_text(tr->len, out); break;
+    case PG_TRIG * 4 + 1: text_cat(out, "< >"); break;
+    case PG_TRIG * 4 + 2: int_text(tr->late, out); break;
+    case PG_TRIG * 4 + 3: case PG_GLO * 4 + 1: int_text(sel_song()->swing, out); break;
+    case PG_STEP * 4 + 0: int_text(st->v & 127, out); break;
+    case PG_STEP * 4 + 1: int_text(st->chance, out), text_cat(out, "%"); break;
+    case PG_STEP * 4 + 2: int_text(st->ratchet ? st->ratchet : 1, out); break;
+    case PG_STEP * 4 + 3:
+        if (st->note > 0)
+            text_cat(out, "+");
+        int_cat(out, st->note);
+        break;
+    case PG_LOCK * 4 + 0: {
+        int lp = tr->lock_par[ui.lane];
+        text_cat(out, lp < WZ_NPAR ? wz_par_name(ui.track, lp) : "NONE");
+        break;
+    }
+    case PG_LOCK * 4 + 1: {
+        int lp = tr->lock_par[ui.lane], v = tr->lock[ui.lane][ui.step];
+        if (lp >= WZ_NPAR || v == WZ_NOLOCK)
+            text_cat(out, "-");
+        else
+            par_text(ui.track, lp, v, out);
+        break;
+    }
+    case PG_LOCK * 4 + 2: text_cat(out, "TURN"); break;
+    case PG_FX * 4 + 0: text_cat(out, ECHO_NAME[wz.fxk[0] * 6 / 101]); break;
+    case PG_FX * 4 + 1: int_text(wz.fxk[1], out); break;
+    case PG_FX * 4 + 2: int_text(wz.fxk[2], out); break;
+    case PG_FX * 4 + 3: int_text(wz.fxk[3], out); break;
+    case PG_ARP * 4 + 0: text_cat(out, NOTE_NAME[sel_song()->root % 12u]); break;
+    case PG_ARP * 4 + 1: text_cat(out, wz_scale_name(sel_song()->scale)); break;
+    case PG_ARP * 4 + 2: text_cat(out, noted(ui.track) ? "TURN" : "-"); break;
+    case PG_ARP * 4 + 3: int_text(ui.arp_range + 1, out), text_cat(out, " OCT"); break;
+    case PG_GLO * 4 + 0: {
+        int b = (int)(wz.bpm * 10.0f + 0.5f);
+        int_text(b / 10, out);
+        text_cat(out, ".");
+        int_cat(out, b % 10);
+        break;
+    }
+    case PG_GLO * 4 + 2: {
+        static const char *const LI[3] = {"OFF", "LOW", "HIGH"};
+        text_cat(out, LI[set.lights % 3u]);
+        break;
+    }
+    default: break;
+    }
+}
+
+/* REC: a value turned while it takes */
+static void rec_turned(int t, int p, int v)
+{
+    if (rec.state == 0 || t != rec.track || p < 0)
+        return;
+    if (!rec.lane_of[p]) {
+        wz_track_t *tr = trk(t);
+        int k, lane = -1;
+        for (k = 0; k < WZ_NLOCK; k++)
+            if (tr->lock_par[k] == p) {
+                lane = k;
+                break;
+            }
+        for (k = 0; lane < 0 && k < WZ_NLOCK; k++)
+            if (tr->lock_par[k] == WZ_NOLOCK) {
+                int i;
+                lane = k;
+                for (i = 0; i < WZ_STEPS; i++)
+                    tr->lock[k][i] = WZ_NOLOCK;
+                tr->lock_par[k] = (uint8_t)p;
+            }
+        if (lane < 0) {
+            app_say("LOCKS", "FULL (4)");
+            return;
+        }
+        rec.lane_of[p] = (uint8_t)(lane + 1);
+    }
+    rec.val[p] = (uint8_t)v;
+}
+
+/* each frame while it takes: the steps gone by written with the values turned */
+static void rec_frame(void)
+{
+    uint32_t now = wz_st.s16;
+    if (rec.state == 1 && wz.playing && (now & 15u) == 0u && now != rec.last_s16) {
+        rec.state = 2;
+        rec.start = now;
+        rec.len = trk(rec.track)->len ? trk(rec.track)->len : 16u;
+        rec.last_s16 = now;
+        app_say("REC", "TAKING");
+    }
+    if (rec.state == 2) {
+        wz_track_t *tr = trk(rec.track);
+        uint32_t n = tr->len ? tr->len : 16u;
+        while (rec.last_s16 < now && rec.last_s16 < rec.start + rec.len) {
+            uint32_t idx = (rec.last_s16 - rec.start) % n;
+            int p;
+            for (p = 0; p < WZ_NPAR; p++)
+                if (rec.lane_of[p])
+                    tr->lock[rec.lane_of[p] - 1][idx] = rec.val[p];
+            rec.last_s16++;
+        }
+        if (now >= rec.start + rec.len || !wz.playing) {
+            rec.state = 0;
+            app_say("REC", "DONE");
+        }
+    }
+    if (rec.state == 1 && !wz.playing)
+        rec.last_s16 = now;
+}
+
+static void par_turn(int t, int p, int e)
+{
+    wz_track_t *tr = trk(t);
+    int v = clampi((int)tr->par[p] + e, 0, 100);
+    tr->par[p] = (uint8_t)v;
+    wz_touched(t);
+    rec_turned(t, p, v);
+}
+
+/* ARP's NEW: the selected track's notes made anew, from the scale, within RANGE */
+static uint32_t arp_seed = 0x1234567u;
+static uint32_t arp_rnd(void)
+{
+    arp_seed = arp_seed * 1664525u + 1013904223u;
+    return arp_seed >> 8;
+}
+static void arp_new(void)
+{
+    wz_track_t *tr = sel_tr();
+    int8_t sc[7];
+    int i, n = tr->len ? tr->len : 16, nn = 2 + (int)(arp_rnd() % 3u), pool[4];
+    wz_scale_notes(sel_song()->scale, sc);
+    pool[0] = 0;
+    for (i = 1; i < nn; i++)
+        pool[i] = sc[arp_rnd() % 7u] + 12 * (int)(arp_rnd() % (uint32_t)(ui.arp_range + 1)) - (ui.arp_range ? 12 : 0);
+    for (i = 0; i < n; i++)
+        tr->step[i].note = (int8_t)pool[arp_rnd() % 100u < 55u ? 0 : arp_rnd() % (uint32_t)nn];
+    wz_touched(ui.track);
+}
+
+static void knob_turn(int k, int e)
+{
+    int page = ui.page, p = knob_par(page, k);
+    wz_track_t *tr = sel_tr();
+    wz_step_t *st = &tr->step[ui.step];
+    ui.turned_at[k] = plat_ms();
+    if (p >= 0) {                      /* a track's value: the menus a notch a turn, the rest faster when spun */
+        if (p == P_LRATE)
+            e *= 11;
+        else if (p == P_LSHAPE)
+            e *= 17;
+        else if (p == P_LDEST)
+            e *= 13;
+        else if (e > 1 || e < -1)
+            e *= 2;
+        par_turn(ui.track, p, e);
+        return;
+    }
+    switch (page * 4 + k) {
+    case PG_HOME * 4 + 0: wz.macro[0] = (uint8_t)clampi(wz.macro[0] + e, 0, 100); break;
+    case PG_HOME * 4 + 1: wz.macro[1] = (uint8_t)clampi(wz.macro[1] + e, 0, 100); break;
+    case PG_HOME * 4 + 2: wz.macro[2] = (uint8_t)clampi(wz.macro[2] + e, 0, 100); break;
+    case PG_HOME * 4 + 3: case PG_AUTO * 4 + 3:
+        wz.mode = clampi(wz.mode + (e > 0 ? 1 : -1), 0, WZ_NMODE - 1);
+        app_say("MODE", MODE_NAME[wz.mode]);
+        break;
+    case PG_AUTO * 4 + 0: wz.auto_len = (uint8_t)clampi(wz.auto_len + (e > 0 ? 1 : -1), 0, 3); break;
+    case PG_AUTO * 4 + 1: wz.auto_seed = (uint16_t)clampi(wz.auto_seed + e, 0, 999); break;
+    case PG_AUTO * 4 + 2: wz.auto_fx = (uint8_t)clampi(wz.auto_fx + e, 0, 100); break;
+    case PG_TRIG * 4 + 0:
+        tr->len = (uint8_t)clampi(tr->len + e, 1, WZ_STEPS);
+        if (ui.step >= tr->len)
+            ui.step = tr->len - 1;
+        if (ui.win[ui.track] * 16 >= tr->len)
+            ui.win[ui.track] = (tr->len - 1) / 16;
+        wz_touched(ui.track);
+        break;
+    case PG_TRIG * 4 + 1: {            /* the pattern turned a step later or earlier (its locks with it) */
+        int n = tr->len ? tr->len : 16, d = e > 0 ? 1 : n - 1, i, l;
+        wz_step_t tmp[WZ_STEPS];
+        uint8_t lt[WZ_STEPS];
+        for (i = 0; i < n; i++)
+            tmp[i] = tr->step[i];
+        for (i = 0; i < n; i++)
+            tr->step[(i + d) % n] = tmp[i];
+        for (l = 0; l < WZ_NLOCK; l++) {
+            for (i = 0; i < n; i++)
+                lt[i] = tr->lock[l][i];
+            for (i = 0; i < n; i++)
+                tr->lock[l][(i + d) % n] = lt[i];
+        }
+        wz_touched(ui.track);
+        break;
+    }
+    case PG_TRIG * 4 + 2: tr->late = (uint8_t)clampi(tr->late + e, 0, 50); break;
+    case PG_TRIG * 4 + 3: case PG_GLO * 4 + 1: sel_song()->swing = (uint8_t)clampi(sel_song()->swing + e, 0, 100); break;
+    case PG_STEP * 4 + 0:
+        st->v = (uint8_t)((st->v & WZ_ON) | clampi((st->v & 127) + e * 2, 1, 127));
+        wz_touched(ui.track);
+        break;
+    case PG_STEP * 4 + 1: st->chance = (uint8_t)clampi(st->chance + e * 2, 0, 100); break;
+    case PG_STEP * 4 + 2: st->ratchet = (uint8_t)clampi((st->ratchet ? st->ratchet : 1) + (e > 0 ? 1 : -1), 1, 4); break;
+    case PG_STEP * 4 + 3: st->note = (int8_t)clampi(st->note + e, -24, 24); break;
+    case PG_LOCK * 4 + 0: {            /* the lane's parameter: none, or one of the track's twenty */
+        int lp = tr->lock_par[ui.lane] < WZ_NPAR ? tr->lock_par[ui.lane] : -1;
+        lp = clampi(lp + (e > 0 ? 1 : -1), -1, WZ_NPAR - 1);
+        tr->lock_par[ui.lane] = lp < 0 ? WZ_NOLOCK : (uint8_t)lp;
+        break;
+    }
+    case PG_LOCK * 4 + 1: {
+        int lp = tr->lock_par[ui.lane], v = tr->lock[ui.lane][ui.step];
+        if (lp < WZ_NPAR) {
+            v = v == WZ_NOLOCK ? tr->par[lp] : v;
+            tr->lock[ui.lane][ui.step] = (uint8_t)clampi(v + e, 0, 100);
+        }
+        break;
+    }
+    case PG_LOCK * 4 + 2: {
+        int i;
+        for (i = 0; i < WZ_STEPS; i++)
+            tr->lock[ui.lane][i] = WZ_NOLOCK;
+        app_say("LANE", "CLEARED");
+        break;
+    }
+    case PG_FX * 4 + 0: case PG_FX * 4 + 1: case PG_FX * 4 + 2: case PG_FX * 4 + 3:
+        wz.fxk[k] = (uint8_t)clampi(wz.fxk[k] + e, 0, 100);
+        break;
+    case PG_ARP * 4 + 0: {
+        int r = (int)sel_song()->root + (e > 0 ? 1 : -1);
+        sel_song()->root = (uint8_t)((r + 12) % 12);
+        break;
+    }
+    case PG_ARP * 4 + 1:
+        sel_song()->scale = (uint8_t)clampi(sel_song()->scale + (e > 0 ? 1 : -1), 0, WZ_NSCALE - 1);
+        break;
+    case PG_ARP * 4 + 2:
+        if (noted(ui.track)) {
+            arp_seed += (uint32_t)(e > 0 ? 7919 : 104729);
+            arp_new();
+            app_say(wz_track_name(ui.track), "NEW NOTES");
+        }
+        break;
+    case PG_ARP * 4 + 3: ui.arp_range = clampi(ui.arp_range + (e > 0 ? 1 : -1), 0, 2); break;
+    case PG_GLO * 4 + 0: wz.bpm = (float)clampi((int)(wz.bpm + 0.5f) + e, 80, 180); break;
+    case PG_GLO * 4 + 2: set.lights = (uint8_t)clampi(set.lights + (e > 0 ? 1 : -1), 0, 2); break;
+    default: break;
+    }
+}
+
+/* ------------------------------------------------------------ the presets --- */
+static void preset_name(int p, char *out)
+{
+    out[0] = 0;
+    if (p < NUSER) {
+        out[0] = 'U';
+        int_text(p + 1, out + 1);
+        text_cat(out, " ");
+        text_cat(out, user_has[p] ? user_name[p] : "EMPTY");
+    } else {
+        static const char *const PRE[WZ_NSTYLE] = {"HYPNOTIC ", "DEEP ", "HARD GROOVE ", "INDUSTRIAL "};
+        int st = (p - NUSER) / NGEN, k = (p - NUSER) % NGEN + 1;
+        text_cat(out, PRE[st]);
+        int_cat(out, k);
+    }
+}
+
+/* PRESETS' song: playing, into the slot no track plays and moved to from the next phrase; stopped, in place.
+ * 1 taken, 0 nothing there, -1 not now (a move under way) */
+static int preset_take(int p)
+{
+    int slot;
+    wz_song_t *s;
+    if (p < NUSER && (!user_has[p] || user_load(p, &song_io) != 0))
+        return 0;
+    if (wz.playing) {
+        slot = wz_free_slot();
+        if (slot < 0 || wz_want_song)
+            return -1;
+    } else {
+        int t;
+        slot = wz_src[T_KICK] & 1;
+        for (t = 0; t < WZ_NTRACK; t++)
+            wz_src[t] = (uint8_t)slot;
+    }
+    s = &wz_song[slot];
+    if (p < NUSER)
+        *s = song_io;
+    else
+        gen_preset(s, p);
+    if (wz.playing)
+        wz_song_ready();
+    if (!wz.playing || wz.mode != MODE_AUTO)
+        wz.bpm = (float)s->bpm10 * 0.1f;
+    return 1;
+}
+
+static void save_song(void)
+{
+    int u = ui.preset < NUSER ? ui.preset : -1, i;
+    char t[16];
+    for (i = 0; i < NUSER && u < 0; i++)
+        if (!user_has[i])
+            u = i;
+    if (u < 0)
+        u = 0;
+    song_io = *cur_song();
+    for (i = 0; i < WZ_NTRACK; i++)    /* (the parts mid-move: each from where it plays) */
+        song_io.tr[i] = trk(i)[0];
+    song_io.bpm10 = (uint16_t)(wz.bpm * 10.0f + 0.5f);
+    if (user_save(u, &song_io) == 0) {
+        user_scan();
+        t[0] = 'U';
+        int_text(u + 1, t + 1);
+        app_say("SAVED", t);
+        ui.preset = u;
+    } else
+        app_say("SAVE", "FAILED");
+}
+
+/* --------------------------------------------------------------- the keys --- */
+static const uint8_t WK[16] = PLAT_WHITE_KEYS;
+static const uint8_t BK[11] = PLAT_BLACK_KEYS;
+
+static void select_track(int t)
+{
+    ui.track = (t % WZ_NTRACK + WZ_NTRACK) % WZ_NTRACK;
+    if (ui.step >= sel_tr()->len)
+        ui.step = 0;
+    if (ui.win[ui.track] * 16 >= sel_tr()->len)
+        ui.win[ui.track] = 0;
+}
+
+static void audition(int white, int vel)
+{
+    int8_t sc[7];
+    int d = white - 7, o = 0;
+    wz_scale_notes(sel_song()->scale, sc);
+    while (d < 0)
+        d += 7, o -= 12;
+    while (d >= 7)
+        d -= 7, o += 12;
+    wz.audition_track = (uint8_t)ui.track;
+    wz.audition_vel = (uint8_t)vel;
+    wz.audition = (int8_t)(1 + 12 + sc[d] + o);
+}
+
+static void key_down(uint32_t key, int vel)
+{
+    int w = -1, b = -1, i;
+    for (i = 0; i < 16; i++)
+        if (WK[i] == key)
+            w = i;
+    for (i = 0; i < 11; i++)
+        if (BK[i] == key)
+            b = i;
+    if (b >= 0) {
+        if (ui.page == PG_FX) {        /* FX: the tracks muted and back */
+            wz.mute ^= 1u << b;
+            app_say(wz_track_name(b), wz.mute >> b & 1u ? "MUTED" : "ON");
+        } else {
+            select_track(b);
+            app_say("TRACK", wz_track_name(b));
+        }
+        return;
+    }
+    if (w < 0)
+        return;
+    switch (ui.page) {
+    case PG_HOME: {
+        static const uint8_t CUE[4] = {CUE_FILL, CUE_BREAK, CUE_DROP, CUE_NEXT};
+        static const char *const CN[4] = {"FILL", "BREAK", "DROP", "NEXT"};
+        if (w < 4) {
+            wz.cue = CUE[w];
+            app_say("CUE", CN[w]);
+        }
+        break;
+    }
+    case PG_TRIG: {
+        wz_track_t *tr = sel_tr();
+        int idx = ui.win[ui.track] * 16 + w;
+        if (idx < tr->len) {
+            tr->step[idx].v ^= WZ_ON;
+            if (tr->step[idx].v & WZ_ON)
+                tr->step[idx].v = (uint8_t)(WZ_ON | clampi(vel, 20, 127));
+            ui.step = idx;
+            wz_touched(ui.track);
+        }
+        break;
+    }
+    case PG_STEP: case PG_LOCK: {
+        int idx = ui.win[ui.track] * 16 + w;
+        if (idx < sel_tr()->len)
+            ui.step = idx;
+        break;
+    }
+    case PG_FX:
+        wz.fx_held |= 1u << w;
+        break;
+    case PG_EDIT1: case PG_EDIT2: case PG_ENV: case PG_LFO: case PG_MIX: case PG_ARP:
+        audition(w, vel);
+        break;
+    default: break;
+    }
+}
+
+static void key_up(uint32_t key)
+{
+    int i;
+    for (i = 0; i < 16; i++)
+        if (WK[i] == key && ui.page == PG_FX)
+            wz.fx_held &= ~(1u << i);
+}
+
+/* ------------------------------------------------------------ the buttons --- */
+static void goto_button(int b)
+{
+    int p, first = -1, cur = ui.page;
+    if (PAGE_BTN[cur] == b) {          /* again: its next page */
+        for (p = cur + 1; p < NPAGE && first < 0; p++)
+            if (PAGE_BTN[p] == b)
+                first = p;
+    }
+    for (p = 0; p < NPAGE && first < 0; p++)
+        if (PAGE_BTN[p] == b)
+            first = p;
+    if (first >= 0 && first != cur) {
+        if (cur == PG_FX)              /* (leaving FX: the held effects let go) */
+            wz.fx_held = 0;
+        ui.page = first;
+        if (ann_on())
+            ann_say(PAGE_NAME[first], 0, ANN_NOW);
+    }
+}
+
+static void page_step(int d)           /* OCT-/+: the steps' window on SEQ, else the button's other pages */
+{
+    int p;
+    if (ui.page == PG_TRIG || ui.page == PG_STEP || ui.page == PG_LOCK) {
+        int n = (sel_tr()->len + 15) / 16;
+        ui.win[ui.track] = clampi(ui.win[ui.track] + d, 0, n - 1);
+        ui.step = clampi(ui.win[ui.track] * 16 + ui.step % 16, 0, sel_tr()->len - 1);
+        return;
+    }
+    for (p = ui.page + d; p >= 0 && p < NPAGE; p += d)
+        if (PAGE_BTN[p] == PAGE_BTN[ui.page]) {
+            ui.page = p;
+            return;
+        }
+}
+
+static void button_down(int b)
+{
+    switch (b) {
+    case B_PLAY:
+        wz.playing = !wz.playing;
+        app_say(wz.playing ? "PLAY" : "STOP", "");
+        break;
+    case B_OCTDN: page_step(-1); break;
+    case B_OCTUP: page_step(1); break;
+    case B_REC: break;                 /* (on its release: tapped or held) */
+    case B_SAVE:
+        if (ui.page == PG_GLO) {
+            settings_take();
+            set.preset = (uint8_t)ui.preset;
+            app_say("SETTINGS", plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0 ? "SAVED" : "FAILED");
+        } else
+            save_song();
+        break;
+    default:
+        goto_button(b);
+        break;
+    }
+}
+
+static void button_up(int b, uint32_t held_ms)
+{
+    if (b != B_REC)
+        return;
+    if (held_ms >= 700u) {             /* held: the selected track's locks gone */
+        wz_track_t *tr = sel_tr();
+        int k, i;
+        for (k = 0; k < WZ_NLOCK; k++) {
+            tr->lock_par[k] = WZ_NOLOCK;
+            for (i = 0; i < WZ_STEPS; i++)
+                tr->lock[k][i] = WZ_NOLOCK;
+        }
+        rec.state = 0;
+        app_say(wz_track_name(ui.track), "LOCKS CLEARED");
+    } else if (rec.state) {
+        rec.state = 0;
+        app_say("REC", "OFF");
+    } else {
+        int p;
+        rec.state = 1;
+        rec.track = ui.track;
+        rec.last_s16 = wz_st.s16;
+        for (p = 0; p < WZ_NPAR; p++)
+            rec.lane_of[p] = 0;
+        app_say("REC", "NEXT BAR");
+    }
 }
 
 static void input(void)
 {
-    static const uint8_t WK[16] = PLAT_WHITE_KEYS;
-    uint32_t keys, btn = plat_buttons(), k;
+    uint32_t btn = plat_buttons(), k, now = plat_ms(), keys;
     int32_t e;
-    char t[16];
-    touch_poll();
+    touch_poll();                      /* the sensed keys' presses and velocities */
     keys = touch_keys();
-    for (k = 0; k < 16u; k++) {        /* white keys: tracks on and off; the 12th all on */
-        uint32_t bit = 1u << WK[k];
-        if (!(keys & bit) || (ui.keys & bit))
-            continue;
-        if (k < (uint32_t)BN_NTRACK) {
-            bn.on ^= 1u << k;
-            app_say(bn_track_name((int)k), bn.on >> k & 1u ? "ON" : "OFF");
-        } else if (k == 11u) {
-            bn.on = (1u << BN_NTRACK) - 1u;
-            app_say("ALL", "ON");
-        }
+    for (k = 0; k < NKEYS; k++) {
+        uint32_t bit = 1u << k;
+        if ((keys & bit) && !(ui.keys & bit)) {
+            uint8_t v = touch_vel(k);
+            key_down(k, v ? v : 100);
+        } else if (!(keys & bit) && (ui.keys & bit))
+            key_up(k);
     }
+    ui.keys = keys;
     for (k = 0; k < NB; k++) {
         uint32_t bit = 1u << k;
-        if (!(btn & bit) || (ui.btn & bit))
-            continue;
-        if (k == B_SEL) {
-            bn.two = !bn.two;
-            app_say("CORES", bn.two && cpu2_ok ? "2" : "1");
-        } else if (k == B_HOME) {
-            reset_stats();
-        } else if (k == B_FX) {
-            bn.fast = !bn.fast;
-            app_say("CODE", bn.fast ? "FAST" : "PLAIN");
-        } else if (k == B_PLAY) {
-            bn.playing = !bn.playing;
-            app_say(bn.playing ? "PLAY" : "STOP", "");
-        }
+        if ((btn & bit) && !(ui.btn & bit)) {
+            ui.btn_at[k] = now;
+            button_down((int)k);
+        } else if (!(btn & bit) && (ui.btn & bit))
+            button_up((int)k, now - ui.btn_at[k]);
     }
-    if ((e = plat_enc(EN_K1)) != 0) {
-        bn.bpm = knob(bn.bpm, e, 100, 180);
-        int_text(bn.bpm, t);
-        app_say("BPM", t);
+    ui.btn = btn;
+    for (k = 0; k < 4u; k++)
+        if ((e = plat_enc(EN_K1 + (int)k)) != 0)
+            knob_turn((int)k, (int)e);
+    if ((e = plat_enc(EN_ALGO)) != 0) {
+        select_track(ui.track + (int)e);
+        app_say("TRACK", wz_track_name(ui.track));
     }
-    if ((e = plat_enc(EN_K2)) != 0) {
-        bn.stress = knob(bn.stress, e, 0, 2);
-        app_say("STRESS", STRESS_NAME[bn.stress]);
-    }
-    if ((e = plat_enc(EN_K3)) != 0) {
-        bn.stab_notes = knob(bn.stab_notes, e, 1, 4);
-        int_text(bn.stab_notes, t);
-        app_say("STAB NOTES", t);
-    }
-    if ((e = plat_enc(EN_K4)) != 0) {
-        bn.fx = knob(bn.fx, e, 0, 3);
-        app_say("FX", FX_NAME[bn.fx]);
+    if ((e = plat_enc(EN_SELECT)) != 0) {
+        if (ui.page == PG_STEP) {
+            ui.step = clampi(ui.step + (int)e, 0, sel_tr()->len - 1);
+            ui.win[ui.track] = ui.step / 16;
+        } else if (ui.page == PG_LOCK)
+            ui.lane = clampi(ui.lane + (int)e, 0, WZ_NLOCK - 1);
+        else if (ui.page == PG_TRIG)
+            ui.win[ui.track] = clampi(ui.win[ui.track] + (int)e, 0, (sel_tr()->len - 1) / 16);
     }
     if ((e = plat_enc(EN_PRESET)) != 0) {
-        bn.extra = knob(bn.extra, e, 0, BN_MAXEXTRA);
-        int_text(bn.extra, t);
-        app_say("EXTRA FM", t);
+        char t[24];
+        ui.preset = clampi(ui.preset + (int)e, 0, NPRESET - 1);
+        ui.preset_at = now;
+        ui.preset_shown = 1;
+        preset_name(ui.preset, t);
+        app_say("SONG", t);
     }
-    if ((e = plat_enc(EN_ALGO)) != 0) {
-        bn.sine = knob(bn.sine, e, 0, 2);
-        app_say("SINE", SINE_NAME[bn.sine]);
-    }
-    plat_enc(EN_SELECT);
-    if (keys != ui.keys || btn != ui.btn)
-        ui.redraw = 1;
-    ui.keys = keys;
-    ui.btn = btn;
-    {
-        uint32_t lit = 0;
-        for (k = 0; k < (uint32_t)BN_NTRACK; k++)
-            if (bn.on >> k & 1u)
-                lit |= 1u << WK[k];
-        plat_glow(1);
-        plat_leds(btn | (bn.playing ? 1u << B_PLAY : 0u) | (bn.two && cpu2_ok ? 1u << B_SEL : 0u) |
-                  (bn.fast ? 1u << B_FX : 0u), lit);
+    if (ui.preset_shown && now - ui.preset_at > 900u) {   /* PRESETS left a moment: taken */
+        int r = preset_take(ui.preset);
+        if (r >= 0)
+            ui.preset_shown = 0;
+        if (r > 0)
+            app_say("NEXT", wz.playing ? "FROM THE PHRASE" : "LOADED");
+        else if (r == 0)
+            app_say("SONG", "EMPTY SLOT");
     }
 }
-
 void app_input_only(void) { input(); }
 
-static void row(int32_t y, const char *label, const char *value, uint16_t c)
+/* ------------------------------------------------------------------ draw --- */
+/* look A, "red heat": black and steel, one family of heat colours; a step glows white-hot only as it sounds */
+#define C_HOT RGB(255, 240, 190)
+#define C_ORANGE RGB(255, 110, 26)
+#define C_EMBER RGB(150, 40, 12)
+#define C_STEEL RGB(70, 76, 84)
+#define C_LANE RGB(24, 27, 30)
+#define C_LABEL RGB(150, 156, 164)
+#define C_FAINT RGB(46, 50, 56)
+#define C_DARK RGB(14, 16, 18)
+
+static uint16_t mix565(uint16_t a, uint16_t b, int t255)   /* a towards b by t/255 */
 {
-    cv_text(8, y, &FONT_XS, label, C_GRAY);
-    cv_text(96, y, &FONT_XS, value, c);
+    int ar = a >> 11, ag = (a >> 5) & 63, ab = a & 31, br = b >> 11, bg = (b >> 5) & 63, bb = b & 31;
+    t255 = clampi(t255, 0, 255);
+    return (uint16_t)(((ar + (br - ar) * t255 / 255) << 11) | ((ag + (bg - ag) * t255 / 255) << 5) |
+                      (ab + (bb - ab) * t255 / 255));
+}
+/* the heat: 0 dark steel .. 255 white-hot, through ember and orange */
+static uint16_t heat(int h)
+{
+    if (h < 96)
+        return mix565(C_FAINT, C_EMBER, h * 255 / 96);
+    if (h < 176)
+        return mix565(C_EMBER, C_ORANGE, (h - 96) * 255 / 80);
+    if (h < 256)
+        return mix565(C_ORANGE, C_HOT, (h - 176) * 255 / 80);
+    return C_HOT;
 }
 
-static void draw(void)
+/* the lanes' ground: a temper colour a group, faintly (low end straw, drums bronze, percussion purple, notes blue) */
+static const uint8_t GROUP[WZ_NTRACK] = {0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 3};
+static const uint16_t TEMPER[4] = {RGB(200, 165, 90), RGB(170, 100, 60), RGB(120, 70, 140), RGB(60, 100, 170)};
+static uint16_t lane_ground(int t) { return mix565(C_LANE, TEMPER[GROUP[t]], 30); }
+
+static void draw_header(uint32_t now)
 {
-    char t[32], u[16];
-    uint32_t i, k, now = plat_ms();
-    int two = bn_two_used();
+    char t[24];
+    int32_t x;
     cv_begin(240, 32, C_BLACK);
     if (now < ui.msg_until) {
-        int32_t x = cv_text(10, 6, &FONT_B, ui.msg[0], C_WHITE);
-        cv_text(x + 8, 6, &FONT_B, ui.msg[1], C_HI);
+        int big = 18 + text_w(&FONT_B, ui.msg[0]) + text_w(&FONT_B, ui.msg[1]) <= 230;
+        x = cv_text(8, big ? 7 : 9, big ? &FONT_B : &FONT_XS, ui.msg[0], C_HOT);
+        cv_text(x + 8, big ? 7 : 9, big ? &FONT_B : &FONT_XS, ui.msg[1], C_ORANGE);
     } else {
-        cv_text(10, 6, &FONT_B, "WALZWERK", C_WHITE);
-        cv_text(150, 10, &FONT_XS, "CPU BENCH", C_HI);
+        wz_song_t *s = cur_song();
+        x = cv_text(8, 7, &FONT_B, s->name[0] ? s->name : "WALZWERK", wz.playing ? C_ORANGE : C_LABEL);
+        if (wz_st.moving) {            /* a move: the next song's name, small */
+            const wz_song_t *o = &wz_song[1u - (wz_src[T_KICK] & 1u)];
+            x = cv_text(x + 6, 11, &FONT_T, ">", C_LABEL);
+            cv_text(x + 4, 11, &FONT_T, o->name, C_HOT);
+        }
+        int_text((int32_t)(wz_st.bpm_now + 0.5f), t);
+        x = 232 - text_w(&FONT_B, t);
+        cv_text(x, 7, &FONT_B, t, C_HOT);
+        cv_text(x - 6 - text_w(&FONT_T, MODE_NAME[wz.mode]), 11, &FONT_T, MODE_NAME[wz.mode],
+                wz.mode == MODE_AUTO ? C_ORANGE : C_LABEL);
     }
+    cv_rect(0, 30, 240, 1, C_FAINT);
     cv_blit(0, 0);
-
-    cv_begin(240, 144, C_BLACK);
-    pct_text(ui.avg, t);               /* the readings */
-    cv_text(8, 0, &FONT_XS, "LOAD (1 S AVG)", C_GRAY);
-    cv_text(8, 12, &FONT_L, t, C_WHITE);
-    pct_text(ui.peak, t);
-    cv_text(124, 0, &FONT_XS, "PEAK (1 S)", C_GRAY);
-    cv_text(124, 12, &FONT_L, t, ui.peak > 900u ? C_WHITE : C_HI);
-    pct_text(st_max, t);
-    row(44, "MAX", t, C_HI);
-    int_text((int32_t)plat_cpu_pct(), t);
-    text_cat(t, "%");
-    row(55, "BASE'S CPU", t, C_HI);
-    int_text((int32_t)st_over70, t);
-    text_cat(t, " / ");
-    int_text((int32_t)st_over90, u);
-    text_cat(t, u);
-    text_cat(t, " / ");
-    int_text((int32_t)st_overload, u);
-    text_cat(t, u);
-    row(66, ">70 >90 OVER", t, C_HI);
-    pct_text(ui.part[BN_TICK_BUS], t);
-    text_cat(t, "  ");
-    pct_text(ui.part[BN_TICK_EXTRA], u);
-    text_cat(t, u);
-    row(77, "BUS  EXTRA", t, C_HI);
-    int_text((int32_t)plat_xruns(), t);
-    text_cat(t, "  ");
-    text_cat(t, two ? "2" : "1");
-    if (!cpu2_ok)
-        text_cat(t, "  (NO 2ND)");
-    else if (plat_cpu2_gave_up()) {
-        text_cat(t, "  (GAVE UP ");
-        int_text(plat_cpu2_gave_up(), u);
-        text_cat(t, u);
-        text_cat(t, ")");
-    }
-    row(88, "XRUNS  CORES", t, C_HI);
-    int_text(bn.bpm, t);               /* the configuration */
-    text_cat(t, "  ");
-    text_cat(t, STRESS_NAME[bn.stress]);
-    row(102, "BPM  STRESS", t, C_WHITE);
-    int_text(bn.stab_notes, t);
-    text_cat(t, "  ");
-    text_cat(t, FX_NAME[bn.fx]);
-    text_cat(t, "  +");
-    int_text(bn.extra, u);
-    text_cat(t, u);
-    row(113, "STAB  FX  EXTRA", t, C_WHITE);
-    t[0] = 0;
-    text_cat(t, bn.fast ? "TABLE" : SINE_NAME[bn.sine]);
-    text_cat(t, "  ");
-    text_cat(t, bn.fast ? "FAST" : "PLAIN");
-    row(124, "SINE  CODE", t, C_WHITE);
-    cv_blit(0, 36);
-
-    cv_begin(240, 50, C_BLACK);        /* the tracks: lit when on, each with its share of a block */
-    for (i = 0; i < (uint32_t)BN_NTRACK; i++) {
-        int32_t x = 4 + (int32_t)(i % 6u) * 39, y = (int32_t)(i / 6u) * 25;
-        int on = bn.on >> i & 1u;
-        cv_rect(x, y, 37, 24, on ? C_HI : C_LINE);
-        cv_text(x + (37 - text_w(&FONT_T, bn_track_name((int)i))) / 2, y, &FONT_T, bn_track_name((int)i),
-                on ? C_BLACK : C_GRAY);
-        pct_text(ui.part[i], t);
-        for (k = 0; t[k + 1]; k++)
-            ;
-        t[k] = 0;                      /* (no %: the cell is narrow) */
-        cv_text(x + (37 - text_w(&FONT_T, t)) / 2, y + 11, &FONT_T, t, on ? C_BLACK : C_DIM);
-    }
-    cv_blit(0, 190);
 }
 
+/* the lanes: each track's sixteen steps (the window it plays in; on TRIG the selected one's own), the plates as their
+ * velocity, the roller where it plays */
+static void draw_lanes(uint32_t now, int y0, int h)
+{
+    int t, s;
+    for (t = 0; t < WZ_NTRACK; t++) {
+        const wz_track_t *tr = trk(t);
+        int y = y0 + t * h, pos = wz_st.pos[t], sel = t == ui.track;
+        int win = (ui.page == PG_TRIG && sel) ? ui.win[t] : pos / 16;
+        int muted = (int)(((wz.mute | wz_st.amute) >> t) & 1u);
+        uint32_t since = now - ui.hit_at[t];
+        int glow = since < 140u ? 255 - (int)since * 255 / 140 : 0;
+        cv_rect(0, y, 2, h - 1, mix565(C_LANE, TEMPER[GROUP[t]], 150));
+        cv_text(5, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_HOT : muted ? C_FAINT : C_LABEL);
+        if (muted)
+            cv_rect(5, y + h / 2, text_w(&FONT_T, wz_track_name(t)), 1, C_LABEL);
+        cv_rect(42, y, 196, h - 1, sel && ui.page == PG_TRIG ? mix565(lane_ground(t), C_STEEL, 60) : lane_ground(t));
+        if (wz_st.xf[t] > 8)           /* in a move: how far the part has gone over */
+            cv_rect(42, y + h - 2, 196 * wz_st.xf[t] / 255, 1, C_EMBER);
+        for (s = 0; s < 16; s++) {
+            int idx = win * 16 + s, x = 44 + s * 12;
+            const wz_step_t *st;
+            if (idx >= tr->len) {
+                cv_rect(x + 5, y + h / 2 - 1, 2, 2, C_DARK);
+                continue;
+            }
+            st = &tr->step[idx];
+            if (st->v & WZ_ON) {
+                int v = st->v & 127, ph = 3 + (h - 6) * v / 127;
+                uint16_t c = muted ? C_FAINT : mix565(C_FAINT, C_STEEL, 120 + v);
+                if (idx == pos && wz.playing && glow && !muted)
+                    c = heat(140 + glow * 116 / 255);
+                cv_rect(x + 1, y + h - 2 - ph, 10, ph, c);
+                if (st->chance < 100)  /* a chance: its plate's top cut */
+                    cv_rect(x + 1, y + h - 2 - ph, 10, 1, C_LANE);
+            }
+            if (sel && ui.page == PG_TRIG && idx == ui.step)
+                cv_rect(x + 1, y + h - 1, 10, 1, C_ORANGE);
+        }
+        if (wz.playing && pos / 16 == win) {   /* the roller: the step playing */
+            int x = 44 + (pos % 16) * 12;
+            cv_rect(x, y, 12, 1, glow && !muted ? heat(120 + glow / 2) : C_STEEL);
+        }
+    }
+}
+
+static void draw_bar(int32_t x, int32_t y, int32_t w, int32_t h, int v, int max, uint16_t c)
+{
+    cv_rect(x, y, w, h, C_LANE);
+    cv_rect(x, y, w * clampi(v, 0, max) / (max ? max : 1), h, c);
+}
+
+static void draw_track_title(void)
+{
+    const char *n = wz_track_name(ui.track);
+    int32_t x = cv_text(8, 2, &FONT_M, n, C_HOT);
+    cv_rect(x + 8, 12, 24, 4, mix565(C_LANE, TEMPER[GROUP[ui.track]], 150));
+    if (wz_src[ui.track] != wz_src[T_KICK])
+        cv_text(x + 40, 8, &FONT_T, "NEXT SONG", C_LABEL);
+}
+
+/* a sound page: four gauges, hot as they are turned */
+static void draw_gauges(uint32_t now, int y0)
+{
+    int k;
+    char t[16];
+    for (k = 0; k < 4; k++) {
+        int p = knob_par(ui.page, k), y = y0 + k * 19, v = p >= 0 ? sel_tr()->par[p] : 0;
+        int hot = now - ui.turned_at[k] < 600u;
+        cv_text(8, y, &FONT_T, knob_label(ui.page, k), hot ? C_HOT : C_LABEL);
+        draw_bar(76, y + 3, 110, 6, v, 100, hot ? heat(210 + v / 2) : heat(70 + v * 140 / 100));
+        knob_text(ui.page, k, t);
+        cv_text(194, y, &FONT_T, t, hot ? C_HOT : C_ORANGE);
+    }
+}
+
+static void draw_env(void)
+{
+    const wz_track_t *tr = sel_tr();
+    int i, a = tr->par[P_ATK], d = tr->par[P_DEC], m = tr->par[P_MOD], mt = tr->par[P_MTIME];
+    int ax = 4 + a * 30 / 100;
+    for (i = 0; i < 200; i++) {        /* the envelope's shape, roughly, and the modulation's under it */
+        int y, ym;
+        if (i < ax)
+            y = 36 * i / ax;
+        else
+            y = (int)(36.0f * fm_expf(-(float)(i - ax) / (4.0f + (float)d * 1.2f)));
+        ym = (int)((float)m * 0.14f * fm_expf(-(float)i / (2.0f + (float)mt * 0.8f)));
+        cv_rect(20 + i, 66 - y, 1, y + 1, heat(70 + y * 4));
+        if (ym > 0)
+            cv_rect(20 + i, 66 - ym, 1, 1, C_LABEL);
+    }
+    cv_rect(20, 67, 200, 1, C_STEEL);
+}
+
+static void draw_lfo(void)
+{
+    const wz_track_t *tr = sel_tr();
+    int i, shape = tr->par[P_LSHAPE] * 6 / 101, depth = tr->par[P_LDEPTH];
+    for (i = 0; i < 200; i++) {
+        float ph = (float)(i % 50) / 50.0f, v;
+        switch (shape) {
+        case LS_SINE: v = fm_sinf(ph * 6.2831853f); break;
+        case LS_TRI: v = ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph; break;
+        case LS_DOWN: v = 1.0f - 2.0f * ph; break;
+        case LS_UP: v = 2.0f * ph - 1.0f; break;
+        case LS_SQUARE: v = ph < 0.5f ? 1.0f : -1.0f; break;
+        default: v = (float)(((i / 12) * 7919) % 200 - 100) * 0.01f; break;
+        }
+        cv_rect(20 + i, 50 - (int)(v * 16.0f * (0.15f + 0.85f * (float)depth * 0.01f)), 1, 2, heat(140 + depth));
+    }
+    cv_rect(20, 51, 200, 1, C_FAINT);
+}
+
+static void draw_mix(void)
+{
+    int t;
+    for (t = 0; t < WZ_NTRACK; t++) {
+        const wz_track_t *tr = trk(t);
+        int x = 6 + t * 21, sel = t == ui.track, lv = tr->par[P_LEVEL], m = wz_st.meter[t];
+        int muted = (int)(((wz.mute | wz_st.amute) >> t) & 1u);
+        char c[3] = {wz_track_name(t)[0], wz_track_name(t)[1], 0};
+        cv_rect(x, 8, 17, 96, sel ? mix565(lane_ground(t), C_STEEL, 70) : lane_ground(t));
+        cv_rect(x + 2, 8 + 96 - m * 96 / 255, 6, m * 96 / 255, muted ? C_FAINT : heat(100 + m / 2));
+        cv_rect(x + 10, 8 + 96 - lv * 94 / 100 - 2, 5, 2, sel ? C_HOT : C_LABEL);
+        cv_rect(x + 2, 108, 13 * tr->par[P_ECHO] / 100 + 1, 2, C_EMBER);
+        cv_rect(x + 2, 112, 13 * tr->par[P_REVERB] / 100 + 1, 2, C_STEEL);
+        cv_text(x + 1, 118, &FONT_T, c, sel ? C_HOT : muted ? C_FAINT : C_LABEL);
+        if (sel)
+            cv_rect(x, 5, 17, 2, C_ORANGE);
+    }
+}
+
+static void draw_fx(void)
+{
+    static const char *const ROW[4] = {"REPEAT", "FILTER", "SPACE", "TENSION"};
+    int r, c, t;
+    uint32_t held = wz.fx_held | wz_st.fx_auto;
+    for (r = 0; r < 4; r++) {
+        int y = 4 + r * 24;
+        cv_text(6, y + 4, &FONT_T, ROW[r], C_LABEL);
+        for (c = 0; c < 4; c++) {
+            int id = r * 4 + c, on = (int)((held >> id) & 1u), x = 62 + c * 44;
+            cv_rect(x, y, 42, 20, on ? heat(230) : mix565(C_LANE, C_STEEL, 70));
+            cv_text(x + (42 - text_w(&FONT_T, wz_fx_name(id))) / 2, y + 4, &FONT_T, wz_fx_name(id),
+                    on ? C_BLACK : C_LABEL);
+        }
+    }
+    for (t = 0; t < WZ_NTRACK; t++) {  /* the mutes, in the black keys' order */
+        int x = 6 + t * 21, mu = (int)((wz.mute >> t) & 1u);
+        char n[3] = {wz_track_name(t)[0], wz_track_name(t)[1], 0};
+        cv_rect(x, 104, 19, 18, mu ? C_LANE : heat(90 + wz_st.meter[t] / 2));
+        cv_text(x + 2, 107, &FONT_T, n, mu ? C_FAINT : C_HOT);
+    }
+}
+
+static void draw_step(void)
+{
+    const wz_track_t *tr = sel_tr();
+    int s, win = ui.win[ui.track];
+    char t[24];
+    draw_track_title();
+    for (s = 0; s < 16; s++) {
+        int idx = win * 16 + s, x = 8 + s * 14, v, r, k, h;
+        const wz_step_t *st;
+        if (idx >= tr->len)
+            continue;
+        st = &tr->step[idx];
+        cv_rect(x, 40, 12, 70, C_LANE);
+        if (st->v & WZ_ON) {
+            v = st->v & 127;
+            h = 4 + 62 * v / 127;
+            r = st->ratchet ? st->ratchet : 1;
+            cv_rect(x, 110 - h, 12, h, idx == wz_st.pos[ui.track] && wz.playing ? C_HOT : heat(80 + v));
+            for (k = 1; k < r; k++)
+                cv_rect(x, 110 - h + h * k / r, 12, 1, C_BLACK);
+            if (st->chance < 100)
+                cv_rect(x, 110 - h, 12 * st->chance / 100, 2, C_HOT);
+        }
+        if (idx == ui.step)
+            cv_rect(x, 113, 12, 3, C_ORANGE);
+    }
+    t[0] = 0;
+    text_cat(t, "STEP ");
+    int_cat(t, ui.step + 1);
+    text_cat(t, " / ");
+    int_cat(t, tr->len);
+    cv_text(8, 124, &FONT_T, t, C_LABEL);
+}
+
+static void draw_lock(void)
+{
+    const wz_track_t *tr = sel_tr();
+    int s, win = ui.win[ui.track], k;
+    draw_track_title();
+    for (k = 0; k < WZ_NLOCK; k++) {   /* the four lanes, the selected one bright */
+        int lp = tr->lock_par[k], y = 36 + k * 22;
+        cv_text(8, y + 4, &FONT_T, lp < WZ_NPAR ? wz_par_name(ui.track, lp) : "-", k == ui.lane ? C_HOT : C_LABEL);
+        for (s = 0; s < 16; s++) {
+            int idx = win * 16 + s, x = 60 + s * 11, v;
+            if (idx >= tr->len)
+                continue;
+            v = tr->lock[k][idx];
+            cv_rect(x, y, 10, 18, C_LANE);
+            if (lp < WZ_NPAR && v != WZ_NOLOCK)
+                cv_rect(x, y + 18 - 18 * v / 100, 10, 18 * v / 100 + 1, k == ui.lane ? heat(120 + v) : C_STEEL);
+            if (idx == ui.step)
+                cv_rect(x, y + 19, 10, 1, k == ui.lane ? C_ORANGE : C_FAINT);
+            if (wz.playing && idx == wz_st.pos[ui.track])
+                cv_rect(x, y - 1, 10, 1, C_HOT);
+        }
+    }
+    if (rec.state)
+        cv_text(8, 128, &FONT_T, rec.state == 1 ? "REC: FROM THE NEXT BAR" : "REC: TAKING", C_ORANGE);
+}
+
+static void draw_auto(void)
+{
+    char t[32];
+    int i;
+    uint32_t total = wz_st.set_total, bars = wz_st.set_bars, bpm = (uint32_t)(wz_st.bpm_now > 60.0f ? wz_st.bpm_now : 60.0f);
+    cv_text(8, 2, &FONT_M, wz.mode == MODE_AUTO ? "AUTO PLAY" : "AUTO OFF", wz.mode == MODE_AUTO ? C_HOT : C_LABEL);
+    t[0] = 0;
+    text_cat(t, "SONG ");
+    int_cat(t, wz_st.song_n ? wz_st.song_n : 1);
+    text_cat(t, "   ");
+    text_cat(t, wz_style_name(cur_song()->style));
+    cv_text(8, 36, &FONT_XS, t, C_ORANGE);
+    t[0] = 0;
+    int_text((int32_t)(bars * 4u / bpm), t);
+    text_cat(t, " MIN");
+    if (total) {
+        text_cat(t, " OF ");
+        int_cat(t, (int32_t)(total * 4u / 132u));
+    }
+    cv_text(8, 56, &FONT_XS, t, C_LABEL);
+    for (i = 0; i < 224; i++) {        /* the set's arc: its rise and fall, hot where it has gone */
+        int arc = i < 146 ? i * 100 / 146 : (223 - i) * 100 / 77, h = 6 + arc * 40 / 100;
+        int gone = total && (uint32_t)i * total / 224u < bars;
+        cv_rect(8 + i, 130 - h, 1, h, gone ? heat(110 + arc * 140 / 100) : C_LANE);
+    }
+}
+
+static void draw_arp(void)
+{
+    const wz_track_t *tr = sel_tr();
+    int s, win = ui.win[ui.track];
+    char t[24];
+    draw_track_title();
+    cv_rect(8, 80, 224, 1, C_FAINT);   /* the root */
+    for (s = 0; s < 16; s++) {
+        int idx = win * 16 + s, x = 8 + s * 14, y;
+        if (idx >= tr->len)
+            continue;
+        y = clampi(80 - tr->step[idx].note * 2, 38, 118);
+        if (tr->step[idx].v & WZ_ON)
+            cv_rect(x, y - 1, 12, 3, idx == wz_st.pos[ui.track] && wz.playing ? C_HOT : C_ORANGE);
+        else
+            cv_rect(x + 4, y, 4, 1, C_STEEL);
+    }
+    t[0] = 0;
+    text_cat(t, NOTE_NAME[sel_song()->root % 12u]);
+    text_cat(t, " ");
+    text_cat(t, wz_scale_name(sel_song()->scale));
+    cv_text(8, 124, &FONT_T, t, C_LABEL);
+}
+
+static void draw_glo(void)
+{
+    char t[24];
+    int i;
+    cv_text(8, 2, &FONT_T, "LOAD", C_LABEL);
+    int_text((int32_t)(ui.load_avg / 10u), t);
+    text_cat(t, "%");
+    cv_text(8, 14, &FONT_M, t, C_HOT);
+    cv_text(90, 2, &FONT_T, "PEAK", C_LABEL);
+    int_text((int32_t)(ui.load_peak / 10u), t);
+    text_cat(t, "%");
+    cv_text(90, 14, &FONT_M, t, ui.load_peak > 700u ? C_ORANGE : C_HOT);
+    cv_text(170, 6, &FONT_T, wz_two_used() ? "2 CORES" : "1 CORE", C_LABEL);
+    int_text((int32_t)plat_xruns(), t);
+    text_cat(t, " XRUN");
+    cv_text(170, 20, &FONT_T, t, C_LABEL);
+    for (i = 0; i < WZ_NTRACK + 1; i++) {   /* each track's share, and the bus's (% x10 of a block) */
+        int x = 8 + (i % 6) * 38, y = 50 + (i / 6) * 32, v = (int)ui.part[i == WZ_NTRACK ? WZ_TICK_BUS : i];
+        cv_text(x, y, &FONT_T, i == WZ_NTRACK ? "BUS" : wz_track_name(i), C_LABEL);
+        int_text(v / 10, t);
+        text_cat(t, ".");
+        int_cat(t, v % 10);
+        cv_text(x, y + 13, &FONT_T, t, C_ORANGE);
+    }
+    t[0] = 0;
+    int_text((int32_t)st_over, t);
+    text_cat(t, " OVER 90%");
+    cv_text(8, 120, &FONT_T, t, st_over ? C_ORANGE : C_FAINT);
+}
+
+static void draw_main(uint32_t now)
+{
+    cv_begin(240, 144, C_BLACK);
+    switch (ui.page) {
+    case PG_HOME: case PG_TRIG: draw_lanes(now, 1, 13); break;
+    case PG_AUTO: draw_auto(); break;
+    case PG_STEP: draw_step(); break;
+    case PG_LOCK: draw_lock(); break;
+    case PG_EDIT1: case PG_EDIT2: draw_track_title(); draw_gauges(now, 46); break;
+    case PG_ENV: draw_track_title(); draw_env(); draw_gauges(now, 72); break;
+    case PG_LFO: draw_track_title(); draw_lfo(); draw_gauges(now, 72); break;
+    case PG_MIX: draw_mix(); break;
+    case PG_FX: draw_fx(); break;
+    case PG_ARP: draw_arp(); break;
+    default: draw_glo(); break;
+    }
+    cv_blit(0, 32);
+}
+
+/* the rule and the knobs: the page, where it is among its button's, the track; the four values */
+static void draw_knobs(uint32_t now)
+{
+    int k, p, n = 0, at = 0;
+    int32_t x;
+    char t[24];
+    cv_begin(240, 64, C_BLACK);
+    for (p = 0; p < NPAGE; p++)
+        if (PAGE_BTN[p] == PAGE_BTN[ui.page]) {
+            if (p == ui.page)
+                at = n;
+            n++;
+        }
+    cv_rect(0, 6, 240, 1, C_FAINT);
+    cv_rect(4, 0, text_w(&FONT_T, PAGE_NAME[ui.page]) + 8, 13, C_BLACK);
+    x = cv_text(8, 0, &FONT_T, PAGE_NAME[ui.page], C_ORANGE);
+    for (k = 0; n > 1 && k < n; k++)
+        cv_rect(x + 6 + k * 7, 4, 5, 3, k == at ? C_ORANGE : C_STEEL);
+    if (ui.page == PG_TRIG || ui.page == PG_STEP || ui.page == PG_LOCK) {
+        t[0] = 0;
+        int_text(ui.win[ui.track] * 16 + 1, t);
+        text_cat(t, "-");
+        int_cat(t, ui.win[ui.track] * 16 + 16);
+        cv_rect(x + 30, 0, text_w(&FONT_T, t) + 6, 13, C_BLACK);
+        cv_text(x + 33, 0, &FONT_T, t, C_LABEL);
+    }
+    if (rec.state)
+        cv_rect(150, 2, 8, 8, rec.state == 2 || (now / 250u) & 1u ? C_ORANGE : C_EMBER);
+    cv_rect(228 - text_w(&FONT_T, wz_track_name(ui.track)), 0, text_w(&FONT_T, wz_track_name(ui.track)) + 12, 13,
+            C_BLACK);
+    cv_text(232 - text_w(&FONT_T, wz_track_name(ui.track)), 0, &FONT_T, wz_track_name(ui.track), C_HOT);
+    for (k = 0; k < 4; k++) {
+        int hot = now - ui.turned_at[k] < 600u;
+        const char *lab = knob_label(ui.page, k);
+        x = 6 + k * 59;
+        if (!lab[0])
+            continue;
+        cv_text(x, 18, &FONT_T, lab, C_LABEL);
+        knob_text(ui.page, k, t);
+        cv_text(x, 34, text_w(&FONT_B, t) <= 56 ? &FONT_B : &FONT_T, t, hot ? C_HOT : C_ORANGE);
+    }
+    cv_blit(0, 176);
+}
+
+/* ---------------------------------------------------------------- lights --- */
+static void lights(uint32_t now)
+{
+    uint32_t b = 1u << PAGE_BTN[ui.page], keys = 0, dimk = 0, dimb = 0;
+    int i;
+    if (wz.playing)
+        b |= 1u << B_PLAY;
+    if (rec.state == 2 || (rec.state == 1 && (now / 200u) & 1u))
+        b |= 1u << B_REC;
+    if (ui.page == PG_FX) {
+        for (i = 0; i < 16; i++)
+            if ((wz.fx_held | wz_st.fx_auto) >> i & 1u)
+                keys |= 1u << WK[i];
+            else if ((i & 3) == 0)
+                dimk |= 1u << WK[i];
+        for (i = 0; i < WZ_NTRACK; i++)
+            if (!(wz.mute >> i & 1u))
+                keys |= 1u << BK[i];
+    } else {
+        keys |= 1u << BK[ui.track];
+        for (i = 0; i < WZ_NTRACK; i++)
+            if (i != ui.track)
+                dimk |= 1u << BK[i];
+        if (ui.page == PG_TRIG || ui.page == PG_STEP || ui.page == PG_LOCK) {
+            const wz_track_t *tr = sel_tr();
+            for (i = 0; i < 16; i++) {
+                int idx = ui.win[ui.track] * 16 + i;
+                if (idx < tr->len && (tr->step[idx].v & WZ_ON))
+                    keys |= 1u << WK[i];
+                else if (idx < tr->len)
+                    dimk |= 1u << WK[i];
+                if (wz.playing && idx == wz_st.pos[ui.track])
+                    keys ^= 1u << WK[i];
+            }
+        } else if (ui.page == PG_HOME)
+            for (i = 0; i < 4; i++)
+                dimk |= 1u << WK[i];
+    }
+    for (i = 0; i < NB; i++)
+        if (i != B_PLAY)
+            dimb |= 1u << i;
+    plat_lights(b, keys, set.lights ? dimb : 0u, set.lights ? dimk : 0u, set.lights);
+}
+
+/* ------------------------------------------------------------------ frame --- */
 void app_ui_init(void)
 {
     touch_on(1);
     lcd_fill(0, 0, 240, 240, C_BLACK);
-    ui.redraw = 1;
+}
+
+void app_init(void)
+{
+    int t;
+    wz_init();
+    settings_defaults();
+    if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC)
+        settings_defaults();
+    settings_apply();
+    user_scan();
+    ui.preset = set.preset < NPRESET ? set.preset : NUSER;
+    if (ui.preset < NUSER && user_has[ui.preset] && user_load(ui.preset, &song_io) == 0)
+        wz_song[0] = song_io;
+    else {
+        if (ui.preset < NUSER)
+            ui.preset = NUSER;
+        gen_preset(&wz_song[0], ui.preset);
+    }
+    for (t = 0; t < WZ_NTRACK; t++)
+        wz_src[t] = 0;
+    wz.bpm = (float)wz_song[0].bpm10 * 0.1f;
+    ui.track = T_KICK;
+    ui.arp_range = 1;
+    cpu2_ok = plat_cpu2_set(1) == 0;
+    (void)cpu2_ok;
+}
+
+/* the hands asked for a song: made into the slot no track plays */
+static void songs_frame(void)
+{
+    if (wz_want_song == 1) {
+        int slot = wz_free_slot();
+        if (slot >= 0) {
+            wz_gen(&wz_song[slot], wz_want_style, wz_want_root, wz_want_bpm10, wz_want_seed);
+            wz_song_ready();
+        }
+    }
 }
 
 void app_frame(void)
 {
-    uint32_t now = plat_ms();
+    uint32_t now = plat_ms(), t;
     input();
+    rec_frame();
+    songs_frame();
     ann_tick(now);
-    if (now - ui.shown_at >= 1000u) {  /* once a second: the average and the peak of that second */
-        uint32_t n = st_n, k, budget = APP_BLOCK * 1000000u / 44100u * PLAT_TICKS_PER_US;
-        ui.avg = n ? st_sum / n : 0u;
-        for (k = 0; k < (uint32_t)BN_NTICK; k++) {
-            uint32_t tk = bn_ticks[k];
-            bn_ticks[k] = 0;
-            ui.part[k] = n ? tk / n * 1000u / budget : 0u;   /* (a block's ticks first: 32 bits, no 64-bit divide) */
+    for (t = 0; t < WZ_NTRACK; t++)
+        if (wz_st.hits[t] != ui.hit_seen[t]) {
+            ui.hit_seen[t] = wz_st.hits[t];
+            ui.hit_at[t] = now;
         }
-        ui.peak = st_peak;
+    if (now - ui.shown_at >= 1000u) {  /* once a second: the load */
+        uint32_t n = st_n, k, budget = APP_BLOCK * 1000000u / 44100u * PLAT_TICKS_PER_US;
+        ui.load_avg = n ? st_sum / n : 0u;
+        ui.load_peak = st_peak;
+        for (k = 0; k < WZ_NTRACK + 2u; k++) {
+            uint32_t tk = wz_st.ticks[k];
+            wz_st.ticks[k] = 0;
+            ui.part[k] = n ? tk / n * 1000u / budget : 0u;
+        }
         st_sum = st_n = 0;
         st_peak = 0;
         ui.shown_at = now;
-        ui.redraw = 1;
     }
-    if (ui.msg_until && now >= ui.msg_until) {
-        ui.msg_until = 0;
-        ui.redraw = 1;
-    }
-    if (ui.redraw) {
-        ui.redraw = 0;
-        draw();
-    }
+    lights(now);
+    draw_header(now);
+    draw_main(now);
+    draw_knobs(now);
 }
 
 #ifdef PLAT_HOST
 int app_expect(const char *what, int *got)
 {
-    if (!strcmp(what, "load"))
+    if (!strcmp(what, "page"))
+        *got = ui.page;
+    else if (!strcmp(what, "track"))
+        *got = ui.track;
+    else if (!strcmp(what, "playing"))
+        *got = wz.playing;
+    else if (!strcmp(what, "mode"))
+        *got = wz.mode;
+    else if (!strcmp(what, "bar"))
+        *got = (int)wz_st.bar;
+    else if (!strcmp(what, "song"))
+        *got = wz_st.song_n;
+    else if (!strcmp(what, "moving"))
+        *got = wz_st.moving;
+    else if (!strcmp(what, "amute"))
+        *got = (int)wz_st.amute;
+    else if (!strcmp(what, "step"))
+        *got = ui.step;
+    else if (!strcmp(what, "steps")) {  /* the selected track's first sixteen steps on, as bits */
+        int i, m = 0;
+        for (i = 0; i < 16; i++)
+            if (sel_tr()->step[i].v & WZ_ON)
+                m |= 1 << i;
+        *got = m;
+    } else if (!strcmp(what, "par0"))
+        *got = knob_par(ui.page, 0) >= 0 ? sel_tr()->par[knob_par(ui.page, 0)] : -1;
+    else if (!strcmp(what, "lock0"))
+        *got = sel_tr()->lock_par[0] == WZ_NOLOCK ? -1 : sel_tr()->lock_par[0];
+    else if (!strcmp(what, "rec"))
+        *got = rec.state;
+    else if (!strcmp(what, "fx"))
+        *got = (int)(wz.fx_held | wz_st.fx_auto);
+    else if (!strcmp(what, "mute"))
+        *got = (int)wz.mute;
+    else if (!strcmp(what, "section"))
+        *got = wz_st.section;
+    else if (!strcmp(what, "load"))
         *got = (int)st_last;
     else if (!strcmp(what, "peak"))
-        *got = (int)ui.peak;
-    else if (!strcmp(what, "max"))
-        *got = (int)st_max;
-    else if (!strcmp(what, "two"))
-        *got = bn_two_used();
-    else if (!strcmp(what, "on"))
-        *got = (int)bn.on;
+        *got = (int)ui.load_peak;
     else
         return 0;
     return 1;

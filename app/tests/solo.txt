@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# each track alone (the others muted on FX), 8 s each: tools/levels.py on solo_*.wav
+wait 2500
+tap PLAY
+tap FX
+wait 4000
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+tapkey b0
+wav solo_kick.wav
+wait 8000
+wavstop
+tapkey b0
+tapkey b1
+wav solo_low.wav
+wait 8000
+wavstop
+tapkey b1
+tapkey b2
+wav solo_clap.wav
+wait 8000
+wavstop
+tapkey b2
+tapkey b3
+wav solo_hat.wav
+wait 8000
+wavstop
+tapkey b3
+tapkey b4
+wav solo_open.wav
+wait 8000
+wavstop
+tapkey b4
+tapkey b5
+wav solo_ride.wav
+wait 8000
+wavstop
+tapkey b5
+tapkey b6
+wav solo_tom.wav
+wait 8000
+wavstop
+tapkey b6
+tapkey b7
+wav solo_metal.wav
+wait 8000
+wavstop
+tapkey b7
+tapkey b8
+wav solo_loop.wav
+wait 8000
+wavstop
+tapkey b8
+tapkey b9
+wav solo_stab.wav
+wait 8000
+wavstop
+tapkey b9
+tapkey b10
+wav solo_atmos.wav
+wait 8000
+wavstop
+tapkey b10
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+wav solo_all.wav
+wait 8000
+wavstop

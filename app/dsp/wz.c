@@ -1,0 +1,784 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 hacha */
+/* Walzwerk's engine (wz.h): the sequencer, the tracks' values for each block, the voices (voices.inc), the hands
+ * (hands.inc: FLOW and AUTO PLAY) and the bus.
+ *
+ * A block: the hands at each bar, the sequencer (which sixteen-sample segment each hit lands on, a queue for the ones
+ * swing, LATE or a ratchet puts later), each track's values for the block (params(): the song's, its lock at the step,
+ * its LFO, the hands' moves), the voices (KICK .. RIDE on the first core, TOM .. ATMOS on the second when it runs),
+ * then the bus: the drums driven, the rest ducked under the kick, the echo, the reverb, the kick's rumble, the
+ * master's filter and the performance's effects. Everything is written as the CPU bench's FAST voices were. */
+#include "wz.h"
+#include "plat.h"
+#define inline inline __attribute__((always_inline))
+#include "fastmath.h"
+#undef inline
+
+#define CR 16u                         /* samples to a control segment */
+#define MAXN 256u
+#define NSEG (MAXN / CR)
+#define DT (1.0f / WZ_SR)
+#define AI inline __attribute__((always_inline))
+
+static AI float clampf(float x, float lo, float hi) { return x < lo ? lo : x > hi ? hi : x; }
+static AI float flushf(float x) { return x < 1e-20f && x > -1e-20f ? 0.0f : x; }
+
+wz_ctl_t wz;
+wz_stat_t wz_st;
+PLAT_POOL wz_song_t wz_song[2];
+volatile uint8_t wz_src[WZ_NTRACK];
+
+/* ------------------------------------------------------------------ names --- */
+static const char *const NAME[WZ_NTRACK] = {"KICK", "LOW", "CLAP", "HAT", "OPEN", "RIDE", "TOM", "METAL", "LOOP",
+                                            "STAB", "ATMOS"};
+const char *wz_track_name(int t) { return t >= 0 && t < WZ_NTRACK ? NAME[t] : ""; }
+
+static const char *const PNAME[WZ_NTRACK][12] = {
+    {"TUNE", "DRIVE", "CLICK", "TONE", "HOLD", "RUMBLE", "DUCK", "GRIT", "ATTACK", "DECAY", "PUNCH", "SWEEP"},
+    {"WAVE", "CUTOFF", "RES", "DRIVE", "FM", "SUB", "DETUNE", "GLIDE", "ATTACK", "DECAY", "ENV", "ENV T"},
+    {"TONE", "SPREAD", "BURSTS", "DRIVE", "SNARE", "BODY", "COLOR", "ROOM", "ATTACK", "DECAY", "BEND", "BEND T"},
+    {"TONE", "METAL", "RES", "PITCH", "BELL", "DRIVE", "SPREAD", "GRIT", "ATTACK", "DECAY", "SWEEP", "SWP T"},
+    {"TONE", "METAL", "RES", "PITCH", "BELL", "DRIVE", "SPREAD", "GRIT", "ATTACK", "DECAY", "SWEEP", "SWP T"},
+    {"TONE", "METAL", "RES", "PITCH", "BELL", "DRIVE", "SPREAD", "GRIT", "ATTACK", "DECAY", "SWEEP", "SWP T"},
+    {"TUNE", "TONE", "NOISE", "DRIVE", "LOWPASS", "SPREAD", "RING", "GRIT", "ATTACK", "DECAY", "BEND", "BEND T"},
+    {"PITCH", "RATIO", "INDEX", "NOISE", "FILTER", "RES", "DRIVE", "SPREAD", "ATTACK", "DECAY", "STRIKE", "STRK T"},
+    {"WAVE", "CUTOFF", "RES", "DRIVE", "DETUNE", "OCTAVE", "ACCENT", "GLIDE", "ATTACK", "DECAY", "ENV", "ENV T"},
+    {"CHORD", "CUTOFF", "RES", "DETUNE", "VOICES", "SPREAD", "DRIVE", "WAVE", "ATTACK", "DECAY", "ENV", "ENV T"},
+    {"COLOR", "MOTION", "DRONE", "RES", "TUNE", "AIR", "DARK", "GRIT", "ATTACK", "DECAY", "BLOOM", "BLM T"},
+};
+static const char *const PNAME_REST[8] = {"RATE", "SHAPE", "DEST", "DEPTH", "LEVEL", "PAN", "ECHO", "REVERB"};
+const char *wz_par_name(int t, int p)
+{
+    if (t < 0 || t >= WZ_NTRACK || p < 0 || p >= WZ_NPAR)
+        return "";
+    return p < 12 ? PNAME[t][p] : PNAME_REST[p - 12];
+}
+static const char *const STYLE[WZ_NSTYLE] = {"HYPNOTIC", "DEEP", "HARD GROOVE", "INDUSTRIAL"};
+const char *wz_style_name(int s) { return s >= 0 && s < WZ_NSTYLE ? STYLE[s] : ""; }
+static const char *const SCALE[WZ_NSCALE] = {"MINOR", "PHRYGIAN", "DORIAN", "HARMONIC", "PENTATONIC"};
+const char *wz_scale_name(int s) { return s >= 0 && s < WZ_NSCALE ? SCALE[s] : ""; }
+static const int8_t SCALE_NOTES[WZ_NSCALE][7] = {{0, 2, 3, 5, 7, 8, 10}, {0, 1, 3, 5, 7, 8, 10}, {0, 2, 3, 5, 7, 9, 10},
+                                                 {0, 2, 3, 5, 7, 8, 11}, {0, 3, 5, 7, 10, 12, 15}};
+void wz_scale_notes(int scale, int8_t out[7])
+{
+    int i;
+    for (i = 0; i < 7; i++)
+        out[i] = SCALE_NOTES[scale >= 0 && scale < WZ_NSCALE ? scale : 0][i];
+}
+static const char *const FXN[WZ_NFX] = {"1/4", "1/8", "1/16", "1/32", "LP", "HP", "BAND", "LOW CUT",
+                                        "THROW", "WASH", "DUB", "FREEZE", "RISER", "ROLL", "GATE", "CRUSH"};
+const char *wz_fx_name(int i) { return i >= 0 && i < WZ_NFX ? FXN[i] : ""; }
+
+static const uint8_t TONE_PAR[WZ_NTRACK] = {P_E3, P_E1, P_E0, P_E0, P_E0, P_E0, P_E4, P_E4, P_E1, P_E1, P_E0};
+static const uint8_t DRIVE_PAR[WZ_NTRACK] = {P_E1, P_E3, P_E3, P_E5, P_E5, P_E5, P_E3, P_E6, P_E3, P_E6, P_E7};
+static const int8_t SPREAD_PAR[WZ_NTRACK] = {-1, -1, -1, P_E6, P_E6, P_E6, P_E5, P_E7, -1, P_E5, -1};
+int wz_tone_par(int t) { return t >= 0 && t < WZ_NTRACK ? TONE_PAR[t] : 0; }
+
+/* each track's sound as it begins (gen.c moves it per song) */
+static const uint8_t DEF[WZ_NTRACK][WZ_NPAR] = {
+    /*        EDIT A           EDIT B           ENV              LFO             MIX */
+    /* KICK */ {40, 30, 35, 15, 20, 40, 60, 0, 0, 45, 55, 35, 50, 0, LD_TONE, 0, 85, 50, 0, 0},
+    /* LOW  */ {30, 40, 30, 20, 30, 40, 20, 0, 0, 30, 40, 30, 50, 0, LD_TONE, 0, 70, 50, 0, 5},
+    /* CLAP */ {45, 40, 50, 15, 10, 40, 30, 40, 0, 35, 20, 30, 50, 0, LD_TONE, 0, 55, 52, 10, 30},
+    /* HAT  */ {60, 50, 20, 50, 0, 10, 10, 0, 0, 25, 10, 20, 50, 0, LD_TONE, 0, 50, 58, 5, 10},
+    /* OPEN */ {50, 45, 25, 50, 10, 10, 0, 0, 0, 40, 10, 30, 50, 0, LD_TONE, 0, 45, 42, 10, 15},
+    /* RIDE */ {45, 30, 40, 55, 35, 0, 0, 0, 0, 50, 0, 20, 50, 0, LD_TONE, 0, 35, 62, 5, 20},
+    /* TOM  */ {35, 20, 30, 20, 60, 30, 20, 0, 0, 35, 40, 30, 50, 0, LD_TONE, 0, 50, 40, 15, 25},
+    /* METAL*/ {50, 40, 40, 10, 60, 30, 20, 40, 0, 30, 50, 30, 50, 0, LD_TONE, 0, 40, 65, 25, 30},
+    /* LOOP */ {20, 35, 55, 25, 20, 50, 40, 0, 0, 35, 45, 30, 50, 0, LD_TONE, 0, 50, 45, 25, 20},
+    /* STAB */ {0, 40, 25, 30, 100, 20, 10, 0, 0, 40, 40, 40, 50, 0, LD_TONE, 0, 40, 50, 45, 45},
+    /* ATMOS*/ {40, 30, 40, 40, 0, 30, 40, 0, 50, 70, 30, 50, 50, 0, LD_TONE, 0, 35, 50, 20, 60},
+};
+void wz_defaults(wz_track_t *tr, int t)
+{
+    int i, k;
+    for (i = 0; i < WZ_NPAR; i++)
+        tr->par[i] = DEF[t][i];
+    tr->len = 16;
+    tr->late = 0;
+    for (k = 0; k < WZ_NLOCK; k++) {
+        tr->lock_par[k] = WZ_NOLOCK;
+        for (i = 0; i < WZ_STEPS; i++)
+            tr->lock[k][i] = WZ_NOLOCK;
+    }
+    for (i = 0; i < WZ_STEPS; i++) {
+        tr->step[i].v = 100;
+        tr->step[i].chance = 100;
+        tr->step[i].ratchet = 1;
+        tr->step[i].note = 0;
+    }
+}
+
+/* ------------------------------------------------------------------ parts --- */
+static AI float clip3(float x)     /* a cubic soft clip: x - 4x^3/27, flat at +-1 from |x| 1.5 */
+{
+    if (x > 1.5f)
+        return 1.0f;
+    if (x < -1.5f)
+        return -1.0f;
+    return x - 0.148148148f * x * x * x;
+}
+typedef struct { float s1, s2; } svf_t;
+typedef struct { float a1, a2, a3, k; } svfc_t;
+static AI void svf_set(svfc_t *c, float hz, float q)   /* (Simper's trapezoidal SVF) */
+{
+    float g = fm_tanf(FM_PI * clampf(hz, 20.0f, 18000.0f) * DT);
+    c->k = 1.0f / q;
+    c->a1 = 1.0f / (1.0f + g * (g + c->k));
+    c->a2 = g * c->a1;
+    c->a3 = g * c->a2;
+}
+static AI float nz(uint32_t *s)    /* -1..1 */
+{
+    *s = *s * 1664525u + 1013904223u;
+    return (float)(int32_t)*s * (1.0f / 2147483648.0f);
+}
+static AI float blep(float ph, float inc, float rinc)   /* the polyBLEP residual at a saw's wrap */
+{
+    float t;
+    if (ph < inc) {
+        t = ph * rinc;
+        return t + t - t * t - 1.0f;
+    }
+    if (ph > 1.0f - inc) {
+        t = (ph - 1.0f) * rinc;
+        return t * t + t + t + 1.0f;
+    }
+    return 0.0f;
+}
+static AI float saw(float *ph, float inc, float rinc)
+{
+    float p = *ph, y = 2.0f * p - 1.0f - blep(p, inc, rinc);
+    p += inc;
+    if (p >= 1.0f)
+        p -= 1.0f;
+    *ph = p;
+    return y;
+}
+static AI float note_hz(float note) { return 440.0f * fm_exp2f((note - 69.0f) * (1.0f / 12.0f)); }
+
+#define SINT_N 1024
+static float SINT[SINT_N + 2];
+
+/* ----------------------------------------------------------------- voices --- */
+typedef struct {
+    float t;                           /* seconds since the hit, < 0 silent */
+    float vel, amp;                    /* the velocity's gain; the amplitude at the segment's end */
+    float ph[6], ph8[8];
+    uint32_t ip[6];                    /* the hats' squares: integer phases */
+    float note, hz, pmul;              /* the note (or a drum's pitch factor), the frequency, the LFO's pitch factor */
+    uint32_t nz, gc;
+    int choke;
+    svf_t f, f2, f3, dj;
+    float gl, gr, ge, gv;              /* the strip's gains at the last block's end */
+    float panj;                        /* SPREAD: this hit's pan moved */
+} voice_t;
+
+/* a track's values for the block, 0..1, and its strip */
+typedef struct {
+    float p[8];
+    float atk, dec, mod, mtime;
+    float gl, gr, ge, gv;              /* level and pan, the echo's and the reverb's sends */
+    float hpf;                         /* the DJ's high-pass (the hands' moves), Hz */
+} eff_t;
+
+typedef struct { float dl[MAXN], dr[MAXN], sl[MAXN], sr[MAXN], echo[MAXN], rev[MAXN]; } acc_t;
+static acc_t ACC[2];
+static float kick_mono[MAXN], kick_env[NSEG];
+static voice_t V[WZ_NTRACK];
+static eff_t EF[WZ_NTRACK];
+static uint8_t trig[WZ_NTRACK][NSEG], trv[WZ_NTRACK][NSEG];   /* this block's hits: 1 + a MIDI note; velocity */
+
+#include "voices.inc"
+
+/* ------------------------------------------------------------- the hands --- */
+/* what the hands (hands.inc) set, the engine reads */
+static float xg[WZ_NTRACK], xg_t[WZ_NTRACK];   /* a track's gain in a move (now, target) */
+static float xh[WZ_NTRACK], xh_t[WZ_NTRACK];   /* its high-pass in a move, 0..1 (now, target) */
+static float xh_rate[WZ_NTRACK], xg_rate[WZ_NTRACK];   /* per block */
+static float tone_off[WZ_NTRACK];      /* the hands' long sweeps of a track's tone, -1..1 */
+static float send_add[WZ_NTRACK];      /* an echo thrown at a part leaving */
+static uint32_t amute;                 /* the arrangement's mutes */
+static uint32_t fx_auto;               /* the effects the hands hold */
+static int fill_on;                    /* the hands' fill: this beat */
+static uint32_t touched_at[WZ_NTRACK]; /* the bar the user last turned this track's values (wz_touched) */
+static uint32_t rng = 0x2545F491u;
+static AI uint32_t rnd(void)
+{
+    rng ^= rng << 13;
+    rng ^= rng >> 17;
+    rng ^= rng << 5;
+    return rng;
+}
+static AI int chance(int pct) { return (int)(rnd() % 100u) < pct; }
+
+/* --------------------------------------------------------------- sequencer --- */
+static uint32_t s16;                   /* sixteenths since PLAY */
+static float pos16;                    /* samples into the current sixteenth */
+static float sp16;                     /* samples to a sixteenth now */
+static float bpm_now = 130.0f;
+static uint32_t rep_base, rep_len;     /* REPEAT: the loop's start and length in sixteenths (0: none) */
+static int rep_on;
+typedef struct { uint32_t at; uint8_t t, note, vel; } ev_t;
+#define NEV 96
+static ev_t evq[NEV];
+static int nev;
+
+static AI int base_note(int t, int root)
+{
+    int lo = root > 5 ? -12 : 0;
+    switch (t) {
+    case T_LOW: return 36 + root + lo;
+    case T_LOOP: return 48 + root + lo;
+    case T_STAB: return 48 + root;
+    case T_ATMOS: return 36 + root + lo;
+    default: return 60;
+    }
+}
+static AI wz_track_t *TR(int t) { return &wz_song[wz_src[t] & 1u].tr[t]; }
+static AI wz_song_t *SG(int t) { return &wz_song[wz_src[t] & 1u]; }
+
+static void push(uint32_t at, int t, int note, int vel)
+{
+    if (nev >= NEV)
+        return;
+    evq[nev].at = at;
+    evq[nev].t = (uint8_t)t;
+    evq[nev].note = (uint8_t)clamp(note, 0, 126);
+    evq[nev].vel = (uint8_t)clamp(vel, 1, 127);
+    nev++;
+}
+
+static void hands_bar(void);           /* hands.inc */
+static void hands_step(void);
+static int fill_hit(int t, uint32_t st, int *rat, int *note, int *vel);
+
+/* a sixteenth begins at sample at of this block: each track's step, its hit (and its ratchets) queued */
+static void step(uint32_t at)
+{
+    int t;
+    uint32_t e16 = s16, swing = 0;
+    const float swg = (float)SG(T_HAT)->swing * 0.01f * 0.33f;
+    if (rep_on && rep_len)
+        e16 = rep_base + (s16 - rep_base) % rep_len;
+    if (s16 & 1u)
+        swing = (uint32_t)(swg * sp16);
+    for (t = 0; t < WZ_NTRACK; t++) {
+        wz_track_t *tr = TR(t);
+        uint32_t len = tr->len ? tr->len : 16u, idx = e16 % len;
+        const wz_step_t *st = &tr->step[idx];
+        int rat = st->ratchet ? st->ratchet : 1, note, vel = st->v & 127, on = (st->v & WZ_ON) != 0, k;
+        uint32_t d = at + swing + (uint32_t)((float)tr->late * 0.01f * sp16);
+        wz_st.pos[t] = (uint8_t)idx;
+        note = base_note(t, SG(t)->root) + st->note;
+        if (on && st->chance < 100 && !chance(st->chance))
+            on = 0;
+        if (fill_on || (fx_auto | wz.fx_held) & (1u << FX_ROLL)) {
+            int f = fill_hit(t, s16, &rat, &note, &vel);
+            on = f > 0 ? 1 : f < 0 ? 0 : on;
+        }
+        if (!on || ((wz.mute | amute) >> t & 1u))
+            continue;
+        if ((wz.fx_held | fx_auto) & (1u << FX_R32))
+            rat = rat < 2 ? 2 : rat;
+        for (k = 0; k < rat; k++)
+            push(d + (uint32_t)((float)k * sp16 / (float)rat), t, note, k ? vel * 3 / 4 : vel);
+    }
+    hands_step();
+}
+
+/* the block's hits: the queue into segments; the clock moved on (a bar begun: the hands) */
+static void sequence(uint32_t n)
+{
+    uint32_t s;
+    int t, i;
+    for (t = 0; t < WZ_NTRACK; t++)
+        for (s = 0; s < n / CR; s++)
+            trig[t][s] = 0;
+    if (wz.audition) {                 /* a key's test hit, now */
+        int at = wz.audition_track;
+        if (at >= 0 && at < WZ_NTRACK) {
+            int nb = at == T_KICK || (at >= T_CLAP && at <= T_METAL) ? 60 : base_note(at, SG(at)->root);
+            trig[at][0] = (uint8_t)(1 + clamp(nb + wz.audition - 1 - 12, 0, 126));
+            trv[at][0] = wz.audition_vel ? wz.audition_vel : 100;
+            if (at == T_HAT)
+                V[T_OPEN].choke = 1;
+        }
+        wz.audition = 0;
+    }
+    if (wz.playing) {
+        for (s = 0; s < n / CR; s++) {
+            if (pos16 >= sp16) {
+                pos16 -= sp16;
+                if ((s16 & 15u) == 0u)
+                    hands_bar();
+                step(s * CR);
+                s16++;
+            }
+            pos16 += (float)CR;
+        }
+    }
+    for (i = 0; i < nev;) {            /* the queue: what lands in this block, into its segment */
+        if (evq[i].at < n) {
+            int tt = evq[i].t;
+            uint32_t sg = evq[i].at / CR;
+            trig[tt][sg] = (uint8_t)(evq[i].note + 1);
+            trv[tt][sg] = evq[i].vel;
+            if (tt == T_HAT)
+                V[T_OPEN].choke = 1;
+            if (SPREAD_PAR[tt] >= 0)
+                V[tt].panj = ((float)(rnd() & 1023u) * (1.0f / 512.0f) - 1.0f) *
+                             (float)TR(tt)->par[SPREAD_PAR[tt]] * 0.006f;
+            wz_st.hits[tt]++;
+            evq[i] = evq[--nev];
+        } else {
+            evq[i].at -= n;
+            i++;
+        }
+    }
+}
+
+/* ------------------------------------------------------------ the values --- */
+/* the tracks' gains, from tests/balance.txt (tools/balance.py: each alone against the kick, two songs a style), set for
+ * RMS below the kick: LOW -7 dB, CLAP -13, HAT -18, OPEN -17, RIDE -24, TOM -15, METAL -16, LOOP -13, STAB -21 (it
+ * hits seldom), ATMOS -21 */
+static const float TRACK_GAIN[WZ_NTRACK] = {1.0f, 1.26f, 0.93f, 2.3f, 2.1f, 1.75f, 0.54f, 2.35f, 1.3f, 1.76f, 2.6f};
+static const float HPF_MIN[WZ_NTRACK] = {20.0f, 28.0f, 120.0f, 400.0f, 300.0f, 250.0f, 40.0f, 80.0f, 60.0f, 90.0f,
+                                         60.0f};
+static const uint16_t LFO_SIXTEENTHS[9] = {1, 2, 4, 8, 16, 32, 64, 128, 256};
+static float lfo_hold[WZ_NTRACK];
+static uint32_t lfo_cycle[WZ_NTRACK];
+
+static float lfo_value(int t, int shape, float ph, uint32_t cycle)
+{
+    switch (shape) {
+    case LS_SINE: return tsin01(ph);
+    case LS_TRI: return ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph;
+    case LS_DOWN: return 1.0f - 2.0f * ph;
+    case LS_UP: return 2.0f * ph - 1.0f;
+    case LS_SQUARE: return ph < 0.5f ? 1.0f : -1.0f;
+    default:                           /* a new random value each cycle */
+        if (cycle != lfo_cycle[t]) {
+            lfo_cycle[t] = cycle;
+            lfo_hold[t] = (float)(rnd() & 1023u) * (1.0f / 512.0f) - 1.0f;
+        }
+        return lfo_hold[t];
+    }
+}
+
+static void params(void)
+{
+    int t, k;
+    const uint32_t held = wz.fx_held | fx_auto;
+    const float throw_ = held & (1u << FX_THROW) ? 0.7f : 0.0f, wash = held & (1u << FX_WASH) ? 0.9f : 0.0f,
+                dub = held & (1u << FX_DUB) ? 0.5f : 0.0f;
+    const float frac = sp16 > 0.0f ? pos16 / sp16 : 0.0f;
+    for (t = 0; t < WZ_NTRACK; t++) {
+        wz_track_t *tr = TR(t);
+        eff_t *e = &EF[t];
+        float raw[WZ_NPAR], lfo, depth, lv, pan;
+        int dest, idx = wz_st.pos[t];
+        for (k = 0; k < WZ_NPAR; k++)
+            raw[k] = (float)tr->par[k];
+        for (k = 0; k < WZ_NLOCK; k++) {
+            int lp = tr->lock_par[k];
+            if (lp < WZ_NPAR && tr->lock[k][idx] != WZ_NOLOCK)
+                raw[lp] = (float)tr->lock[k][idx];
+        }
+        for (k = 0; k < WZ_NPAR; k++)
+            raw[k] *= 0.01f;
+        {                              /* the LFO: in time with the bars */
+            uint32_t per = LFO_SIXTEENTHS[clamp((int)(raw[P_LRATE] * 8.99f), 0, 8)];
+            float ph = ((float)(s16 % per) + frac) / (float)per;
+            lfo = lfo_value(t, clamp((int)(raw[P_LSHAPE] * 5.99f), 0, 5), ph, s16 / per);
+            depth = raw[P_LDEPTH];
+            dest = clamp((int)(raw[P_LDEST] * 7.99f), 0, WZ_NLDEST - 1);
+        }
+        for (k = 0; k < 8; k++)
+            e->p[k] = raw[k];
+        e->p[TONE_PAR[t]] = clampf(e->p[TONE_PAR[t]] + tone_off[t] + (dest == LD_TONE ? 0.5f * depth * lfo : 0.0f),
+                                   0.0f, 1.0f);
+        if (dest == LD_DRIVE)
+            e->p[DRIVE_PAR[t]] = clampf(e->p[DRIVE_PAR[t]] + 0.5f * depth * lfo, 0.0f, 1.0f);
+        e->atk = raw[P_ATK];
+        e->dec = clampf(raw[P_DEC] + (dest == LD_DECAY ? 0.4f * depth * lfo : 0.0f), 0.0f, 1.0f);
+        e->mod = clampf(raw[P_MOD] + (dest == LD_MOD ? 0.5f * depth * lfo : 0.0f), 0.0f, 1.0f);
+        e->mtime = raw[P_MTIME];
+        V[t].pmul = dest == LD_PITCH ? fm_exp2f(depth * lfo) : 1.0f;
+        lv = raw[P_LEVEL] * raw[P_LEVEL] * 1.4f * TRACK_GAIN[t] * xg[t];
+        if (dest == LD_LEVEL)
+            lv *= 1.0f - depth * (0.5f - 0.5f * lfo);
+        pan = clampf((raw[P_PAN] - 0.5f) * 2.0f + (dest == LD_PAN ? depth * lfo : 0.0f) + V[t].panj, -1.0f, 1.0f);
+        e->gl = lv * (pan > 0.0f ? 1.0f - pan : 1.0f);
+        e->gr = lv * (pan < 0.0f ? 1.0f + pan : 1.0f);
+        e->ge = lv * clampf(raw[P_ECHO] * raw[P_ECHO] + (dest == LD_ECHO ? 0.5f * depth * (lfo + 1.0f) : 0.0f) +
+                                send_add[t] + throw_ + (t >= T_CLAP && t != T_HAT ? dub : 0.0f), 0.0f, 1.2f);
+        e->gv = lv * clampf(raw[P_REVERB] * raw[P_REVERB] + wash, 0.0f, 1.2f);
+        if (t <= T_LOW) {              /* (no throws and washes into the low end: the mud) */
+            e->ge = lv * raw[P_ECHO] * raw[P_ECHO];
+            e->gv = lv * raw[P_REVERB] * raw[P_REVERB];
+        }
+        e->hpf = HPF_MIN[t] * fm_exp2f(xh[t] * 7.0f);
+    }
+}
+
+/* the hands' moves glide a block at a time */
+static void glides(void)
+{
+    int t;
+    for (t = 0; t < WZ_NTRACK; t++) {
+        float d = xg_t[t] - xg[t];
+        xg[t] += d > xg_rate[t] ? xg_rate[t] : d < -xg_rate[t] ? -xg_rate[t] : d;
+        d = xh_t[t] - xh[t];
+        xh[t] += d > xh_rate[t] ? xh_rate[t] : d < -xh_rate[t] ? -xh_rate[t] : d;
+        send_add[t] *= 0.995f;
+        wz_st.xf[t] = (uint8_t)(xh[t] * 255.0f);
+    }
+}
+
+#include "hands.inc"
+
+/* -------------------------------------------------------------------- bus --- */
+#define ECHO_N 32768u                  /* 0.74 s */
+static PLAT_POOL int16_t echo_buf[2][ECHO_N];
+static uint32_t echo_w;
+static float echo_lp[2], echo_dly;
+
+#define RV_N 4
+static const uint16_t RV_LEN[RV_N] = {1557, 1867, 2251, 2617};
+static const uint16_t AP_LEN[2] = {225, 341};
+static PLAT_POOL float rv_buf[1557 + 1867 + 2251 + 2617];
+static PLAT_POOL float ap_buf[225 + 341];
+static uint16_t rv_pos[RV_N], ap_pos[2];
+static float rv_lp[RV_N];
+
+#define RU_A 1123u
+#define RU_B 1871u
+static PLAT_POOL float ru_buf[RU_A + RU_B];
+static uint16_t ru_pos[2];
+static float ru_lp[2];
+static svf_t ru_f;
+
+static svf_t mf_lp[2], mf_hp[2], mf_bp[2];   /* the master's filters */
+static float mf_lpc = 1.0f, mf_hpc = 0.0f, fx_lp, fx_hp, fx_band;   /* 0..1 how far each has moved */
+static float riser, riser_lvl, gate_g = 1.0f, crush_h[2];
+static uint32_t crush_n, riser_z = 12345u;
+static float kick_g;                   /* the kick's level (glided) */
+static float duck_s;
+
+static const float ECHO_DIV[6] = {1.0f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f};
+
+static void bus(float *l, float *r, uint32_t n)
+{
+    acc_t *a = &ACC[0], *b = &ACC[1];
+    const uint32_t held = wz.fx_held | fx_auto;
+    const eff_t *ke = &EF[T_KICK];
+    uint32_t i, j;
+    float want_dly = sp16 * ECHO_DIV[clamp(wz.fxk[0] * 6 / 101, 0, 5)];
+    float fb = 0.85f * (float)wz.fxk[1] * 0.01f, rfb = 0.3f + 0.18f * (float)wz.fxk[2] * 0.01f, rdamp = 0.45f;
+    float elp = 0.35f, drv = (float)wz.macro[2] * 0.01f, space = 0.4f + 1.2f * (float)wz.macro[1] * 0.01f;
+    const float kg = (ke->gl + ke->gr) * 0.5f, duckd = 0.8f * EF[T_KICK].p[6];
+    const float rum = EF[T_KICK].p[5] * (float)wz.fxk[3] * 0.01f, kecho = ke->ge, krev = ke->gv;
+    float lpc, hpc, bpc = 0.0f, rin = 1.0f;
+    svfc_t clp, chp, cbp, cru;
+    if (want_dly > (float)(ECHO_N - 2u))
+        want_dly = (float)(ECHO_N - 2u);
+    if (held & (1u << FX_THROW))
+        fb = fb < 0.6f ? 0.6f : fb;
+    if (held & (1u << FX_DUB))
+        fb = 0.9f, elp = 0.12f;
+    if (held & (1u << FX_WASH))
+        rfb = 0.47f;
+    if (held & (1u << FX_FREEZE))
+        rfb = 0.499f, rin = 0.0f, rdamp = 0.9f;
+    {                                  /* the master's filters: HOME's FILTER, the held LP / HP / BAND / LOW CUT */
+        const float m = (float)wz.macro[0];
+        const float rate = (float)n / (sp16 * 16.0f);   /* a bar to close */
+        fx_lp = clampf(fx_lp + (held & (1u << FX_LP) ? rate : -4.0f * rate), 0.0f, 1.0f);
+        fx_hp = clampf(fx_hp + (held & (1u << FX_HP) ? rate : -4.0f * rate), 0.0f, 1.0f);
+        fx_band = clampf(fx_band + (held & (1u << FX_BAND) ? rate * 0.5f : -4.0f * rate), 0.0f, 1.0f);
+        lpc = m < 45.0f ? (45.0f - m) / 45.0f : 0.0f;
+        hpc = m > 55.0f ? (m - 55.0f) / 45.0f : 0.0f;
+        lpc = fm_maxf(lpc, fx_lp * 0.92f);
+        hpc = fm_maxf(hpc, fx_hp * 0.9f);
+        if (held & (1u << FX_LOWCUT))
+            hpc = fm_maxf(hpc, 0.42f);
+        mf_lpc += 0.3f * (lpc - mf_lpc);
+        mf_hpc += 0.3f * (hpc - mf_hpc);
+        svf_set(&clp, 18000.0f * fm_exp2f(-6.9f * mf_lpc), 0.9f + 1.2f * mf_lpc);
+        svf_set(&chp, 20.0f * fm_exp2f(7.0f * mf_hpc), 0.8f + 0.6f * mf_hpc);
+        if (fx_band > 0.0f) {
+            bpc = fx_band;
+            svf_set(&cbp, 300.0f * fm_exp2f(3.5f * fx_band), 3.0f);
+        }
+    }
+    svf_set(&cru, 85.0f, 0.8f);
+    riser_lvl = (held & (1u << FX_RISER)) ? fm_minf(riser_lvl + (float)n / (sp16 * 32.0f), 1.0f)
+                                         : fm_maxf(riser_lvl - (float)n / (sp16 * 2.0f), 0.0f);
+    for (i = 0; i < n; i++) {
+        float dl = a->dl[i] + b->dl[i], dr = a->dr[i] + b->dr[i], sl = a->sl[i] + b->sl[i], sr = a->sr[i] + b->sr[i];
+        float e = a->echo[i] + b->echo[i], rv = a->rev[i] + b->rev[i], k, ol, or_, duck;
+        if ((i & (CR - 1u)) == 0u) {
+            float d = kick_env[i / CR] * duckd;
+            duck_s += (d > duck_s ? 0.6f : 0.08f) * (d - duck_s);
+            kick_g += 0.2f * (kg - kick_g);
+            echo_dly += 0.05f * (want_dly - echo_dly);
+            if ((held & (1u << FX_GATE))) {   /* the gate: each sixteenth's first part open */
+                float ph = (pos16 + (float)i) / sp16;
+                gate_g += 0.5f * ((ph - (float)(int)ph < 0.55f ? 1.0f : 0.0f) - gate_g);
+            } else
+                gate_g += 0.5f * (1.0f - gate_g);
+        }
+        duck = 1.0f - duck_s;
+        k = kick_mono[i] * kick_g;
+        e += k * kecho;
+        rv += k * krev;
+        dl = clip3((1.0f + 1.5f * drv) * dl) / (1.0f + 0.5f * drv);
+        dr = clip3((1.0f + 1.5f * drv) * dr) / (1.0f + 0.5f * drv);
+        ol = sl * duck + dl + k;
+        or_ = sr * duck + dr + k;
+        {                              /* the echo: ping-pong, its repeats darkened (int16, the pool) */
+            float rdf = (float)echo_w - echo_dly, fr, yl, yr;
+            uint32_t r0, r1;
+            if (rdf < 0.0f)
+                rdf += (float)ECHO_N;
+            r0 = (uint32_t)rdf;
+            fr = rdf - (float)r0;
+            r0 &= ECHO_N - 1u;
+            r1 = (r0 + 1u) & (ECHO_N - 1u);
+            yl = ((float)echo_buf[0][r0] + fr * (float)(echo_buf[0][r1] - echo_buf[0][r0])) * (1.0f / 16384.0f);
+            yr = ((float)echo_buf[1][r0] + fr * (float)(echo_buf[1][r1] - echo_buf[1][r0])) * (1.0f / 16384.0f);
+            echo_lp[0] += elp * (yl - echo_lp[0]);
+            echo_lp[1] += elp * (yr - echo_lp[1]);
+            echo_buf[0][echo_w] = (int16_t)(clampf(e + fb * echo_lp[1], -1.99f, 1.99f) * 16384.0f);
+            echo_buf[1][echo_w] = (int16_t)(clampf(fb * echo_lp[0], -1.99f, 1.99f) * 16384.0f);
+            echo_w = (echo_w + 1u) & (ECHO_N - 1u);
+            ol += space * 0.6f * echo_lp[0] * (0.5f + 0.5f * duck);
+            or_ += space * 0.6f * echo_lp[1] * (0.5f + 0.5f * duck);
+        }
+        {                              /* the reverb: two all-passes, then four lines mixed (Hadamard), damped */
+            float x = rv * rin, y[RV_N], m[RV_N];
+            uint32_t off = 0;
+            for (j = 0; j < 2u; j++) {
+                float *p = ap_buf + (j ? AP_LEN[0] : 0u), d = p[ap_pos[j]], w = x + 0.6f * d;
+                p[ap_pos[j]] = w;
+                x = d - 0.6f * w;
+                if (++ap_pos[j] >= AP_LEN[j])
+                    ap_pos[j] = 0;
+            }
+            for (j = 0; j < RV_N; j++) {
+                y[j] = rv_buf[off + rv_pos[j]];
+                rv_lp[j] += rdamp * (y[j] - rv_lp[j]);
+                off += RV_LEN[j];
+            }
+            m[0] = rv_lp[0] + rv_lp[1] + rv_lp[2] + rv_lp[3];
+            m[1] = rv_lp[0] - rv_lp[1] + rv_lp[2] - rv_lp[3];
+            m[2] = rv_lp[0] + rv_lp[1] - rv_lp[2] - rv_lp[3];
+            m[3] = rv_lp[0] - rv_lp[1] - rv_lp[2] + rv_lp[3];
+            for (j = 0, off = 0; j < RV_N; j++) {
+                rv_buf[off + rv_pos[j]] = x + rfb * m[j];
+                if (++rv_pos[j] >= RV_LEN[j])
+                    rv_pos[j] = 0;
+                off += RV_LEN[j];
+            }
+            ol += space * 0.45f * (y[0] + y[2]) * (0.6f + 0.4f * duck);
+            or_ += space * 0.45f * (y[1] + y[3]) * (0.6f + 0.4f * duck);
+        }
+        if (rum > 0.0f) {              /* the rumble: the kick into two dark lines, low-passed, ducked */
+            float y0 = ru_buf[ru_pos[0]], y1 = ru_buf[RU_A + ru_pos[1]], u, v3, v1, v2;
+            ru_lp[0] += 0.08f * (y0 - ru_lp[0]);
+            ru_lp[1] += 0.08f * (y1 - ru_lp[1]);
+            ru_buf[ru_pos[0]] = rum * k + 0.62f * (ru_lp[0] + ru_lp[1]);
+            ru_buf[RU_A + ru_pos[1]] = rum * k + 0.62f * (ru_lp[0] - ru_lp[1]);
+            if (++ru_pos[0] >= RU_A)
+                ru_pos[0] = 0;
+            if (++ru_pos[1] >= RU_B)
+                ru_pos[1] = 0;
+            u = clip3(1.5f * (y0 + y1));
+            v3 = u - ru_f.s2;
+            v1 = cru.a1 * ru_f.s1 + cru.a2 * v3;
+            v2 = ru_f.s2 + cru.a2 * ru_f.s1 + cru.a3 * v3;
+            ru_f.s1 = 2.0f * v1 - ru_f.s1;
+            ru_f.s2 = 2.0f * v2 - ru_f.s2;
+            u = v2 * (1.0f - 0.9f * duck_s * 1.25f);
+            ol += 0.55f * u;
+            or_ += 0.55f * u;
+        }
+        if (riser_lvl > 0.0f) {        /* the riser: noise, its high-pass climbing as it is held */
+            float x = nz(&riser_z) * riser_lvl * riser_lvl * 0.25f;
+            riser += (0.02f + 0.6f * riser_lvl) * (x - riser);
+            ol += x - riser;
+            or_ += x - riser;
+        }
+        if (mf_lpc > 0.002f || mf_hpc > 0.002f || bpc > 0.0f) {
+            float xs[2] = {ol, or_};
+            for (j = 0; j < 2u; j++) {
+                float x = xs[j], v3, v1, v2;
+                if (mf_lpc > 0.002f) {
+                    v3 = x - mf_lp[j].s2;
+                    v1 = clp.a1 * mf_lp[j].s1 + clp.a2 * v3;
+                    v2 = mf_lp[j].s2 + clp.a2 * mf_lp[j].s1 + clp.a3 * v3;
+                    mf_lp[j].s1 = 2.0f * v1 - mf_lp[j].s1;
+                    mf_lp[j].s2 = 2.0f * v2 - mf_lp[j].s2;
+                    x = v2;
+                }
+                if (mf_hpc > 0.002f) {
+                    v3 = x - mf_hp[j].s2;
+                    v1 = chp.a1 * mf_hp[j].s1 + chp.a2 * v3;
+                    v2 = mf_hp[j].s2 + chp.a2 * mf_hp[j].s1 + chp.a3 * v3;
+                    mf_hp[j].s1 = 2.0f * v1 - mf_hp[j].s1;
+                    mf_hp[j].s2 = 2.0f * v2 - mf_hp[j].s2;
+                    x = x - chp.k * v1 - v2;
+                }
+                if (bpc > 0.0f) {      /* the band: its sweep's peak, more of it as it is held */
+                    v3 = x - mf_bp[j].s2;
+                    v1 = cbp.a1 * mf_bp[j].s1 + cbp.a2 * v3;
+                    v2 = mf_bp[j].s2 + cbp.a2 * mf_bp[j].s1 + cbp.a3 * v3;
+                    mf_bp[j].s1 = 2.0f * v1 - mf_bp[j].s1;
+                    mf_bp[j].s2 = 2.0f * v2 - mf_bp[j].s2;
+                    x = x * (1.0f - 0.9f * bpc) + 1.6f * bpc * cbp.k * v1;
+                }
+                xs[j] = x;
+            }
+            ol = xs[0];
+            or_ = xs[1];
+        }
+        ol *= gate_g;
+        or_ *= gate_g;
+        if (held & (1u << FX_CRUSH)) { /* the crush: held samples, fewer steps */
+            if (++crush_n >= 5u) {
+                crush_n = 0;
+                crush_h[0] = (float)(int32_t)(ol * 24.0f) * (1.0f / 24.0f);
+                crush_h[1] = (float)(int32_t)(or_ * 24.0f) * (1.0f / 24.0f);
+            }
+            ol = crush_h[0];
+            or_ = crush_h[1];
+        }
+        l[i] = clip3(0.72f * ol);
+        r[i] = clip3(0.72f * or_);
+    }
+    for (i = 0; i < RV_N; i++)
+        rv_lp[i] = flushf(rv_lp[i]);
+    for (i = 0; i < 2u; i++) {
+        mf_lp[i].s1 = flushf(mf_lp[i].s1), mf_lp[i].s2 = flushf(mf_lp[i].s2);
+        mf_hp[i].s1 = flushf(mf_hp[i].s1), mf_hp[i].s2 = flushf(mf_hp[i].s2);
+        mf_bp[i].s1 = flushf(mf_bp[i].s1), mf_bp[i].s2 = flushf(mf_bp[i].s2);
+    }
+}
+
+/* ----------------------------------------------------------------- render --- */
+static void voices(int core, uint32_t n)
+{
+    acc_t *restrict a = &ACC[core];
+    uint32_t i, t0;
+    int t, lo = core ? T_TOM : T_KICK, hi = core ? T_ATMOS : T_RIDE;
+    for (i = 0; i < n; i++)
+        a->dl[i] = a->dr[i] = a->sl[i] = a->sr[i] = a->echo[i] = a->rev[i] = 0.0f;
+    for (t = lo; t <= hi; t++) {
+        const eff_t *e = &EF[t];
+        t0 = plat_ticks24();
+        switch (t) {
+        case T_KICK: k_kick(&V[t], e, trig[t], trv[t], n); break;
+        case T_LOW: k_low(&V[t], e, trig[t], trv[t], n, a); break;
+        case T_CLAP: k_clap(&V[t], e, trig[t], trv[t], n, a); break;
+        case T_HAT: k_metal(&V[t], e, trig[t], trv[t], n, a, 0, 0.008f, 0.35f, 0); break;
+        case T_OPEN: k_metal(&V[t], e, trig[t], trv[t], n, a, 1, 0.05f, 1.5f, 0); break;
+        case T_RIDE: k_metal(&V[t], e, trig[t], trv[t], n, a, 2, 0.15f, 3.0f, 1); break;
+        case T_TOM: k_tom(&V[t], e, trig[t], trv[t], n, a); break;
+        case T_METAL: k_fm3(&V[t], e, trig[t], trv[t], n, a); break;
+        case T_LOOP: k_loop(&V[t], e, trig[t], trv[t], n, a); break;
+        case T_STAB: k_stab(&V[t], e, trig[t], trv[t], n, a); break;
+        default: k_atmos(&V[t], e, trig[t], trv[t], n, a); break;
+        }
+        wz_st.ticks[t] += plat_ticks24() - t0;
+    }
+}
+static void job2(uint32_t n) { voices(1, n); }
+
+static int used_two;
+int wz_two_used(void) { return used_two; }
+
+void wz_init(void)
+{
+    int t, k;
+    for (t = 0; t < WZ_NTRACK; t++) {
+        V[t].t = -1.0f;
+        V[t].nz = 0x9E3779B9u * (uint32_t)(t + 1);
+        V[t].pmul = 1.0f;
+        V[t].note = 1.0f;
+        V[t].hz = 55.0f;
+        xg[t] = xg_t[t] = 1.0f;
+        xh[t] = xh_t[t] = 0.0f;
+        xg_rate[t] = xh_rate[t] = 0.01f;
+        wz_src[t] = 0;
+    }
+    V[T_LOOP].ph[2] = 0.5f;
+    for (k = 0; k < 8; k++)
+        V[T_STAB].ph8[k] = (float)k * 0.137f;
+    for (t = 0; t < SINT_N + 2; t++)
+        SINT[t] = fm_sin_turns((float)t / (float)SINT_N);
+    wz.playing = 0;
+    wz.mode = MODE_FLOW;
+    wz.bpm = 130.0f;
+    wz.macro[0] = 50;
+    wz.macro[1] = 50;
+    wz.macro[2] = 30;
+    wz.fxk[0] = 45;                    /* a dotted eighth */
+    wz.fxk[1] = 45;
+    wz.fxk[2] = 55;
+    wz.fxk[3] = 60;
+    wz.auto_len = 1;
+    wz.auto_fx = 50;
+    wz.two = 1;
+    sp16 = WZ_SR * 60.0f / 130.0f * 0.25f;
+    hands_init();
+}
+
+void wz_render(float *l, float *r, uint32_t n)
+{
+    int on2;
+    uint32_t t0;
+    if (n > MAXN)
+        n = MAXN;
+    {                                  /* the tempo glides to the one asked for */
+        float want = clampf(wz.bpm, 60.0f, 200.0f);
+        bpm_now += clampf(want - bpm_now, -0.002f, 0.002f) * (float)n * 0.25f;
+        if (fm_fabsf(want - bpm_now) < 0.01f)
+            bpm_now = want;
+        sp16 = WZ_SR * 60.0f / bpm_now * 0.25f;
+        wz_st.bpm_now = bpm_now;
+    }
+    if (!wz.playing) {
+        if (s16 || pos16 > 0.0f) {     /* stopped: back to the start, the queue dropped */
+            s16 = 0;
+            nev = 0;
+            hands_stop();
+        }
+        pos16 = sp16;                  /* (the first sixteenth at once when PLAY comes) */
+    }
+    sequence(n);
+    glides();
+    params();
+    on2 = wz.two && plat_cpu2_on() && plat_cpu2_run(job2, n);
+    voices(0, n);
+    if (on2) {
+        if (plat_cpu2_wait() != 0)
+            job2(n), on2 = 0;
+    } else {
+        job2(n);
+    }
+    used_two = on2;
+    t0 = plat_ticks24();
+    bus(l, r, n);
+    wz_st.ticks[WZ_TICK_BUS] += plat_ticks24() - t0;
+    {
+        int t;
+        for (t = 0; t < WZ_NTRACK; t++) {
+            float m = V[t].amp * (EF[t].gl + EF[t].gr) * 0.5f / TRACK_GAIN[t] * 220.0f;
+            uint32_t mv = m > 255.0f ? 255u : (uint32_t)m;
+            wz_st.meter[t] = (uint8_t)(mv > wz_st.meter[t] ? mv : wz_st.meter[t] * 7u / 8u);
+        }
+    }
+    wz_st.s16 = s16;
+    wz_st.bar = s16 / 16u;
+}

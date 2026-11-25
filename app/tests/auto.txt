@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# AUTO PLAY: a 30-minute set, whole, to a WAV (minute by minute levels: tools/levels.py)
+wait 2500
+turn K4 2
+expect mode 2
+tap HOME
+turn K1 -1
+tap PLAY
+wav auto.wav
+wait 300000
+expect song >1
+shot auto5.png
+wait 300000
+shot auto10.png
+wait 600000
+shot auto20.png
+wait 660000
+shot auto31.png
+wavstop

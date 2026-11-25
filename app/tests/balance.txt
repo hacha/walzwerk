@@ -1,0 +1,702 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# each track alone, in two songs of each style (PRESETS while stopped), 8 s each: tools/balance.py reads them
+wait 2500
+tap HOME
+turn K4 -1
+expect mode 0
+wait 1200
+tap PLAY
+tap FX
+wait 3000
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+tapkey b0
+wav bal_s0k0_kick.wav
+wait 8000
+wavstop
+tapkey b0
+tapkey b1
+wav bal_s0k0_low.wav
+wait 8000
+wavstop
+tapkey b1
+tapkey b2
+wav bal_s0k0_clap.wav
+wait 8000
+wavstop
+tapkey b2
+tapkey b3
+wav bal_s0k0_hat.wav
+wait 8000
+wavstop
+tapkey b3
+tapkey b4
+wav bal_s0k0_open.wav
+wait 8000
+wavstop
+tapkey b4
+tapkey b5
+wav bal_s0k0_ride.wav
+wait 8000
+wavstop
+tapkey b5
+tapkey b6
+wav bal_s0k0_tom.wav
+wait 8000
+wavstop
+tapkey b6
+tapkey b7
+wav bal_s0k0_metal.wav
+wait 8000
+wavstop
+tapkey b7
+tapkey b8
+wav bal_s0k0_loop.wav
+wait 8000
+wavstop
+tapkey b8
+tapkey b9
+wav bal_s0k0_stab.wav
+wait 8000
+wavstop
+tapkey b9
+tapkey b10
+wav bal_s0k0_atmos.wav
+wait 8000
+wavstop
+tapkey b10
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+wav bal_s0k0_all.wav
+wait 8000
+wavstop
+tap PLAY
+wait 300
+turn PRESET 1
+wait 1200
+tap PLAY
+tap FX
+wait 3000
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+tapkey b0
+wav bal_s0k1_kick.wav
+wait 8000
+wavstop
+tapkey b0
+tapkey b1
+wav bal_s0k1_low.wav
+wait 8000
+wavstop
+tapkey b1
+tapkey b2
+wav bal_s0k1_clap.wav
+wait 8000
+wavstop
+tapkey b2
+tapkey b3
+wav bal_s0k1_hat.wav
+wait 8000
+wavstop
+tapkey b3
+tapkey b4
+wav bal_s0k1_open.wav
+wait 8000
+wavstop
+tapkey b4
+tapkey b5
+wav bal_s0k1_ride.wav
+wait 8000
+wavstop
+tapkey b5
+tapkey b6
+wav bal_s0k1_tom.wav
+wait 8000
+wavstop
+tapkey b6
+tapkey b7
+wav bal_s0k1_metal.wav
+wait 8000
+wavstop
+tapkey b7
+tapkey b8
+wav bal_s0k1_loop.wav
+wait 8000
+wavstop
+tapkey b8
+tapkey b9
+wav bal_s0k1_stab.wav
+wait 8000
+wavstop
+tapkey b9
+tapkey b10
+wav bal_s0k1_atmos.wav
+wait 8000
+wavstop
+tapkey b10
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+wav bal_s0k1_all.wav
+wait 8000
+wavstop
+tap PLAY
+wait 300
+turn PRESET 15
+wait 1200
+tap PLAY
+tap FX
+wait 3000
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+tapkey b0
+wav bal_s1k0_kick.wav
+wait 8000
+wavstop
+tapkey b0
+tapkey b1
+wav bal_s1k0_low.wav
+wait 8000
+wavstop
+tapkey b1
+tapkey b2
+wav bal_s1k0_clap.wav
+wait 8000
+wavstop
+tapkey b2
+tapkey b3
+wav bal_s1k0_hat.wav
+wait 8000
+wavstop
+tapkey b3
+tapkey b4
+wav bal_s1k0_open.wav
+wait 8000
+wavstop
+tapkey b4
+tapkey b5
+wav bal_s1k0_ride.wav
+wait 8000
+wavstop
+tapkey b5
+tapkey b6
+wav bal_s1k0_tom.wav
+wait 8000
+wavstop
+tapkey b6
+tapkey b7
+wav bal_s1k0_metal.wav
+wait 8000
+wavstop
+tapkey b7
+tapkey b8
+wav bal_s1k0_loop.wav
+wait 8000
+wavstop
+tapkey b8
+tapkey b9
+wav bal_s1k0_stab.wav
+wait 8000
+wavstop
+tapkey b9
+tapkey b10
+wav bal_s1k0_atmos.wav
+wait 8000
+wavstop
+tapkey b10
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+wav bal_s1k0_all.wav
+wait 8000
+wavstop
+tap PLAY
+wait 300
+turn PRESET 1
+wait 1200
+tap PLAY
+tap FX
+wait 3000
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+tapkey b0
+wav bal_s1k1_kick.wav
+wait 8000
+wavstop
+tapkey b0
+tapkey b1
+wav bal_s1k1_low.wav
+wait 8000
+wavstop
+tapkey b1
+tapkey b2
+wav bal_s1k1_clap.wav
+wait 8000
+wavstop
+tapkey b2
+tapkey b3
+wav bal_s1k1_hat.wav
+wait 8000
+wavstop
+tapkey b3
+tapkey b4
+wav bal_s1k1_open.wav
+wait 8000
+wavstop
+tapkey b4
+tapkey b5
+wav bal_s1k1_ride.wav
+wait 8000
+wavstop
+tapkey b5
+tapkey b6
+wav bal_s1k1_tom.wav
+wait 8000
+wavstop
+tapkey b6
+tapkey b7
+wav bal_s1k1_metal.wav
+wait 8000
+wavstop
+tapkey b7
+tapkey b8
+wav bal_s1k1_loop.wav
+wait 8000
+wavstop
+tapkey b8
+tapkey b9
+wav bal_s1k1_stab.wav
+wait 8000
+wavstop
+tapkey b9
+tapkey b10
+wav bal_s1k1_atmos.wav
+wait 8000
+wavstop
+tapkey b10
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+wav bal_s1k1_all.wav
+wait 8000
+wavstop
+tap PLAY
+wait 300
+turn PRESET 15
+wait 1200
+tap PLAY
+tap FX
+wait 3000
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+tapkey b0
+wav bal_s2k0_kick.wav
+wait 8000
+wavstop
+tapkey b0
+tapkey b1
+wav bal_s2k0_low.wav
+wait 8000
+wavstop
+tapkey b1
+tapkey b2
+wav bal_s2k0_clap.wav
+wait 8000
+wavstop
+tapkey b2
+tapkey b3
+wav bal_s2k0_hat.wav
+wait 8000
+wavstop
+tapkey b3
+tapkey b4
+wav bal_s2k0_open.wav
+wait 8000
+wavstop
+tapkey b4
+tapkey b5
+wav bal_s2k0_ride.wav
+wait 8000
+wavstop
+tapkey b5
+tapkey b6
+wav bal_s2k0_tom.wav
+wait 8000
+wavstop
+tapkey b6
+tapkey b7
+wav bal_s2k0_metal.wav
+wait 8000
+wavstop
+tapkey b7
+tapkey b8
+wav bal_s2k0_loop.wav
+wait 8000
+wavstop
+tapkey b8
+tapkey b9
+wav bal_s2k0_stab.wav
+wait 8000
+wavstop
+tapkey b9
+tapkey b10
+wav bal_s2k0_atmos.wav
+wait 8000
+wavstop
+tapkey b10
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+wav bal_s2k0_all.wav
+wait 8000
+wavstop
+tap PLAY
+wait 300
+turn PRESET 1
+wait 1200
+tap PLAY
+tap FX
+wait 3000
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+tapkey b0
+wav bal_s2k1_kick.wav
+wait 8000
+wavstop
+tapkey b0
+tapkey b1
+wav bal_s2k1_low.wav
+wait 8000
+wavstop
+tapkey b1
+tapkey b2
+wav bal_s2k1_clap.wav
+wait 8000
+wavstop
+tapkey b2
+tapkey b3
+wav bal_s2k1_hat.wav
+wait 8000
+wavstop
+tapkey b3
+tapkey b4
+wav bal_s2k1_open.wav
+wait 8000
+wavstop
+tapkey b4
+tapkey b5
+wav bal_s2k1_ride.wav
+wait 8000
+wavstop
+tapkey b5
+tapkey b6
+wav bal_s2k1_tom.wav
+wait 8000
+wavstop
+tapkey b6
+tapkey b7
+wav bal_s2k1_metal.wav
+wait 8000
+wavstop
+tapkey b7
+tapkey b8
+wav bal_s2k1_loop.wav
+wait 8000
+wavstop
+tapkey b8
+tapkey b9
+wav bal_s2k1_stab.wav
+wait 8000
+wavstop
+tapkey b9
+tapkey b10
+wav bal_s2k1_atmos.wav
+wait 8000
+wavstop
+tapkey b10
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+wav bal_s2k1_all.wav
+wait 8000
+wavstop
+tap PLAY
+wait 300
+turn PRESET 15
+wait 1200
+tap PLAY
+tap FX
+wait 3000
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+tapkey b0
+wav bal_s3k0_kick.wav
+wait 8000
+wavstop
+tapkey b0
+tapkey b1
+wav bal_s3k0_low.wav
+wait 8000
+wavstop
+tapkey b1
+tapkey b2
+wav bal_s3k0_clap.wav
+wait 8000
+wavstop
+tapkey b2
+tapkey b3
+wav bal_s3k0_hat.wav
+wait 8000
+wavstop
+tapkey b3
+tapkey b4
+wav bal_s3k0_open.wav
+wait 8000
+wavstop
+tapkey b4
+tapkey b5
+wav bal_s3k0_ride.wav
+wait 8000
+wavstop
+tapkey b5
+tapkey b6
+wav bal_s3k0_tom.wav
+wait 8000
+wavstop
+tapkey b6
+tapkey b7
+wav bal_s3k0_metal.wav
+wait 8000
+wavstop
+tapkey b7
+tapkey b8
+wav bal_s3k0_loop.wav
+wait 8000
+wavstop
+tapkey b8
+tapkey b9
+wav bal_s3k0_stab.wav
+wait 8000
+wavstop
+tapkey b9
+tapkey b10
+wav bal_s3k0_atmos.wav
+wait 8000
+wavstop
+tapkey b10
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+wav bal_s3k0_all.wav
+wait 8000
+wavstop
+tap PLAY
+wait 300
+turn PRESET 1
+wait 1200
+tap PLAY
+tap FX
+wait 3000
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+tapkey b0
+wav bal_s3k1_kick.wav
+wait 8000
+wavstop
+tapkey b0
+tapkey b1
+wav bal_s3k1_low.wav
+wait 8000
+wavstop
+tapkey b1
+tapkey b2
+wav bal_s3k1_clap.wav
+wait 8000
+wavstop
+tapkey b2
+tapkey b3
+wav bal_s3k1_hat.wav
+wait 8000
+wavstop
+tapkey b3
+tapkey b4
+wav bal_s3k1_open.wav
+wait 8000
+wavstop
+tapkey b4
+tapkey b5
+wav bal_s3k1_ride.wav
+wait 8000
+wavstop
+tapkey b5
+tapkey b6
+wav bal_s3k1_tom.wav
+wait 8000
+wavstop
+tapkey b6
+tapkey b7
+wav bal_s3k1_metal.wav
+wait 8000
+wavstop
+tapkey b7
+tapkey b8
+wav bal_s3k1_loop.wav
+wait 8000
+wavstop
+tapkey b8
+tapkey b9
+wav bal_s3k1_stab.wav
+wait 8000
+wavstop
+tapkey b9
+tapkey b10
+wav bal_s3k1_atmos.wav
+wait 8000
+wavstop
+tapkey b10
+tapkey b0
+tapkey b1
+tapkey b2
+tapkey b3
+tapkey b4
+tapkey b5
+tapkey b6
+tapkey b7
+tapkey b8
+tapkey b9
+tapkey b10
+wav bal_s3k1_all.wav
+wait 8000
+wavstop
+tap PLAY
+wait 300
