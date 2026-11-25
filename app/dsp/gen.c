@@ -149,7 +149,7 @@ static void low(wz_track_t *tr, int style, const int8_t sc[7])
         if (kind == 2)
             mask(tr, 0x6666u, 16, 100);
         jit(tr, P_E0, 10, 40), jit(tr, P_E1, 28, 42), jit(tr, P_E2, 20, 45), jit(tr, P_E3, 15, 35);
-        jit(tr, P_E4, 15, 45), jit(tr, P_E5, 40, 55), jit(tr, P_DEC, 14, 26), jit(tr, P_MOD, 30, 55);
+        jit(tr, P_E4, 15, 45), jit(tr, P_E5, 25, 40), jit(tr, P_DEC, 14, 26), jit(tr, P_MOD, 30, 55);
         jit(tr, P_MTIME, 20, 35);
         break;
     case ST_DEEP:
@@ -158,13 +158,13 @@ static void low(wz_track_t *tr, int style, const int8_t sc[7])
         if (pc(50))
             hit(tr, 7, 80), hit(tr, 15, 75);
         jit(tr, P_E0, 0, 20), jit(tr, P_E1, 22, 35), jit(tr, P_E2, 10, 25), jit(tr, P_E3, 5, 20);
-        jit(tr, P_E4, 10, 30), jit(tr, P_E5, 40, 65), jit(tr, P_DEC, 30, 45), jit(tr, P_MOD, 20, 35);
+        jit(tr, P_E4, 10, 30), jit(tr, P_E5, 32, 50), jit(tr, P_DEC, 30, 45), jit(tr, P_MOD, 20, 35);
         jit(tr, P_MTIME, 30, 45);
         break;
     case ST_GROOVE:
         mask(tr, pc(50) ? 0x4C4Cu : 0x6C4Au, 16, 100);
         jit(tr, P_E0, 30, 60), jit(tr, P_E1, 30, 48), jit(tr, P_E2, 30, 55), jit(tr, P_E3, 20, 40);
-        jit(tr, P_E4, 20, 50), jit(tr, P_E5, 40, 55), jit(tr, P_DEC, 16, 28), jit(tr, P_MOD, 40, 60);
+        jit(tr, P_E4, 20, 50), jit(tr, P_E5, 25, 40), jit(tr, P_DEC, 16, 28), jit(tr, P_MOD, 40, 60);
         jit(tr, P_MTIME, 18, 30), set(tr, P_E7, pc(40) ? rn(20, 40) : 0);
         break;
     default:
@@ -172,7 +172,7 @@ static void low(wz_track_t *tr, int style, const int8_t sc[7])
             if (i & 3)
                 hit(tr, i, (i & 1) ? 80 : 105);
         jit(tr, P_E0, 45, 75), jit(tr, P_E1, 30, 45), jit(tr, P_E2, 30, 50), jit(tr, P_E3, 45, 70);
-        jit(tr, P_E4, 30, 50), jit(tr, P_E5, 40, 55), jit(tr, P_DEC, 12, 22), jit(tr, P_MOD, 45, 65);
+        jit(tr, P_E4, 30, 50), jit(tr, P_E5, 20, 35), jit(tr, P_DEC, 12, 22), jit(tr, P_MOD, 45, 65);
         jit(tr, P_MTIME, 15, 25);
         break;
     }
@@ -242,9 +242,11 @@ static void hats(wz_track_t *hat, wz_track_t *open, wz_track_t *ride, int style)
             hit(open, i, 90);
         jit(hat, P_E0, 50, 65), jit(hat, P_DEC, 15, 25);
         jit(open, P_DEC, 25, 38);
-        if (pc(50))                    /* (a ride in eighths, the offbeats louder) */
+        if (pc(50)) {                  /* (a ride in eighths, the offbeats louder) */
             for (i = 0; i < 16; i += 2)
-                hit(ride, i, (i & 2) ? 75 : 55), jit(ride, P_E4, 25, 45);
+                hit(ride, i, (i & 2) ? 100 : 70), jit(ride, P_E4, 25, 45);
+            set(ride, P_LEVEL, 44);   /* (under the hats) */
+        }
         break;
     case ST_HYPNOTIC:                  /* sixteenths, the offbeats loud, some left to chance */
         for (i = 0; i < 16; i++) {
@@ -259,9 +261,11 @@ static void hats(wz_track_t *hat, wz_track_t *open, wz_track_t *ride, int style)
         else
             hit(open, 14, 85);
         jit(hat, P_E0, 55, 75), jit(hat, P_E1, 35, 60), jit(hat, P_DEC, 12, 22);
-        if (pc(45))
+        if (pc(45)) {
             for (i = 0; i < 16; i += 2)
-                hit(ride, i, (i & 2) ? 78 : 58), jit(ride, P_E4, 15, 35);
+                hit(ride, i, (i & 2) ? 100 : 70), jit(ride, P_E4, 15, 35);
+            set(ride, P_LEVEL, 44);   /* (under the hats) */
+        }
         break;
     case ST_GROOVE:                    /* sixteenths with accents, swung; a sixteenth ride */
         for (i = 0; i < 16; i++)
@@ -271,10 +275,11 @@ static void hats(wz_track_t *hat, wz_track_t *open, wz_track_t *ride, int style)
         if (pc(50))
             hit(open, 7, 60), open->step[7].chance = 50;
         jit(hat, P_E0, 50, 70), jit(hat, P_E1, 40, 65), jit(hat, P_DEC, 14, 26);
-        if (pc(25)) {                  /* (now and then a ride in eighths over the sixteenths) */
+        if (pc(75)) {                  /* (mostly a ride in eighths over the sixteenths) */
             for (i = 0; i < 16; i += 2)
-                hit(ride, i, (i & 2) ? 85 : 62);
+                hit(ride, i, (i & 2) ? 105 : 72);
             jit(ride, P_E4, 30, 50);
+            set(ride, P_LEVEL, 48);
         }
         break;
     default:                           /* driven, metallic */
@@ -292,7 +297,7 @@ static void hats(wz_track_t *hat, wz_track_t *open, wz_track_t *ride, int style)
         int k = lane(hat, P_DEC);
         if (k >= 0)
             for (i = 0; i < 16; i++)
-                hat->lock[k][i] = (i & 3) == 2 && pc(35) ? (uint8_t)(hat->par[P_DEC] + rn(12, 25)) : WZ_NOLOCK;
+                hat->lock[k][i] = (i & 3) == 3 && pc(35) ? (uint8_t)(hat->par[P_DEC] + rn(12, 25)) : WZ_NOLOCK;
     }
     lfo(hat, rn(5, 7), pc(50) ? LS_SINE : LS_TRI, LD_TONE, rn(10, 25));
 }
@@ -393,10 +398,13 @@ static void loop(wz_track_t *tr, int style, const int8_t sc[7])
     tr->len = style == ST_HYPNOTIC ? LENS[rn(0, 5)] : 16;
     n_notes = rn(2, 4);
     notes[0] = 0;
-    for (i = 1; i < n_notes; i++)
-        notes[i] = degree(sc, rn(1, 6)) - (pc(30) ? 12 : 0);
+    for (i = 1; i < n_notes; i++) {    /* (below the root only from the fifth up: out of the bass's way) */
+        int d = degree(sc, rn(1, 6));
+        notes[i] = d - (pc(30) && d >= 7 ? 12 : 0);
+    }
     for (i = 0; i < tr->len; i++) {    /* (the hypnotic: a few notes, more off the beat than on it; two strengths) */
-        int on = style == ST_INDUSTRIAL ? pc(70) : style == ST_HYPNOTIC ? pc((i & 3) >= 2 ? 52 : 30) : pc(62);
+        int on = style == ST_INDUSTRIAL ? pc(70) : style == ST_HYPNOTIC || style == ST_DEEP ? pc((i & 3) >= 2 ? 52 : 30)
+               : pc(62);               /* (DEEP: sparse, under the chords) */
         if (i == 0)
             on = 1;
         if (on) {
@@ -413,7 +421,8 @@ static void loop(wz_track_t *tr, int style, const int8_t sc[7])
         break;
     case ST_INDUSTRIAL:
         jit(tr, P_E0, 0, 30), jit(tr, P_E1, 25, 40), jit(tr, P_E2, 40, 65), jit(tr, P_E3, 50, 80);
-        jit(tr, P_E5, 20, 30), jit(tr, P_DEC, 15, 28), jit(tr, P_MOD, 40, 65);
+        jit(tr, P_E5, 26, 30), jit(tr, P_DEC, 15, 28), jit(tr, P_MOD, 40, 65);   /* (OCTAVE: not down
+                                                                                  * into the bass's) */
         lfo(tr, rn(5, 7), LS_SINE, LD_TONE, rn(20, 35));
         break;
     default:
@@ -449,6 +458,7 @@ static void stab(wz_track_t *tr, int style, const int8_t sc[7])
         jit(tr, P_E0, 0, 40), jit(tr, P_E1, 25, 42), jit(tr, P_E2, 20, 45), jit(tr, P_DEC, 25, 45);
         jit(tr, P_MOD, 30, 50), jit(tr, P_ECHO, 50, 70), jit(tr, P_REVERB, 40, 60);
         lfo(tr, rn(6, 8), LS_SINE, LD_TONE, rn(20, 40));
+        set(tr, P_LEVEL, 52);          /* (the chord leads in DEEP: over the clap) */
         break;
     case ST_HYPNOTIC:
         if (pc(35)) {
@@ -582,7 +592,7 @@ void wz_gen(wz_song_t *s, int style, int root, int bpm10, uint32_t seed)
     switch (style) {
     case ST_HYPNOTIC: s->scale = (uint8_t)(pc(60) ? SC_MINOR : SC_PHRYGIAN), s->swing = (uint8_t)rn(5, 25); break;
     case ST_DEEP: s->scale = (uint8_t)(pc(55) ? SC_MINOR : SC_DORIAN), s->swing = (uint8_t)rn(15, 35); break;
-    case ST_GROOVE: s->scale = (uint8_t)(pc(50) ? SC_DORIAN : SC_PENTA), s->swing = (uint8_t)rn(25, 50); break;
+    case ST_GROOVE: s->scale = (uint8_t)(pc(50) ? SC_DORIAN : SC_PENTA), s->swing = (uint8_t)rn(35, 60); break;
     default: s->scale = (uint8_t)(pc(55) ? SC_PHRYGIAN : SC_HARMONIC), s->swing = (uint8_t)rn(0, 15); break;
     }
     s->number = 0;
