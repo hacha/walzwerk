@@ -332,10 +332,12 @@ static void metal(wz_track_t *tr, int style, const int8_t sc[7])
             tr->step[i].note = (int8_t)(pc(60) ? 0 : rn(-5, 7));
         jit(tr, P_E0, 30, 70), jit(tr, P_E1, 20, 80), jit(tr, P_E2, 40, 70), jit(tr, P_E3, 10, 40);
         jit(tr, P_E6, 30, 60), jit(tr, P_DEC, 20, 40), jit(tr, P_MOD, 50, 80), jit(tr, P_REVERB, 30, 50);
+        jit(tr, P_LEVEL, 28, 36);      /* (accents: under the hats, not over them) */
         break;
     case ST_GROOVE:
         mask(tr, euclid(3, 16, rn(1, 4)), 16, 95);
         jit(tr, P_E0, 55, 70), jit(tr, P_E1, 0, 20), jit(tr, P_E2, 15, 30), jit(tr, P_DEC, 10, 22);
+        jit(tr, P_LEVEL, 32, 38);
         break;
     case ST_HYPNOTIC:
         if (pc(55)) {
@@ -443,7 +445,10 @@ static void atmos(wz_track_t *tr, int style)
     hit(tr, 0, 100);
     switch (style) {
     case ST_DEEP: jit(tr, P_E2, 40, 65), jit(tr, P_E3, 40, 60), jit(tr, P_E6, 35, 55), jit(tr, P_ATK, 40, 70); break;
-    case ST_INDUSTRIAL: jit(tr, P_E2, 10, 30), jit(tr, P_E5, 40, 70), jit(tr, P_E7, 20, 50), jit(tr, P_E0, 50, 80); break;
+    case ST_INDUSTRIAL:                /* (a dark wash with grit, its air low: under the metal, not a hiss) */
+        jit(tr, P_E2, 10, 30), jit(tr, P_E5, 15, 40), jit(tr, P_E7, 20, 50), jit(tr, P_E0, 35, 65);
+        jit(tr, P_LEVEL, 26, 32);
+        break;
     case ST_GROOVE: jit(tr, P_E2, 20, 40), jit(tr, P_LEVEL, 20, 30); break;
     default: jit(tr, P_E2, 25, 50), jit(tr, P_E1, 20, 50); break;
     }

@@ -260,8 +260,9 @@ static void k_clap(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
 
 /* ---------------------------------------------------------- hats and ride --- */
 /* six squares a metal cluster (integer phases), METAL between them and noise, through a resonant filter (high-pass
- * for the hats, band for the ride); BELL a ringing FM partial; GRIT holds samples (a rougher grain). The OPEN hat
- * is choked by the HAT (v->choke) */
+ * for the hats, band for the ride) and a gentle low-pass above it (an octave over TONE, 7–14 kHz: the top not
+ * fizzing); BELL a ringing FM partial; GRIT holds samples (a rougher grain). The OPEN hat is choked by the HAT
+ * (v->choke) */
 static const float SQ_HZ[3][6] = {{307.9f, 456.6f, 554.4f, 784.0f, 810.0f, 1200.0f},
                                   {353.0f, 512.0f, 621.0f, 873.0f, 1004.0f, 1351.0f},
                                   {263.0f, 400.0f, 523.0f, 715.0f, 931.0f, 1110.0f}};
@@ -269,13 +270,14 @@ static void k_metal(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
                     acc_t *restrict ac, int set, float dlo, float dhi, int ride)
 {
     float amp = v->amp, t = v->t, vg = v->vel, f1s = v->f.s1, f2s = v->f.s2, b0 = v->ph[0], b1 = v->ph[1],
-          hold = v->ph[2], pmul = v->note;
+          hold = v->ph[2], pmul = v->note, top = v->f2.s1;
     uint32_t s, i, p0 = v->ip[0], p1 = v->ip[1], p2 = v->ip[2], p3 = v->ip[3], p4 = v->ip[4], p5 = v->ip[5];
     uint32_t q[6], z = v->nz, gc = v->gc;
     const float tone = 2500.0f * fm_exp2f(2.4f * e->p[0]), metal = e->p[1], q0 = 0.7f + 4.0f * e->p[2] * e->p[2],
                 pitch = 0.7f + 0.7f * e->p[3], bell = e->p[4], drv = e->p[5], grit = e->p[7];
     const float atk = att_s(e->atk, 0.05f), rdec = 1.0f / tau_s(e->dec, dlo, dhi), sweep = 1.5f * e->mod,
                 rmt = 1.0f / tau_s(e->mtime, 0.005f, 0.2f);
+    const float topk = 1.0f - fm_expf(-6.2831853f * clampf(2.0f * tone, 7000.0f, 14000.0f) * DT);
     const uint32_t hold_n = grit > 0.02f ? 1u + (uint32_t)(grit * 7.0f) : 1u;
     int k;
     svfc_t c;
@@ -314,6 +316,8 @@ static void k_metal(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
                 b0 = wrap1(b0 + 2637.0f * pitch * pmul * DT);
                 b1 = wrap1(b1 + 2637.0f * 2.76f * pitch * pmul * DT);
             }
+            top += topk * (y - top);
+            y = top;
             if (++gc >= hold_n)
                 gc = 0, hold = y;
             STRIP_OUT(drive(hold * a, drv), s * CR + i);
@@ -326,7 +330,7 @@ static void k_metal(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
     }
     STRIP_END(v, e);
     v->amp = amp, v->t = t, v->vel = vg, v->f.s1 = flushf(f1s), v->f.s2 = flushf(f2s), v->ph[0] = b0, v->ph[1] = b1,
-    v->ph[2] = hold, v->nz = z, v->gc = gc, v->note = pmul;
+    v->ph[2] = hold, v->nz = z, v->gc = gc, v->note = pmul, v->f2.s1 = flushf(top);
     v->ip[0] = p0, v->ip[1] = p1, v->ip[2] = p2, v->ip[3] = p3, v->ip[4] = p4, v->ip[5] = p5;
 }
 
