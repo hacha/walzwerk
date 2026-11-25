@@ -41,6 +41,7 @@ static int cpu2_ok;
 static volatile uint32_t st_last, st_peak, st_sum, st_n, st_over;
 #ifdef PLAT_HOST
 static uint32_t host_nonfinite;
+static uint64_t host_ticks[WZ_NTRACK + 2];   /* each track's time, the bus's, all along (host command cpu) */
 #endif
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
@@ -1685,6 +1686,9 @@ void app_frame(void)
         for (k = 0; k < WZ_NTRACK + 2u; k++) {
             uint32_t tk = wz_st.ticks[k];
             wz_st.ticks[k] = 0;
+#ifdef PLAT_HOST
+            host_ticks[k] += tk;
+#endif
             ui.part[k] = n ? tk / n * 1000u / budget : 0u;
         }
         st_sum = st_n = 0;
@@ -1741,6 +1745,26 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         dump_song(cur_song());
         return 1;
     }
+    if (!strcmp(cmd, "cpu")) {         /* each track's share of the voices' and the bus's time so far, and the two
+                                        * cores' halves as the render splits them */
+        uint64_t all = 0, c0 = 0, c1 = 0;
+        int k;
+        for (k = 0; k < WZ_NTRACK + 2; k++)
+            if (k != WZ_NTRACK)
+                all += host_ticks[k];
+        for (k = 0; k < WZ_NTRACK; k++) {
+            printf("cpu %-6s %5.1f%%\n", wz_track_name(k), all ? 100.0 * (double)host_ticks[k] / (double)all : 0.0);
+            if (k >= T_RIDE)
+                c1 += host_ticks[k];
+            else
+                c0 += host_ticks[k];
+        }
+        printf("cpu BUS    %5.1f%%\ncpu core 0 (KICK..OPEN + BUS) %5.1f%%, core 1 (RIDE..ATMOS) %5.1f%%\n",
+               all ? 100.0 * (double)host_ticks[WZ_TICK_BUS] / (double)all : 0.0,
+               all ? 100.0 * (double)(c0 + host_ticks[WZ_TICK_BUS]) / (double)all : 0.0,
+               all ? 100.0 * (double)c1 / (double)all : 0.0);
+        return 1;
+    }
     if (!strcmp(cmd, "splash")) {      /* the boot's screen, drawn now (the host boots without it) */
         app_splash();
         return 1;
@@ -1759,7 +1783,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
                 tr->len = (uint8_t)(1 + RND() % WZ_STEPS);
                 tr->late = (uint8_t)(RND() % 51u);
                 for (i = 0; i < WZ_STEPS; i++) {
-                    tr->step[i].v = (uint8_t)((RND() & 1u ? WZ_ON : 0u) | (1u + RND() % 127u));
+                    uint32_t on = RND() & 1u ? WZ_ON : 0u;
+                    tr->step[i].v = (uint8_t)(on | (1u + RND() % 127u));
                     tr->step[i].chance = (uint8_t)(RND() % 101u);
                     tr->step[i].ratchet = (uint8_t)(1u + RND() % 4u);
                     tr->step[i].note = (int8_t)((int)(RND() % 49u) - 24);

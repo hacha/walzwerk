@@ -679,7 +679,8 @@ static void voices(int core, uint32_t n)
 {
     acc_t *restrict a = &ACC[core];
     uint32_t i, t0;
-    int t, lo = core ? T_TOM : T_KICK, hi = core ? T_ATMOS : T_RIDE;
+    int t, lo = core ? T_RIDE : T_KICK, hi = core ? T_ATMOS : T_OPEN;   /* (the halves about even: the first core
+                                                                          * runs the bus after) */
     for (i = 0; i < n; i++)
         a->dl[i] = a->dr[i] = a->sl[i] = a->sr[i] = a->echo[i] = a->rev[i] = 0.0f;
     for (t = lo; t <= hi; t++) {
