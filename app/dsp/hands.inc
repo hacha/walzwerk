@@ -34,6 +34,7 @@ static struct {
     int set_on;
     uint32_t set_bar, set_total;
     int song_n, asked;
+    int ending;                        /* the set's last song: it plays out, thinning, and the set stops at its end */
     uint16_t set_seed;
     int fx_hold_until;                 /* s16 the hands' held effect lets go */
     uint32_t fx_bits;
@@ -113,6 +114,10 @@ static float energy_at(uint32_t ph, uint32_t nph)
         return 0.4f;
     if (H.brk_at >= 0 && (int)ph == H.brk_at + H.brk_len)
         return 1.0f;
+    if (ph + 4u >= nph && H.ending) {  /* the set's end: down to the kick and the air */
+        static const float END[4] = {0.55f, 0.36f, 0.2f, 0.06f};
+        return END[ph + 4u - nph < 4u ? ph + 4u - nph : 3u];
+    }
     if (ph + 4u >= nph)
         return 0.75f - 0.12f * (float)(ph + 4u - nph);
     return 0.72f + WAVE[ph & 3u] + (H.brk_at >= 0 && (int)ph > H.brk_at ? 0.12f : 0.0f);
@@ -210,7 +215,8 @@ static void move_bar(void)
                 xh_t[t] = 0.0f;
                 xh_rate[t] = (float)MAXN / (sp16 * 16.0f * (float)q) * 0.55f;
             }
-            if (H.thr[t] > 0.75f && t != T_KICK)   /* (the new song's later parts wait for its arrangement) */
+            if (THR[wz_song[H.dst].style % WZ_NSTYLE][t] > 0.75f && t != T_KICK)   /* (the new song's later parts
+                                                                                    * wait for its arrangement) */
                 amute |= 1u << t;
             else
                 amute &= ~(1u << t);
@@ -265,6 +271,7 @@ static void set_begin(void)
     static const uint8_t MIN[4] = {30, 60, 90, 0};
     uint32_t mins = MIN[wz.auto_len & 3u];
     H.set_on = 1;
+    H.ending = 0;
     H.set_bar = 0;
     H.set_total = mins ? (uint32_t)((float)mins * 132.0f / 4.0f) : 0u;
     H.song_n = 1;
@@ -316,6 +323,7 @@ static void hands_stop(void)
     int t;
     H.bar = 0;
     H.set_on = 0;
+    H.ending = 0;
     H.in_break = 0;
     H.cue_break = H.cue_drop = H.cue_fill = H.cue_next = 0;
     fx_auto = 0;
@@ -376,13 +384,27 @@ static void hands_bar(void)
             for (t = 0; t < WZ_NTRACK; t++)
                 tone_off[t] = t == H.sweep_t && !touched_lately(t) ? H.sweep_d * tsin01(H.sweep_ph) : 0.0f;
         }
+        if (H.set_on && H.set_total && !H.ending && !H.asked && !H.moving) {
+            /* the last song: the next would have under 96 bars before the set's end, so this one plays to it (48
+             * bars at least: its outro) */
+            uint32_t left = H.set_total > H.set_bar ? H.set_total - H.set_bar : 0u,
+                     rest = H.song_len > H.song_bar ? H.song_len - H.song_bar : 0u;
+            if (left < rest + 96u) {
+                H.song_len = (H.song_bar + (left > 48u ? left : 48u) + 7u) / 8u * 8u;
+                H.ending = 1;
+                if (H.brk_at >= 0 && (uint32_t)(H.brk_at + H.brk_len + 4) * 8u > H.song_len)
+                    H.brk_at = -1;     /* (no break inside the outro) */
+            }
+        }
         if (H.set_on) {
-            if (!H.asked && !H.moving && (H.song_bar + 56u >= H.song_len || H.cue_next))
+            if (!H.asked && !song_ready && !H.moving && !H.ending && (H.song_bar + 56u >= H.song_len || H.cue_next))
                 ask_next();
+            /* the hands' song near this one's end (or NEXT); a song PRESETS gave (not asked for) from the next phrase */
             if (song_ready && !H.moving && (H.song_bar % 8u) == 0u &&
-                (H.song_bar + 48u >= H.song_len || H.cue_next)) {
-                wz_move_to_other(48);
+                (H.song_bar + 48u >= H.song_len || H.cue_next || !H.asked)) {
+                wz_move_to_other(H.asked ? 48 : 32);
                 H.cue_next = 0;
+                H.ending = 0;          /* (a song given at the end: the set goes on with it) */
             }
         } else if (song_ready && !H.moving && (H.song_bar % 8u) == 0u) {
             wz_move_to_other(16);      /* PRESETS' song, from the next phrase */
@@ -394,8 +416,8 @@ static void hands_bar(void)
         if (H.set_on)
             H.set_bar++;
         wz_st.set_bars = H.set_bar;
-        if (H.set_on && H.set_total && H.set_bar >= H.set_total + 32u)
-            wz.playing = 0;            /* the set's end (its last song faded by the UI's fade) */
+        if (H.set_on && ((H.ending && H.song_bar >= H.song_len) || (H.set_total && H.set_bar >= H.set_total + 160u)))
+            wz.playing = 0;            /* the set's end (the echo and the reverb ring on) */
     }
     if (mode == MODE_HAND && song_ready && !H.moving && (H.bar % 4u) == 0u)
         wz_move_to_other(16);

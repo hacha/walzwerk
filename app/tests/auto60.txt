@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# AUTO PLAY: the 60-minute set (the default), whole: WZ_LOG=1 for its bars; tools/levels.py auto60.wav
+wait 2500
+turn K4 2
+expect mode 2
+tap PLAY
+wav auto60.wav
+wait 1800000
+expect playing 1
+expect song >4
+wait 1980000
+expect playing 0
+wavstop
