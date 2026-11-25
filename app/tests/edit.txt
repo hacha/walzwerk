@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# Editing: SEQ's TRIG, STEP and LOCK, REC's locks, EDIT's values, SAVE into U1 and PRESETS back to it
+wait 2500
+tap HOME
+turn K4 -1
+expect mode 0
+# TRIG: KICK's four on the floor; the key turns step 2 on, again off
+tap SEQ
+expect page 2
+expect track 0
+expect steps 4369
+tapkey w1
+expect steps 4371
+expect step 1
+tapkey w1
+expect steps 4369
+# Rotate a step later, and back
+turn K2 1
+expect steps 8738
+turn K2 -1
+expect steps 4369
+# Length: 16 -> 12, the window stays
+turn K1 -4
+shot trig12.png
+turn K1 4
+# STEP: the first step's velocity down, its chance down, a ratchet
+tap SEQ
+expect page 3
+tapkey w0
+expect step 0
+turn K1 -10
+turn K2 -10
+turn K3 2
+shot step.png
+# LOCK: lane 1 locks TONE (E3 is KICK's TONE: param 3); the first step's value up
+tap SEQ
+expect page 4
+turn K1 4
+expect lock0 3
+turn K2 20
+shot lock.png
+turn K3 1
+# REC: tapped, from the next bar, KICK's DRIVE turned while it takes
+tap PLAY
+tap EDIT
+expect page 5
+tap REC
+expect rec 1
+wait 2500
+expect rec 2
+turn K2 20 60
+wait 3000
+expect rec 0
+tap SEQ
+tap SEQ
+tap SEQ
+expect page 4
+shot rec_lock.png
+# REC held: the locks gone
+press REC
+wait 900
+release REC
+expect lock0 -1
+# EDIT: the selected track's first value
+tap EDIT
+tapkey b3
+expect track 3
+turn K1 5
+expect par0 >0
+# SAVE: into U1 (the first empty one), then PRESETS to a generated song and back to U1
+tap SAVE
+wait 200
+turn PRESET -8
+wait 1200
+turn PRESET 1
+wait 1200
+shot u1.png

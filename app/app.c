@@ -1450,6 +1450,59 @@ void app_frame(void)
 }
 
 #ifdef PLAT_HOST
+static void dump_song(const wz_song_t *s)
+{
+    int t, i, p;
+    printf("song %s  style %s  root %s  scale %s  bpm %d.%d  swing %d\n", s->name, wz_style_name(s->style),
+           NOTE_NAME[s->root % 12u], wz_scale_name(s->scale), s->bpm10 / 10, s->bpm10 % 10, s->swing);
+    for (t = 0; t < WZ_NTRACK; t++) {
+        const wz_track_t *tr = &s->tr[t];
+        int any = 0;
+        printf("%-6s len %2d late %2d |", wz_track_name(t), tr->len, tr->late);
+        for (i = 0; i < tr->len && i < 32; i++) {
+            const wz_step_t *st = &tr->step[i];
+            int v = st->v & 127;
+            any |= st->v & WZ_ON;
+            printf("%s%c", i % 4 ? "" : (i ? " " : ""), !(st->v & WZ_ON) ? '.' : st->chance < 100 ? '?' :
+                   st->ratchet > 1 ? 'r' : v >= 105 ? 'X' : v >= 80 ? 'x' : 'o');
+        }
+        printf("|\n");
+        if (!any)
+            continue;
+        printf("       notes");
+        for (i = 0; i < tr->len && i < 32; i++)
+            if (tr->step[i].v & WZ_ON)
+                printf(" %d", tr->step[i].note);
+        printf("\n       sound");
+        for (p = 0; p < WZ_NPAR; p++)
+            printf(" %s %d", wz_par_name(t, p), tr->par[p]);
+        printf("\n");
+        for (p = 0; p < WZ_NLOCK; p++)
+            if (tr->lock_par[p] != WZ_NOLOCK) {
+                printf("       lock %s:", wz_par_name(t, tr->lock_par[p]));
+                for (i = 0; i < tr->len && i < 32; i++)
+                    printf(tr->lock[p][i] == WZ_NOLOCK ? " -" : " %d", tr->lock[p][i]);
+                printf("\n");
+            }
+    }
+}
+int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
+{
+    (void)c, (void)d;
+    if (!strcmp(cmd, "dump")) {
+        dump_song(cur_song());
+        return 1;
+    }
+    if (!strcmp(cmd, "gen")) {         /* gen STYLE SEED: into the slot playing (stopped) */
+        int t;
+        wz_gen(&wz_song[0], atoi(a), 9, 1300, (uint32_t)atoi(b));
+        for (t = 0; t < WZ_NTRACK; t++)
+            wz_src[t] = 0;
+        return 1;
+    }
+    return 0;
+}
+
 int app_expect(const char *what, int *got)
 {
     if (!strcmp(what, "page"))

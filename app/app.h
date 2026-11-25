@@ -31,3 +31,7 @@ void app_overload(void);
  * fx, mute, set, load, peak */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);
+/* the host's own commands: "dump" (the song playing, as text: its tracks' steps and sounds), "gen STYLE SEED" (a song
+ * made into the slot playing, stopped) */
+#define APP_HOST_CMD
+int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d);

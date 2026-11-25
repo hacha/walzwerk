@@ -745,10 +745,8 @@ void wz_render(float *l, float *r, uint32_t n)
     if (n > MAXN)
         n = MAXN;
     {                                  /* the tempo glides to the one asked for */
-        float want = clampf(wz.bpm, 60.0f, 200.0f);
-        bpm_now += clampf(want - bpm_now, -0.002f, 0.002f) * (float)n * 0.25f;
-        if (fm_fabsf(want - bpm_now) < 0.01f)
-            bpm_now = want;
+        float want = clampf(wz.bpm, 60.0f, 200.0f), most = 0.0005f * (float)n;   /* (0.128 a block at most) */
+        bpm_now += clampf(want - bpm_now, -most, most);
         sp16 = WZ_SR * 60.0f / bpm_now * 0.25f;
         wz_st.bpm_now = bpm_now;
     }

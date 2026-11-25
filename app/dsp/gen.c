@@ -61,6 +61,19 @@ static void lfo(wz_track_t *tr, int rate, int shape, int dest, int depth)
     set(tr, P_LDEST, dest * 100 / 8 + 5);
     set(tr, P_LDEPTH, depth);
 }
+/* a lane left with no step locked: given back */
+static void lane_tidy(wz_track_t *tr)
+{
+    int k, i, any;
+    for (k = 0; k < WZ_NLOCK; k++) {
+        if (tr->lock_par[k] == WZ_NOLOCK)
+            continue;
+        for (i = 0, any = 0; i < WZ_STEPS; i++)
+            any |= tr->lock[k][i] != WZ_NOLOCK;
+        if (!any)
+            tr->lock_par[k] = WZ_NOLOCK;
+    }
+}
 static int lane(wz_track_t *tr, int par)   /* a lock lane for par (the first free one) */
 {
     int k;
@@ -484,6 +497,8 @@ void wz_gen(wz_song_t *s, int style, int root, int bpm10, uint32_t seed)
     loop(&s->tr[T_LOOP], style, sc);
     stab(&s->tr[T_STAB], style);
     atmos(&s->tr[T_ATMOS], style);
+    for (t = 0; t < WZ_NTRACK; t++)
+        lane_tidy(&s->tr[t]);
     for (t = 0; t < WZ_NTRACK; t++)    /* the pans a little apart, song to song */
         if (t >= T_HAT && t != T_STAB && t != T_ATMOS)
             set(&s->tr[t], P_PAN, s->tr[t].par[P_PAN] + rn(-8, 8));
