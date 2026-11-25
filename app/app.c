@@ -1681,7 +1681,8 @@ static void draw_knobs(uint32_t now)
             continue;
         cv_text(x, 18, &FONT_T, lab, C_LABEL);
         knob_text(ui.page, k, t);
-        cv_text(x, 34, text_w(&FONT_B, t) <= 56 ? &FONT_B : &FONT_T, t, hot ? C_HOT : C_ORANGE);
+        /* (a long value in the small letters: a gap kept to the next knob's) */
+        cv_text(x, 34, text_w(&FONT_B, t) <= 52 ? &FONT_B : &FONT_T, t, hot ? C_HOT : C_ORANGE);
     }
     cv_blit(0, 176);
 }
