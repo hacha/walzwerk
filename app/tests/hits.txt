@@ -1,0 +1,279 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# one hit of each track (stopped, the key at the root on EDIT), in each style's first song: hit_STYLE_TRACK.wav (tools/hit.py)
+wait 2500
+wait 1200
+tap EDIT
+tapkey b0
+wait 300
+wav hit_0_kick.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b1
+wait 300
+wav hit_0_low.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b2
+wait 300
+wav hit_0_clap.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b3
+wait 300
+wav hit_0_hat.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b4
+wait 300
+wav hit_0_open.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b5
+wait 300
+wav hit_0_ride.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b6
+wait 300
+wav hit_0_tom.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b7
+wait 300
+wav hit_0_metal.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b8
+wait 300
+wav hit_0_loop.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b9
+wait 300
+wav hit_0_stab.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b10
+wait 300
+wav hit_0_atmos.wav
+tapkey w7
+wait 2500
+wavstop
+turn PRESET 16
+wait 1200
+tap EDIT
+tapkey b0
+wait 300
+wav hit_1_kick.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b1
+wait 300
+wav hit_1_low.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b2
+wait 300
+wav hit_1_clap.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b3
+wait 300
+wav hit_1_hat.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b4
+wait 300
+wav hit_1_open.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b5
+wait 300
+wav hit_1_ride.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b6
+wait 300
+wav hit_1_tom.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b7
+wait 300
+wav hit_1_metal.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b8
+wait 300
+wav hit_1_loop.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b9
+wait 300
+wav hit_1_stab.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b10
+wait 300
+wav hit_1_atmos.wav
+tapkey w7
+wait 2500
+wavstop
+turn PRESET 16
+wait 1200
+tap EDIT
+tapkey b0
+wait 300
+wav hit_2_kick.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b1
+wait 300
+wav hit_2_low.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b2
+wait 300
+wav hit_2_clap.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b3
+wait 300
+wav hit_2_hat.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b4
+wait 300
+wav hit_2_open.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b5
+wait 300
+wav hit_2_ride.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b6
+wait 300
+wav hit_2_tom.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b7
+wait 300
+wav hit_2_metal.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b8
+wait 300
+wav hit_2_loop.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b9
+wait 300
+wav hit_2_stab.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b10
+wait 300
+wav hit_2_atmos.wav
+tapkey w7
+wait 2500
+wavstop
+turn PRESET 16
+wait 1200
+tap EDIT
+tapkey b0
+wait 300
+wav hit_3_kick.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b1
+wait 300
+wav hit_3_low.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b2
+wait 300
+wav hit_3_clap.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b3
+wait 300
+wav hit_3_hat.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b4
+wait 300
+wav hit_3_open.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b5
+wait 300
+wav hit_3_ride.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b6
+wait 300
+wav hit_3_tom.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b7
+wait 300
+wav hit_3_metal.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b8
+wait 300
+wav hit_3_loop.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b9
+wait 300
+wav hit_3_stab.wav
+tapkey w7
+wait 2500
+wavstop
+tapkey b10
+wait 300
+wav hit_3_atmos.wav
+tapkey w7
+wait 2500
+wavstop

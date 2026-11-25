@@ -308,13 +308,21 @@ static void hand_fx(void)
 {
     int often = wz.mode == MODE_AUTO ? wz.auto_fx : 15;
     uint32_t inbar = H.song_bar % 16u;
-    if (H.fx_hold_until || (int)(rnd() % 100u) >= often)
+    int brk_end = H.in_break && !H.cue_break && H.brk_at >= 0 && (H.song_bar % 8u) == 6u &&
+                  (int)(H.song_bar / 8u) + 1 == H.brk_at + H.brk_len;
+    if (H.fx_hold_until)
         return;
-    H.fx_from = (int)s16;
-    if (H.in_break && (H.song_bar % 8u) >= 6u) {        /* a break's last two bars: the riser */
+    if (brk_end && (int)(rnd() % 100u) < (often > 70 ? often : 70)) {   /* a break's last two bars: the riser, mostly */
+        H.fx_from = (int)s16;
         H.fx_bits = 1u << FX_RISER;
         H.fx_hold_until = (int)(s16 + 32u);
-    } else if (inbar == 15u) {         /* a phrase's last bar: a throw, a sweep or a repeat */
+        wz_st.section = SEC_BUILD;
+        return;
+    }
+    if ((int)(rnd() % 100u) >= often)
+        return;
+    H.fx_from = (int)s16;
+    if (inbar == 15u) {         /* a phrase's last bar: a throw, a sweep or a repeat */
         uint32_t k = rnd() % 4u;
         H.fx_bits = k == 0 ? 1u << FX_THROW : k == 1 ? 1u << FX_LP : k == 2 ? 1u << FX_HP : 1u << FX_R8;
         H.fx_hold_until = (int)(s16 + 16u);
@@ -506,6 +514,9 @@ static void hands_step(void)
         int want = H.cue_fill;
         if (wz.mode != MODE_HAND && phrase_end && !H.moving)
             want = want || (rnd() % 100u) < 55u || (H.brk_at >= 0 && (int)(H.song_bar / 8u) == H.brk_at);
+        if (wz.mode != MODE_HAND && H.brk_at >= 0 && (H.song_bar % 8u) == 0u &&
+            (int)(H.song_bar / 8u) == H.brk_at + H.brk_len)
+            want = 1;                  /* (the bar before the drop: always a fill) */
         fill_on = want;
         H.cue_fill = 0;
     } else if (in_bar == 0u)
