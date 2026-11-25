@@ -767,7 +767,7 @@ static void save_song(void)
         if (!user_has[i])
             u = i;
     if (u < 0) {                       /* (all eight kept: PRESETS chooses which to write over) */
-        app_say("U1-U8 FULL", "PRESETS: ONE");
+        app_say("U1-U8 FULL", "PICK ONE IN PRESETS");
         return;
     }
     song_io = *cur_song();
