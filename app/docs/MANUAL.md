@@ -49,6 +49,15 @@ Switch the FM-1 on, and press PLAY to start or stop the music.
 
 The first song is the first HYPNOTIC song, or the one you saved as the song to start with (see 12. GLO).
 
+Three ways to begin:
+
+- **Listen.** Press PLAY. In FLOW, the mode it starts in, the hands arrange the song as it plays. Turn PRESETS for
+  another song, or press the white key 4 (NEXT) on HOME for a new one like it.
+- **A set.** On HOME, turn K4 to AUTO and press PLAY. Songs follow one another until the set ends (see 7. AUTO PLAY).
+- **Your own.** Turn PRESETS to an empty U slot (NEW SONG): only the kick plays. Pick a track with a black key, press
+  SEQ, and switch steps on with the white keys. Turn K4 on HOME to HAND if you want everything to play as you wrote
+  it. Press SAVE to keep the song.
+
 ---
 
 ## 3. The screen
