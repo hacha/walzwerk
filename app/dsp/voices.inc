@@ -79,7 +79,8 @@ static void k_kick(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
 {
     float *restrict o = kick_mono;
     float ph0 = v->ph[0], ph1 = v->ph[1], amp = v->amp, t = v->t, vg = v->vel, base = v->note;
-    const float tune = 38.0f + 32.0f * e->p[0], drv = e->p[1], click = e->p[2], tone = 1.6f * e->p[3] * e->p[3];
+    const float tune = (38.0f + 32.0f * e->p[0]) * v->pmul, drv = e->p[1], click = e->p[2],
+                tone = 1.6f * e->p[3] * e->p[3];   /* (the tune times the LFO's pitch) */
     const float hold = 0.12f * e->p[4], grit = e->p[7], atk = att_s(e->atk, 0.02f);
     const float rdec = 1.0f / tau_s(e->dec, 0.04f, 0.9f), depth = 1.0f + 14.0f * e->mod * e->mod,
                 rpt = 1.0f / tau_s(e->mtime, 0.004f, 0.12f);
@@ -220,7 +221,7 @@ static void k_clap(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
         }
         if (t < 0.0f)
             continue;
-        svf_set(&c, tone * pmul, 1.6f);
+        svf_set(&c, tone * pmul * v->pmul, 1.6f);
         te = t + CR * DT;
         if (te < burst_end) {          /* the bursts: each a quick fall, the next starting over */
             float k = te - spread * (float)(int)(te / spread);
@@ -236,7 +237,7 @@ static void k_clap(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
         db = (b1 - body) * (1.0f / CR);
         a = amp;
         bb = body;
-        bf = bhz * pmul * (1.0f + (bend - 1.0f) * fm_expf(-t * rmt)) * DT;
+        bf = bhz * pmul * v->pmul * (1.0f + (bend - 1.0f) * fm_expf(-t * rmt)) * DT;
         for (i = 0; i < CR; i++) {
             float x = nz(&z), y;
             SVF_RUN(c, f1s, f2s, x, bp, lp);
@@ -283,7 +284,7 @@ static void k_metal(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
     svfc_t c;
     STRIP_DECL(v, e, ac, 1, n);
     for (k = 0; k < 6; k++)
-        q[k] = (uint32_t)(SQ_HZ[set][k] * pitch * pmul * DT * 4294967296.0f);
+        q[k] = (uint32_t)(SQ_HZ[set][k] * pitch * pmul * v->pmul * DT * 4294967296.0f);
     for (s = 0; s < n / CR; s++) {
         float a1, da, a, bp, lp, te, cf;
         STRIP_SEG(s);
@@ -293,7 +294,7 @@ static void k_metal(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
             v->choke = 0;
             pmul = fm_exp2f((float)((int)tg[s] - 1 - 60) * (1.0f / 12.0f));
             for (k = 0; k < 6; k++)
-                q[k] = (uint32_t)(SQ_HZ[set][k] * pitch * pmul * DT * 4294967296.0f);
+                q[k] = (uint32_t)(SQ_HZ[set][k] * pitch * pmul * v->pmul * DT * 4294967296.0f);
         }
         if (t < 0.0f)
             continue;
@@ -313,8 +314,8 @@ static void k_metal(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
             y = ride ? bp + 0.3f * (x - lp) : x - c.k * bp - lp;
             if (bell > 0.0f) {
                 y += bell * 0.5f * tsin(b0 + 0.6f * tsin01(b1));
-                b0 = wrap1(b0 + 2637.0f * pitch * pmul * DT);
-                b1 = wrap1(b1 + 2637.0f * 2.76f * pitch * pmul * DT);
+                b0 = wrap1(b0 + 2637.0f * pitch * pmul * v->pmul * DT);
+                b1 = wrap1(b1 + 2637.0f * 2.76f * pitch * pmul * v->pmul * DT);
             }
             top += topk * (y - top);
             y = top;
