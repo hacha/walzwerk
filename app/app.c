@@ -1504,24 +1504,51 @@ static void draw_auto(void)
 static void draw_arp(void)
 {
     const wz_track_t *tr = sel_tr();
-    int s, win = ui.win[ui.track];
+    const wz_song_t *sg = sel_song();
+    int s, n, win = ui.win[ui.track], root = sg->root % 12u, npc;
+    int8_t pcs[7];
     char t[24];
     draw_track_title();
-    cv_rect(8, 80, 224, 1, C_FAINT);   /* the root */
+    npc = scale_pcs(sg->scale, pcs);
+    for (n = -20; n <= 19; n++) {      /* the scale's notes as faint lines, the root's brighter and named */
+        int pc = (n % 12 + 12) % 12, k, in = 0, y = 80 - n * 2;
+        for (k = 0; k < npc; k++)
+            in |= pcs[k] == pc;
+        if (pc == 0) {
+            int oct;
+            if (pitched(ui.track)) {   /* (the octave the track's root sits in, as the engine plays it) */
+                int base = ui.track == T_LOW || ui.track == T_ATMOS ? 36 : 48;
+                if (ui.track != T_STAB && root > 5)
+                    base -= 12;
+                oct = (base + root + n) / 12 - 1;
+                t[0] = 0;
+                text_cat(t, NOTE_NAME[root]);
+                int_cat(t, oct);
+            } else {
+                t[0] = 0;
+                if (n > 0)
+                    text_cat(t, "+");
+                int_cat(t, n);
+            }
+            cv_rect(30, y, 202, 1, n == 0 ? C_STEEL : C_FAINT);
+            cv_text(4, y - 5, &FONT_T, t, n == 0 ? C_LABEL : C_STEEL);
+        } else if (in && pitched(ui.track))   /* (a drum's notes move its pitch: no scale for them) */
+            cv_rect(30, y, 202, 1, C_LANE);
+    }
     for (s = 0; s < 16; s++) {
-        int idx = win * 16 + s, x = 8 + s * 14, y;
+        int idx = win * 16 + s, x = 32 + s * 12, y;
         if (idx >= tr->len)
             continue;
-        y = clampi(80 - tr->step[idx].note * 2, 38, 118);
+        y = clampi(80 - tr->step[idx].note * 2, 40, 118);
         if (tr->step[idx].v & WZ_ON)
-            cv_rect(x, y - 1, 12, 3, idx == wz_st.pos[ui.track] && wz.playing ? C_HOT : C_ORANGE);
+            cv_rect(x, y - 1, 10, 3, idx == wz_st.pos[ui.track] && wz.playing ? C_HOT : C_ORANGE);
         else
-            cv_rect(x + 4, y, 4, 1, C_STEEL);
+            cv_rect(x + 3, y, 4, 1, C_STEEL);
     }
     t[0] = 0;
-    text_cat(t, NOTE_NAME[sel_song()->root % 12u]);
+    text_cat(t, NOTE_NAME[root]);
     text_cat(t, " ");
-    text_cat(t, wz_scale_name(sel_song()->scale));
+    text_cat(t, wz_scale_name(sg->scale));
     cv_text(8, 122, &FONT_XS, t, C_ORANGE);
 }
 

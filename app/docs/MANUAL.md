@@ -354,10 +354,11 @@ at the end of a phrase or a break), and their keys light.
 
 ## 11. ARP
 
-![The ARP page: the track LOW, the note of each step as a mark, the key and scale A PENTA in orange under the notes, and the knobs Root A, Scale PENTA, New TURN and Range 2 OCT](img/screen-arp.png "ARP")
+![The ARP page: the track LOW, the note of each step as a mark on the faint lines of the scale, the root's lines named A0, A1 and A2, the key and scale A PENTA in orange under the notes, and the knobs Root A, Scale PENTA, New TURN and Range 2 OCT](img/screen-arp.png "ARP")
 
-The notes of the selected track. The screen shows the note of each step, and under them the key and the scale in orange
-(for example A PENTA).
+The notes of the selected track. The screen shows the note of each step on faint lines, one for each note of the scale,
+with the root's lines brighter and named with their octave (on TOM and METAL, how far the hit is tuned up or down). Under
+them, the key and the scale in orange (for example A PENTA).
 
 - **K1 ROOT.** The key of the song. Changing it transposes LOW, LOOP, STAB and ATMOS. TOM and METAL keep their tuning.
 - **K2 SCALE.** MINOR, PHRYGIAN, DORIAN, HARMONIC or PENTA. Changing it moves the notes of LOW, LOOP, STAB and ATMOS

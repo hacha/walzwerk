@@ -332,9 +332,10 @@ FLOW と AUTO では、手がエフェクトのいくつか（THROW、LP、HP、
 
 ## 11. ARP
 
-![ARP ページ。LOW トラック、各ステップのノートの印、その下にオレンジでキーとスケール A PENTA、下に Root A、Scale PENTA、New TURN、Range 2 OCT のノブ](img/screen-arp.png "ARP")
+![ARP ページ。LOW トラック、スケールの音ごとの薄い線の上に各ステップのノートの印、基音の線に A0、A1、A2 の名前、その下にオレンジでキーとスケール A PENTA、下に Root A、Scale PENTA、New TURN、Range 2 OCT のノブ](img/screen-arp.png "ARP")
 
-選んでいるトラックのノートのページです。画面には各ステップのノートが出て、その下にキーとスケールがオレンジで表示されます（例: A PENTA）。
+選んでいるトラックのノートのページです。画面には、スケールの音ごとの薄い線の上に、各ステップのノートが出ます。基音の線は明るく、オクターブつきの名前がつきます（TOM と METAL では、打音の高さをどれだけ上下させたか）。
+その下に、キーとスケールがオレンジで表示されます（例: A PENTA）。
 
 - **K1 ROOT。** 曲のキー。変えると、LOW、LOOP、STAB、ATMOS が移調されます。TOM と METAL はそのままの音程です。
 - **K2 SCALE。** MINOR、PHRYGIAN、DORIAN、HARMONIC、PENTA。変えると、LOW、LOOP、STAB、ATMOS のノートが新しいスケールに移ります。
