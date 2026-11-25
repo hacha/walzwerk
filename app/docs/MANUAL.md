@@ -7,7 +7,7 @@ sixteenth steps: a kick, a bass, percussion, a hypnotic line, chords and a held 
 yourself, let "the hands" arrange the song as it plays, or start AUTO PLAY and let a whole set of songs play out, one
 blended into the next. Four styles, from deep and hypnotic to hard and industrial, set what the songs sound like.
 
-![The HOME page while it plays: the song GRV-011 and the mode HAND at 133 BPM in the header, eleven lanes of steps from KICK to ATMOS with the LOOP lane selected, and the four knobs Filter OPEN, Space 50, Drive 30 and Mode HAND](img/screen-home.png "HOME, playing")
+![The HOME page while it plays: the song GRV-011, the mode HAND and the tempo 133 in the header, eleven lanes of steps from KICK to ATMOS with the KICK lane selected, a few steps glowing orange, and the four knobs Filter OPEN, Space 50, Drive 30 and Mode HAND](img/screen-home.png "HOME, playing")
 
 ---
 
@@ -56,18 +56,18 @@ The first song is the first HYPNOTIC song, or the one you saved as the song to s
 1. **The header.** The name of the song: a style prefix and a number (HYP-, DEEP-, GRV-, IND-), or U1 to U8 for your own. While one song is blended into the next, it also shows `>` and the next song's name in small type (see
    7. AUTO PLAY). At the right, the mode (see 6. HOME and the modes) and the tempo in beats per minute. While REC takes,
    REC shows in place of the mode (see 8.4). For a moment after you do something, a short message takes the header's
-   place.
+   place, on a dark ember band, so it reads as passing.
 2. **The page.** What each page shows is described in its own section.
 3. **The page bar.** The name of the page, and small squares for the pages of that button, with the shown one lit. At the
    right, the selected track.
 4. **The knobs.** The name and the value of K1 to K4. A value turns white while you turn it.
 
-The lanes of HOME are the heart of the screen: one lane for each of the eleven tracks, each with its steps. A step glows
-white-hot as it sounds. The roller marks above and below the lanes show the sixteenth that is playing. The selected
-track has a thin frame. A track whose name is struck through is out: you muted it, or the hands left it out of the
-arrangement.
+The lanes of HOME are the heart of the screen: one lane for each of the eleven tracks, each with its steps. Steps are tiles,
+brighter as they are louder. A step glows white-hot in an orange ring as it sounds, and the one before it cools to ember.
+The roller marks above and below the lanes show the sixteenth that is playing. The selected track has a thin frame. A
+track that is out (you muted it, or the hands left it out of the arrangement) has its name dimmed and its lane darker.
 
-![HOME during a break: the names KICK and LOW are struck through and their lanes are dark, the other lanes go on](img/screen-home_break.png "HOME, in a break")
+![HOME during a break: the names KICK and LOW are dimmed and their lanes are darker, LOW is the selected track, and the other lanes go on](img/screen-home_break.png "HOME, in a break")
 
 ---
 
@@ -147,7 +147,8 @@ HOME has the lanes and four knobs.
 ### The three modes
 
 - **HAND.** Everything plays as written. Nothing is changed for you.
-- **FLOW** (the default). The hands arrange the song. Parts come in and drop out with the phrases, there are breaks,
+- **FLOW** (the default). The hands arrange the song. From PLAY it starts with the kick and the hats, the bass joining
+  after a phrase. Parts come in and drop out with the phrases, there are breaks,
   there are fills before a new phrase, and now and then an effect. When the song has played through, it goes round again.
 - **AUTO.** AUTO PLAY, a DJ-like set of songs (see 7. AUTO PLAY).
 
@@ -194,7 +195,7 @@ The SEQ button has three pages: TRIG, STEP and LOCK. They work on the selected t
 
 ### 8.1 TRIG
 
-![The TRIG page: the LOOP track, 64 steps long, the window 1-16 shown, and the knobs Length 64, Rotate < >, Late 0 and Swing 29](img/screen-trig.png "TRIG")
+![The TRIG page: the LOW track, 64 steps long, the window 1-16 shown, and the knobs Length 64, Rotate < >, Late 0 and Swing 29](img/screen-trig.png "TRIG")
 
 The white keys switch the steps of the window on and off. SELECT, or OCT- and OCT+, moves the window to the next
 16 steps when the track is longer than 16.
@@ -206,9 +207,9 @@ The white keys switch the steps of the window on and off. SELECT, or OCT- and OC
 
 ### 8.2 STEP
 
-![The STEP page: step 6 of 64 of the track LOOP, a bar for each step's strength, and the knobs Velocity 75, Chance 100%, Ratchet 1 and Note -7](img/screen-step.png "STEP")
+![The STEP page: step 6 of 64 of the track LOW framed in orange, a bar for each step's strength, and the knobs Velocity 100, Chance 100%, Ratchet 1 and Note 0](img/screen-step.png "STEP")
 
-Choose a step with SELECT, or a white key. The knobs are for that step.
+Choose a step with SELECT, or a white key. The selected step is framed in orange, and the knobs are for that step.
 
 - **K1 VELOCITY.** How hard it sounds.
 - **K2 CHANCE.** How often it sounds, in percent.
@@ -217,7 +218,7 @@ Choose a step with SELECT, or a white key. The knobs are for that step.
 
 ### 8.3 LOCK
 
-![The LOCK page: the step 6 of the track LOOP, four empty lanes, and the knobs Param NONE, Value -, Clear LANE](img/screen-lock.png "LOCK")
+![The LOCK page: step 6 of the track LOW, four empty lanes, and the knobs Param NONE, Value - and Clear LANE](img/screen-lock.png "LOCK")
 
 A lock gives one step its own value for one of the sound's values (see 9. Shaping the sound). A track can lock up to four
 values, one in each lane. The white keys choose the step. SELECT chooses the lane.
@@ -245,9 +246,11 @@ scale (the 8th white key is the root; on the drum tracks the keys tune the hit b
 
 ### 9.1 EDIT
 
-![The EDIT 1 page: the track LOOP with its four values WAVE 42, CUTOFF 34, RES 32 and DRIVE 25 as bars](img/screen-edit1.png "EDIT 1")
+![The EDIT 1 page: the track LOW with its eight sound values, the bright four on the left (WAVE 36, CUTOFF 46, RES 55 and DRIVE 34) and the dim four of EDIT 2 on the right (FM, SUB, DETUNE and GLIDE)](img/screen-edit1.png "EDIT 1")
 
-EDIT has two pages of four knobs each, eight sound values for each track. The names differ from track to track.
+EDIT has two pages of four knobs each, eight sound values for each track. The page shows all eight: EDIT 1's four on
+the left, EDIT 2's four on the right, the page you are on bright and the other dim. The knobs turn the bright four. The
+names differ from track to track.
 
 | Track | EDIT 1 | EDIT 2 | ENV: K3, K4 |
 | --- | --- | --- | --- |
@@ -263,7 +266,7 @@ EDIT has two pages of four knobs each, eight sound values for each track. The na
 
 ### 9.2 ENV
 
-![The ENV page: the track LOOP, the shape of its envelope above, and the knobs Attack 0, Decay 27, Env Amt 45 and Env Time 30](img/screen-env.png "ENV")
+![The ENV page: the track LOW, the shape of its envelope above, and the knobs Attack 0, Decay 17, Env Amt 51 and Env Time 26](img/screen-env.png "ENV")
 
 The shape of the sound. ATTACK and DECAY are the same for every track. The other two knobs set the envelope that moves
 the track's pitch or its filter: how far it moves and how long it takes. Their names are in the last column of the table
@@ -271,7 +274,7 @@ above.
 
 ### 9.3 LFO
 
-![The LFO page: the track HAT, a sine wave above, and the knobs Rate 8 BARS, Shape SINE, Dest TONE and Depth 15](img/screen-lfo.png "LFO")
+![The LFO page: the track HAT, a wave above, and the knobs Rate 8 BARS, Shape TRI, Dest TONE and Depth 10](img/screen-lfo.png "LFO")
 
 A slow movement for the selected track, in time with the music.
 
@@ -282,7 +285,7 @@ A slow movement for the selected track, in time with the music.
 
 ### 9.4 MIX
 
-![The MIX page: the eleven channels side by side with their levels and meters, the track HAT selected, and the knobs Level 50, Pan R3, Echo 5 and Reverb 10](img/screen-mix.png "MIX")
+![The MIX page: the eleven channels side by side with their levels and meters, the track HAT selected, and the knobs Level 50, Pan R15, Echo 5 and Reverb 10](img/screen-mix.png "MIX")
 
 The eleven channels side by side, each with its meter. The knobs are for the selected track.
 
@@ -328,13 +331,14 @@ themselves, and their keys light.
 
 ## 11. ARP
 
-![The ARP page: the track LOOP, the note of each step as a mark, the scale A PENTA, and the knobs Root A, Scale PENTA, New - and Range 2 OCT](img/screen-arp.png "ARP")
+![The ARP page: the track LOW, the note of each step as a mark, the key and scale A PENTA in orange under the notes, and the knobs Root A, Scale PENTA, New TURN and Range 2 OCT](img/screen-arp.png "ARP")
 
-The notes of the selected track. The screen shows the note of each step.
+The notes of the selected track. The screen shows the note of each step, and under them the key and the scale in orange
+(for example A PENTA).
 
 - **K1 ROOT.** The key of the song. Changing it transposes every track with notes.
 - **K2 SCALE.** MINOR, PHRYGIAN, DORIAN, HARMONIC or PENTA.
-- **K3 NEW.** On the tracks with notes (LOW, TOM, METAL, LOOP, STAB, ATMOS), turn it to write new notes for the selected track from the scale.
+- **K3 NEW.** On the tracks with notes (LOW, TOM, METAL, LOOP, STAB, ATMOS), turn it to write new notes for the selected track from the scale. The knob reads TURN.
 - **K4 RANGE.** How many octaves the notes reach, 1 to 3.
 
 The white keys play the selected track.

@@ -108,7 +108,7 @@ static void song_plan(int slot, uint32_t at_bar)
 /* the energy at a phrase of the song (0..1) */
 static float energy_at(uint32_t ph, uint32_t nph)
 {
-    static const float INTRO[4] = {0.3f, 0.45f, 0.58f, 0.68f};
+    static const float INTRO[4] = {0.2f, 0.36f, 0.52f, 0.66f};
     static const float WAVE[4] = {0.0f, 0.08f, 0.15f, 0.05f};
     if (ph < 4u)
         return INTRO[ph];
@@ -147,6 +147,9 @@ static void arrange(void)
             continue;
         }
         if (H.in_break && (t == T_KICK || t == T_LOW))
+            out = 1;
+        if (ph == 0u && t == T_LOW)    /* (a song from its start: the kick and the hats first, the bass waits a
+                                        * phrase, as a record's intro for the mix) */
             out = 1;
         if (H.in_break && (t == T_ATMOS || t == T_STAB))
             out = 0;
