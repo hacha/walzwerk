@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# A first session's basics: in FLOW a track the hands keep out comes in once it is edited; an empty U slot is a new
+# song (the kick's four, nothing else); on STEP the chosen step's key again switches it on and off
+wait 2500
+expect mode 1
+tap PLAY
+wait 3000
+tapkey b1
+expect track 1
+expect out 1
+tap SEQ
+tapkey w2
+wait 2500
+expect out 0
+tap PLAY
+turn PRESET -8
+wait 1500
+expect steps 0
+tapkey b0
+expect steps 4369
+tap SEQ
+expect page 3
+tapkey w6
+tapkey w2
+expect steps 4369
+tapkey w2
+expect steps 4373
+tapkey w2
+expect steps 4369

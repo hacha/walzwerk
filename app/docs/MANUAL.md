@@ -152,7 +152,8 @@ HOME has the lanes and four knobs.
   there are fills before a new phrase, and now and then an effect. When the song has played through, it goes round again.
 - **AUTO.** AUTO PLAY, a DJ-like set of songs (see 7. AUTO PLAY).
 
-If you edit a track while the hands play, they leave that track alone for a while (16 bars).
+If you edit a track while the hands play, it comes in from the next bar, and the hands leave it alone for a while
+(16 bars).
 
 ### The white keys
 
@@ -164,6 +165,8 @@ On HOME the white keys 1 to 4 are:
 | 2 BREAK | From the next four bars the kick and the bass go. It ends by itself after a few phrases, or with DROP. |
 | 3 DROP | On the next four bars everything comes back at full strength. |
 | 4 NEXT | A new song like this one, blended in. In AUTO, the next song of the set, now. |
+
+In HAND, BREAK and DROP work from the next bar, and a break lasts until you press DROP.
 
 ---
 
@@ -210,6 +213,8 @@ The white keys switch the steps of the window on and off. SELECT, or OCT- and OC
 ![The STEP page: step 6 of 64 of the track LOW framed in orange, a bar for each step's strength, and the knobs Velocity 100, Chance 100%, Ratchet 1 and Note 0](img/screen-step.png "STEP")
 
 Choose a step with SELECT, or a white key. The selected step is framed in orange, and the knobs are for that step.
+Press the selected step's white key again to switch the step on or off. The knobs change a step that is off too, but you
+hear it only once the step is on.
 
 - **K1 VELOCITY.** How hard it sounds.
 - **K2 CHANCE.** How often it sounds, in percent.
@@ -223,8 +228,8 @@ Choose a step with SELECT, or a white key. The selected step is framed in orange
 A lock gives one step its own value for one of the sound's values (see 9. Shaping the sound). A track can lock up to four
 values, one in each lane. The white keys choose the step. SELECT chooses the lane.
 
-- **K1 PARAM.** Which value the lane locks.
-- **K2 VALUE.** The value of this step.
+- **K1 PARAM.** Which value the lane locks. The steps keep their values when you change it.
+- **K2 VALUE.** The value of this step. Turn it down past 0 and the step has no lock again.
 - **K3 CLEAR.** Turn it to clear the lane.
 
 ### 8.4 REC
@@ -365,10 +370,15 @@ start with (see 13. Songs).
 
 **PRESETS** chooses a song: U1 to U8 are your saved songs, then come 16 songs for each style. Turn it, and a moment after
 you stop, the song is taken. While the music plays, the song comes in from the next phrase, a part at a time. While it is
-stopped, the song is loaded at once. An empty U slot says so.
+stopped, the song is loaded at once. The song you had is replaced, so save it first if you want to keep it.
 
-**SAVE** on any page but GLO saves the song as it plays into the U slot that PRESETS shows. If PRESETS shows a style song,
-it goes into the first empty U slot. SAVE on GLO keeps the settings (see 12. GLO).
+An empty U slot shows NEW SONG. Take it and you get an empty song with the sounds of the style that plays: only the kick,
+on every beat. Write your own from there.
+
+**SAVE** on any page but GLO saves the song as it plays into the U slot that PRESETS shows, and the song is then called
+by its slot (U1 to U8). If PRESETS shows a style song, it goes into the first empty U slot. If all eight are full, SAVE
+says so and saves nothing: choose the slot to write over with PRESETS, then press SAVE. SAVE on GLO keeps the settings
+(see 12. GLO).
 
 ---
 

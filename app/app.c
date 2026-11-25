@@ -116,6 +116,7 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 #define HALF ((uint32_t)sizeof(wz_song_t) / 2u)
 static uint8_t user_has[NUSER];          /* a saved song in the slot */
 static char user_name[NUSER][12];
+static uint8_t user_style[NUSER];
 static PLAT_POOL wz_song_t song_io;      /* a saved song read or written whole */
 
 static void gen_preset(wz_song_t *s, int p)
@@ -185,6 +186,7 @@ static void user_scan(void)
         user_has[u] = 0;
         if (plat_store_head((uint32_t)(OBJ_SONG0 + 2 * u), s, 32) == 32 && s->magic == WZ_SONG_MAGIC) {
             user_has[u] = 1;
+            user_style[u] = (uint8_t)(s->style < WZ_NSTYLE ? s->style : 0);
             for (i = 0; i < 11; i++)
                 user_name[u][i] = s->name[i];
             user_name[u][11] = 0;
@@ -604,9 +606,13 @@ static void knob_turn(int k, int e)
     }
     case PG_LOCK * 4 + 1: {
         int lp = tr->lock_par[ui.lane], v = tr->lock[ui.lane][ui.step];
-        if (lp < WZ_NPAR) {
-            v = v == WZ_NOLOCK ? tr->par[lp] : v;
-            tr->lock[ui.lane][ui.step] = (uint8_t)clampi(v + e, 0, 100);
+        if (lp < WZ_NPAR) {            /* (none: from the track's value; at 0 turned on down: none again) */
+            if (v == WZ_NOLOCK)
+                tr->lock[ui.lane][ui.step] = (uint8_t)clampi(tr->par[lp] + e, 0, 100);
+            else if (v == 0 && e < 0)
+                tr->lock[ui.lane][ui.step] = WZ_NOLOCK;
+            else
+                tr->lock[ui.lane][ui.step] = (uint8_t)clampi(v + e, 0, 100);
         }
         break;
     }
@@ -643,6 +649,33 @@ static void knob_turn(int k, int e)
 }
 
 /* ------------------------------------------------------------ the presets --- */
+static const char *const STYLE_NAME[WZ_NSTYLE] = {"HYPNOTIC", "DEEP", "HARD GROOVE", "INDUSTRIAL"};
+
+/* an empty U slot's song: this style's sounds, every pattern empty but the kick's four, named for its slot */
+static void blank_song(wz_song_t *s, int u)
+{
+    const wz_song_t *c = cur_song();
+    int t, i, k;
+    wz_gen(s, c->style, c->root, (int)(wz.bpm * 10.0f + 0.5f), plat_ms() & 0xFFFFu);
+    for (t = 0; t < WZ_NTRACK; t++) {
+        wz_track_t *tr = &s->tr[t];
+        tr->len = 16;
+        for (i = 0; i < WZ_STEPS; i++) {
+            tr->step[i].v = 100;
+            tr->step[i].chance = 100;
+            tr->step[i].ratchet = 1;
+            tr->step[i].note = 0;
+            for (k = 0; k < WZ_NLOCK; k++)
+                tr->lock[k][i] = WZ_NOLOCK;
+        }
+        for (k = 0; k < WZ_NLOCK; k++)
+            tr->lock_par[k] = WZ_NOLOCK;
+    }
+    for (i = 0; i < 16; i += 4)
+        s->tr[T_KICK].step[i].v = (uint8_t)(WZ_ON | 120);
+    s->name[0] = 'U';
+    int_text(u + 1, s->name + 1);
+}
 static void preset_name(int p, char *out)
 {
     out[0] = 0;
@@ -650,7 +683,7 @@ static void preset_name(int p, char *out)
         out[0] = 'U';
         int_text(p + 1, out + 1);
         text_cat(out, " ");
-        text_cat(out, user_has[p] ? user_name[p] : "EMPTY");
+        text_cat(out, user_has[p] ? STYLE_NAME[user_style[p]] : "NEW SONG");
     } else {
         static const char *const PRE[WZ_NSTYLE] = {"HYPNOTIC ", "DEEP ", "HARD GROOVE ", "INDUSTRIAL "};
         int st = (p - NUSER) / NGEN, k = (p - NUSER) % NGEN + 1;
@@ -665,8 +698,6 @@ static int preset_take(int p)
 {
     int slot;
     wz_song_t *s;
-    if (p < NUSER && !user_has[p])
-        return 0;
     if (wz.playing) {
         if (wz_want_song)
             return -1;
@@ -674,10 +705,14 @@ static int preset_take(int p)
         slot = wz_free_slot();
         if (slot < 0)
             return -1;
-        if (p < NUSER && user_load(p, &song_io) != 0)
+        if (p < NUSER && !user_has[p])
+            blank_song(&song_io, p);
+        else if (p < NUSER && user_load(p, &song_io) != 0)
             return 0;
     } else {
-        if (p < NUSER && user_load(p, &song_io) != 0)
+        if (p < NUSER && !user_has[p])
+            blank_song(&song_io, p);
+        else if (p < NUSER && user_load(p, &song_io) != 0)
             return 0;
         int t;
         slot = wz_src[T_KICK] & 1;
@@ -703,13 +738,21 @@ static void save_song(void)
     for (i = 0; i < NUSER && u < 0; i++)
         if (!user_has[i])
             u = i;
-    if (u < 0)
-        u = 0;
+    if (u < 0) {                       /* (all eight kept: PRESETS chooses which to write over) */
+        app_say("U1-U8 FULL", "PRESETS: ONE");
+        return;
+    }
     song_io = *cur_song();
     for (i = 0; i < WZ_NTRACK; i++)    /* (the parts mid-move: each from where it plays) */
         song_io.tr[i] = trk(i)[0];
     song_io.bpm10 = (uint16_t)(wz.bpm * 10.0f + 0.5f);
+    for (i = 0; i < 12; i++)            /* (named for its slot: U1..U8) */
+        song_io.name[i] = 0;
+    song_io.name[0] = 'U';
+    int_text(u + 1, song_io.name + 1);
     if (user_save(u, &song_io) == 0) {
+        for (i = 0; i < 12; i++)
+            cur_song()->name[i] = song_io.name[i];
         user_scan();
         t[0] = 'U';
         int_text(u + 1, t + 1);
@@ -799,10 +842,18 @@ static void key_down(uint32_t key, int vel)
         }
         break;
     }
-    case PG_STEP: case PG_LOCK: {
+    case PG_STEP: case PG_LOCK: {      /* a step chosen; on STEP, the chosen one's key again: on or off */
+        wz_track_t *tr = sel_tr();
         int idx = ui.win[ui.track] * 16 + w;
-        if (idx < sel_tr()->len)
+        if (idx < tr->len) {
+            if (ui.page == PG_STEP && idx == ui.step) {
+                tr->step[idx].v ^= WZ_ON;
+                if (tr->step[idx].v & WZ_ON)
+                    tr->step[idx].v = (uint8_t)(WZ_ON | clampi(vel, 20, 127));
+                wz_touched(ui.track);
+            }
             ui.step = idx;
+        }
         break;
     }
     case PG_FX:
@@ -964,10 +1015,12 @@ static void input(void)
         int r = preset_take(ui.preset);
         if (r >= 0)
             ui.preset_shown = 0;
-        if (r > 0)
+        if (r > 0 && ui.preset < NUSER && !user_has[ui.preset])
+            app_say("NEW SONG", wz.playing ? "FROM THE PHRASE" : "READY");
+        else if (r > 0)
             app_say("NEXT", wz.playing ? "FROM THE PHRASE" : "LOADED");
         else if (r == 0)
-            app_say("SONG", "EMPTY SLOT");
+            app_say("SONG", "NOT READ");
     }
 }
 void app_input_only(void) { input(); }
@@ -1672,6 +1725,8 @@ int app_expect(const char *what, int *got)
         *got = wz_st.moving;
     else if (!strcmp(what, "amute"))
         *got = (int)wz_st.amute;
+    else if (!strcmp(what, "out"))        /* the hands keep the selected track out */
+        *got = (int)((wz_st.amute >> ui.track) & 1u);
     else if (!strcmp(what, "kick_out"))   /* the hands keep the kick out (a break) */
         *got = (int)(wz_st.amute & 1u);
     else if (!strcmp(what, "step"))

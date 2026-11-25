@@ -29,7 +29,7 @@ void app_say(const char *a, const char *b);
 void app_overload(void);
 void app_splash(void);
 
-/* the host simulator's checks: page, track, playing, mode, bar, song, moving, amute, step, steps, par, lock, rec,
+/* the host simulator's checks: page, track, playing, mode, bar, song, moving, amute, out, step, steps, par, lock, rec,
  * fx, mute, set, load, peak */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);

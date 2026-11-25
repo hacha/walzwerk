@@ -153,8 +153,8 @@ static void arrange(void)
             out = 1;
         if (H.in_break && (t == T_ATMOS || t == T_STAB))
             out = 0;
-        if (touched_lately(t))         /* turned by the user: left as it was */
-            out = (int)(amute >> t & 1u);
+        if (touched_lately(t))         /* edited by the user: it plays, as written */
+            out = 0;
         if (out)
             m |= 1u << t;
         else if (amute >> t & 1u) {    /* coming in: from thin, opening over two bars */
@@ -439,6 +439,11 @@ static void hands_bar(void)
         }
         if ((H.song_bar % 8u) == 0u || (H.cue_break == 1 && (H.song_bar % 4u) == 0u))
             arrange();                 /* (each phrase; the hand's BREAK on the next four bars) */
+        for (t = 0; t < WZ_NTRACK; t++)   /* a track the user edits comes in on the next bar, not the next phrase */
+            if (touched_lately(t) && (amute >> t & 1u) && !(H.moving && wz_src[t] == H.dst)) {
+                amute &= ~(1u << t);
+                xh_t[t] = 0.0f;        /* (full, at once: it is being worked on) */
+            }
         {                              /* a tone swept slowly: a sine of 32 bars */
             H.sweep_ph += 1.0f / 32.0f;
             if (H.sweep_ph >= 1.0f)
