@@ -201,7 +201,7 @@ SEQ ボタンには TRIG、STEP、LOCK の3ページがあります。どれも�
 
 ### 8.1 TRIG
 
-![TRIG ページ。LOW トラック、64ステップの窓 1-16 を表示、下に Length 64、Rotate < >、Late 0、Swing 29 のノブ](img/screen-trig.png "TRIG")
+![TRIG ページ。LOW トラック、64ステップの窓 1-16 を表示、下に Length 64、Rotate < >、Late 0、Swing 39 のノブ](img/screen-trig.png "TRIG")
 
 白鍵で、窓のステップを入れたり切ったりします。トラックが16ステップより長いときは、SELECT か OCT- / OCT+ で窓を次の16ステップへ動かします。
 
@@ -352,7 +352,7 @@ FLOW と AUTO では、手がエフェクトのいくつかを自分で鳴らす
 
 ## 12. GLO
 
-![GLO ページ。LOAD 0% と PEAK 0%、2 CORES と 0 XRUN、各トラックとバスの負荷、下に Tempo 133.0、Swing 29、Lights LOW のノブ](img/screen-glo.png "GLO")
+![GLO ページ。LOAD 0% と PEAK 0%、2 CORES と 0 XRUN、各トラックとバスの負荷、下に Tempo 133.0、Swing 39、Lights LOW のノブ](img/screen-glo.png "GLO")
 
 - **K1 TEMPO。** テンポ。1分あたりの拍数で、80〜180。FLOW と AUTO では、曲が次の曲へ溶け合う間、テンポは新しい曲のテンポへ滑らかに移ります。
 - **K2 SWING。** 曲のスウィング。

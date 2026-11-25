@@ -213,7 +213,7 @@ The SEQ button has three pages: TRIG, STEP and LOCK. They work on the selected t
 
 ### 8.1 TRIG
 
-![The TRIG page: the LOW track, 64 steps long, the window 1-16 shown, and the knobs Length 64, Rotate < >, Late 0 and Swing 29](img/screen-trig.png "TRIG")
+![The TRIG page: the LOW track, 64 steps long, the window 1-16 shown, and the knobs Length 64, Rotate < >, Late 0 and Swing 39](img/screen-trig.png "TRIG")
 
 The white keys switch the steps of the window on and off. SELECT, or OCT- and OCT+, moves the window to the next
 16 steps when the track is longer than 16.
@@ -378,7 +378,7 @@ The white keys play the selected track.
 
 ## 12. GLO
 
-![The GLO page: LOAD 0% and PEAK 0%, 2 CORES and 0 XRUN, the load of each track and of the bus, and the knobs Tempo 133.0, Swing 29 and Lights LOW](img/screen-glo.png "GLO")
+![The GLO page: LOAD 0% and PEAK 0%, 2 CORES and 0 XRUN, the load of each track and of the bus, and the knobs Tempo 133.0, Swing 39 and Lights LOW](img/screen-glo.png "GLO")
 
 - **K1 TEMPO.** The tempo, 80 to 180 beats per minute. In FLOW and AUTO, while one song blends into the next, the
   tempo glides to the new song's.
