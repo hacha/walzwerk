@@ -1,0 +1,376 @@
+# Walzwerk
+
+[日本語](MANUAL.ja.md)
+
+Walzwerk is a techno groovebox and a generative techno player for the M-VAVE FM-1. Eleven tracks play on a grid of
+sixteenth steps: a kick, a bass, percussion, a hypnotic line, chords and a held atmosphere. You can write every step
+yourself, let "the hands" arrange the song as it plays, or start AUTO PLAY and let a whole set of songs play out, one
+blended into the next. Four styles, from deep and hypnotic to hard and industrial, set what the songs sound like.
+
+![The HOME page while it plays: the song GRV-011 and the mode HAND at 133 BPM in the header, eleven lanes of steps from KICK to ATMOS with the LOOP lane selected, and the four knobs Filter OPEN, Space 50, Drive 30 and Mode HAND](img/screen-home.png "HOME, playing")
+
+---
+
+## Contents
+
+1. Install
+2. Starting up
+3. The screen
+4. Controls
+5. Tracks and styles
+6. HOME and the modes
+7. AUTO PLAY
+8. Writing a pattern
+9. Shaping the sound
+10. FX
+11. ARP
+12. GLO
+13. Songs
+14. Licence
+
+---
+
+## 1. Install
+
+This is a development build. Build it from the source and write it to the FM-1: connect the FM-1 by USB and run
+`./build.sh`, then `./install.sh`.
+
+Walzwerk keeps only its own settings and songs. It doesn't read what the stock firmware saved, and that may not be there
+when you go back to it, so back it up first.
+
+You install it at your own risk. To go back to the stock firmware, use M-VAVE's own firmware file through fm1-base's
+installer.
+
+---
+
+## 2. Starting up
+
+Switch the FM-1 on, and press PLAY to start or stop the music.
+
+The first song is the first HYPNOTIC song, or the one you saved as the song to start with (see 12. GLO).
+
+---
+
+## 3. The screen
+
+1. **The header.** The name of the song: a style prefix and a number (HYP-, DEEP-, GRV-, IND-), or U1 to U8 for your own. While one song is blended into the next, it also shows `>` and the next song's name in small type (see
+   7. AUTO PLAY). At the right, the mode (see 6. HOME and the modes) and the tempo in beats per minute. While REC takes,
+   REC shows in place of the mode (see 8.4). For a moment after you do something, a short message takes the header's
+   place.
+2. **The page.** What each page shows is described in its own section.
+3. **The page bar.** The name of the page, and small squares for the pages of that button, with the shown one lit. At the
+   right, the selected track.
+4. **The knobs.** The name and the value of K1 to K4. A value turns white while you turn it.
+
+The lanes of HOME are the heart of the screen: one lane for each of the eleven tracks, each with its steps. A step glows
+white-hot as it sounds. The roller marks above and below the lanes show the sixteenth that is playing. The selected
+track has a thin frame. A track whose name is struck through is out: you muted it, or the hands left it out of the
+arrangement.
+
+![HOME during a break: the names KICK and LOW are struck through and their lanes are dark, the other lanes go on](img/screen-home_break.png "HOME, in a break")
+
+---
+
+## 4. Controls
+
+**Every button opens what its print says.** Press it again, or press OCT- or OCT+, for the button's next page.
+The button is lit while one of its pages shows.
+
+| Button | Pages |
+| --- | --- |
+| HOME | HOME, AUTO |
+| SEQ | TRIG, STEP, LOCK |
+| EDIT | EDIT 1, EDIT 2 |
+| ENV | ENV |
+| LFO | LFO |
+| SEL | MIX |
+| FX | FX |
+| ARP | ARP |
+| GLO | GLO |
+
+| Control | What it does |
+| --- | --- |
+| MASTER | The volume. |
+| SELECT | Moves within a page: the step on STEP, the lane on LOCK, the window of 16 steps on TRIG. |
+| ALGORITHM | Picks the track, on every page. |
+| PRESETS | Picks the song (see 13. Songs). |
+| K1 to K4 | The four knobs of the page that is shown. |
+| OCT- · OCT+ | The next or the previous page of a button. On TRIG, STEP and LOCK they move to the next or the previous 16 steps instead, when the track is longer than 16 (press SEQ again for the next page). |
+| White keys | Their job depends on the page (see the pages). |
+| Black keys | Pick the track: KICK to ATMOS, from left to right. On FX they mute and unmute the tracks instead (see 10. FX). |
+| SAVE | Saves (see 13. Songs). |
+| REC | Writes what you turn into a track (see 8.4). |
+| PLAY | Plays or stops. |
+
+No button needs to be held with another.
+
+---
+
+## 5. Tracks and styles
+
+Walzwerk has eleven tracks:
+
+| Track | What it plays |
+| --- | --- |
+| KICK | The kick. |
+| LOW | The bass. |
+| CLAP | The clap. |
+| HAT | The closed hat. |
+| OPEN | The open hat. |
+| RIDE | The ride. |
+| TOM | The toms. |
+| METAL | Struck metal and FM percussion. |
+| LOOP | A hypnotic line of synth. |
+| STAB | Chords. |
+| ATMOS | Air, a held sound. |
+
+Every track can be 1 to 64 steps long, so lines of different lengths slip against each other.
+
+Every song has one of four styles:
+
+- **HYPNOTIC.** A few notes repeating, slowly opening.
+- **DEEP.** Dub chords thrown into the echo, offbeat hats and a softer kick.
+- **HARD GROOVE.** Swung sixteenth hats, rolling toms and ghost kicks.
+- **INDUSTRIAL.** A driven kick and bass, metallic hits and loops of odd lengths.
+
+---
+
+## 6. HOME and the modes
+
+HOME has the lanes and four knobs.
+
+- **K1 FILTER.** Turned left it is a low-pass filter, turned right a high-pass filter. In the middle it is open (OPEN).
+- **K2 SPACE.** How much of the echo and the reverb comes back.
+- **K3 DRIVE.** How hard the whole mix is driven.
+- **K4 MODE.** HAND, FLOW or AUTO.
+
+### The three modes
+
+- **HAND.** Everything plays as written. Nothing is changed for you.
+- **FLOW** (the default). The hands arrange the song. Parts come in and drop out with the phrases, there are breaks,
+  there are fills before a new phrase, and now and then an effect. When the song has played through, it goes round again.
+- **AUTO.** AUTO PLAY, a DJ-like set of songs (see 7. AUTO PLAY).
+
+If you edit a track while the hands play, they leave that track alone for a while (16 bars).
+
+### The white keys
+
+On HOME the white keys 1 to 4 are:
+
+| Key | What it does |
+| --- | --- |
+| 1 FILL | A fill at the end of the bar. |
+| 2 BREAK | From the next four bars the kick and the bass go. It ends by itself after a few phrases, or with DROP. |
+| 3 DROP | On the next four bars everything comes back at full strength. |
+| 4 NEXT | A new song like this one, blended in. In AUTO, the next song of the set, now. |
+
+---
+
+## 7. AUTO PLAY
+
+AUTO PLAY is a DJ-like set. Press HOME again to reach the AUTO page. To start a set, turn MODE (K4, on HOME or on AUTO) to AUTO while the music plays, or set AUTO and press PLAY. The set begins then. Turn MODE to anything else and the set ends; the music keeps playing in that mode.
+
+![The AUTO page: AUTO OFF, SONG 1 HARD GROOVE, 0 MIN, the shape of the set above, and the knobs Length 60 MIN, Seed NEW, Hands 50 and Mode HAND](img/screen-auto.png "AUTO")
+
+- **K1 LENGTH.** The set lasts 30, 60 or 90 minutes, or goes on without end.
+- **K2 SEED.** NEW plays a different set each time. A number plays the same set again.
+- **K3 HANDS.** How often the hands play effects, 0 to 100 (default 50; at 0 they play none). See 10. FX.
+- **K4 MODE.** As on HOME.
+
+The shape on the page is the set's arc: how its energy rises and falls over its length, lit where the set has already gone.
+
+Songs follow one another. Each is blended into the next a part at a time over about a minute and a half: hats first,
+then the percussion, the lines and chords, the bass, and the kick last. The tempo rises through the set and eases at
+the end. The styles move from deep and hypnotic towards hard groove and industrial, and back. The last song plays out,
+thinning to the kick, and the set stops.
+
+NEXT on HOME takes the next song of the set at once (see 6. HOME and the modes).
+
+---
+
+## 8. Writing a pattern
+
+The SEQ button has three pages: TRIG, STEP and LOCK. They work on the selected track (ALGORITHM or a black key picks it).
+
+### 8.1 TRIG
+
+![The TRIG page: the LOOP track, 64 steps long, the window 1-16 shown, and the knobs Length 64, Rotate < >, Late 0 and Swing 29](img/screen-trig.png "TRIG")
+
+The white keys switch the steps of the window on and off. SELECT, or OCT- and OCT+, moves the window to the next
+16 steps when the track is longer than 16.
+
+- **K1 LENGTH.** How many steps the track has, 1 to 64.
+- **K2 ROTATE.** Turn it either way to shift the pattern by a step.
+- **K3 LATE.** Pushes the whole track behind the beat, 0 to 50 (at 50, half a sixteenth).
+- **K4 SWING.** The swing of the song.
+
+### 8.2 STEP
+
+![The STEP page: step 6 of 64 of the track LOOP, a bar for each step's strength, and the knobs Velocity 75, Chance 100%, Ratchet 1 and Note -7](img/screen-step.png "STEP")
+
+Choose a step with SELECT, or a white key. The knobs are for that step.
+
+- **K1 VELOCITY.** How hard it sounds.
+- **K2 CHANCE.** How often it sounds, in percent.
+- **K3 RATCHET.** How many hits it is split into, 1 to 4.
+- **K4 NOTE.** The note, in semitones up or down from the track's root note.
+
+### 8.3 LOCK
+
+![The LOCK page: the step 6 of the track LOOP, four empty lanes, and the knobs Param NONE, Value -, Clear LANE](img/screen-lock.png "LOCK")
+
+A lock gives one step its own value for one of the sound's values (see 9. Shaping the sound). A track can lock up to four
+values, one in each lane. The white keys choose the step. SELECT chooses the lane.
+
+- **K1 PARAM.** Which value the lane locks.
+- **K2 VALUE.** The value of this step.
+- **K3 CLEAR.** Turn it to clear the lane.
+
+### 8.4 REC
+
+Tap REC and, from the next bar, for one turn of the selected track's pattern, the values you turn on EDIT, ENV, LFO and
+MIX are written into that track's steps as locks. Each step keeps its own value. Tap REC again to stop.
+
+On TRIG, while REC takes, the white keys put hits on the step that is playing, with the strength you play them. Tracks
+that play notes take the note of the key.
+
+Hold REC for about a second to clear the selected track's locks. The LOCK page shows them.
+
+---
+
+## 9. Shaping the sound
+
+On EDIT, ENV, LFO and MIX, the knobs belong to the selected track. The white keys play the selected track, in its
+scale (the 8th white key is the root; on the drum tracks the keys tune the hit by the same steps), so you can hear what you do, also while the music is stopped.
+
+### 9.1 EDIT
+
+![The EDIT 1 page: the track LOOP with its four values WAVE 42, CUTOFF 34, RES 32 and DRIVE 25 as bars](img/screen-edit1.png "EDIT 1")
+
+EDIT has two pages of four knobs each, eight sound values for each track. The names differ from track to track.
+
+| Track | EDIT 1 | EDIT 2 | ENV: K3, K4 |
+| --- | --- | --- | --- |
+| KICK | TUNE, DRIVE, CLICK, TONE | HOLD, RUMBLE, DUCK, GRIT | PUNCH, SWEEP |
+| LOW | WAVE, CUTOFF, RES, DRIVE | FM, SUB, DETUNE, GLIDE | ENV AMT, ENV TIME |
+| CLAP | TONE, SPREAD, BURSTS, DRIVE | SNARE, BODY, COLOR, ROOM | BEND, BEND TIME |
+| HAT, OPEN, RIDE | TONE, METAL, RES, PITCH | BELL, DRIVE, SPREAD, GRIT | SWEEP, SWP TIME |
+| TOM | TUNE, TONE, NOISE, DRIVE | LOWPASS, SPREAD, RING, GRIT | BEND, BEND TIME |
+| METAL | PITCH, RATIO, INDEX, NOISE | FILTER, RES, DRIVE, SPREAD | STRIKE, STRK TIME |
+| LOOP | WAVE, CUTOFF, RES, DRIVE | DETUNE, OCTAVE, ACCENT, GLIDE | ENV AMT, ENV TIME |
+| STAB | CHORD, CUTOFF, RES, DETUNE | VOICES, SPREAD, DRIVE, WAVE | ENV AMT, ENV TIME |
+| ATMOS | COLOR, MOTION, DRONE, RES | TUNE, AIR, DARK, GRIT | BLOOM, BLM TIME |
+
+### 9.2 ENV
+
+![The ENV page: the track LOOP, the shape of its envelope above, and the knobs Attack 0, Decay 27, Env Amt 45 and Env Time 30](img/screen-env.png "ENV")
+
+The shape of the sound. ATTACK and DECAY are the same for every track. The other two knobs set the envelope that moves
+the track's pitch or its filter: how far it moves and how long it takes. Their names are in the last column of the table
+above.
+
+### 9.3 LFO
+
+![The LFO page: the track HAT, a sine wave above, and the knobs Rate 8 BARS, Shape SINE, Dest TONE and Depth 15](img/screen-lfo.png "LFO")
+
+A slow movement for the selected track, in time with the music.
+
+- **K1 RATE.** From a sixteenth step to 16 bars.
+- **K2 SHAPE.** SINE, TRI, DOWN, UP, SQUARE or RANDOM.
+- **K3 DEST.** Where it goes: TONE, DECAY, PITCH, LEVEL, PAN, ECHO, MOD or DRIVE.
+- **K4 DEPTH.** How much.
+
+### 9.4 MIX
+
+![The MIX page: the eleven channels side by side with their levels and meters, the track HAT selected, and the knobs Level 50, Pan R3, Echo 5 and Reverb 10](img/screen-mix.png "MIX")
+
+The eleven channels side by side, each with its meter. The knobs are for the selected track.
+
+- **K1 LEVEL.** How loud it is.
+- **K2 PAN.** Where it stands, L, C or R.
+- **K3 ECHO.** How much of it goes into the echo.
+- **K4 REVERB.** How much of it goes into the reverb.
+
+---
+
+## 10. FX
+
+![The FX page: sixteen effect pads in four rows, REPEAT, FILTER, SPACE and TENSION, with HP and WASH lit, a strip of the eleven tracks below with KI lit, and the knobs Time 3/16, Feedback 45, Size 55 and Rumble 60](img/screen-fx.png "FX")
+
+The knobs set the echo and the reverb of the whole mix.
+
+- **K1 TIME.** The length of the echo's delay.
+- **K2 FEEDBACK.** How long the echo goes on.
+- **K3 SIZE.** The size of the reverb.
+- **K4 RUMBLE.** The low tail of the reverb under the kick.
+
+The white keys are sixteen effects. Each one works while you hold it.
+
+| Row | Key | What it does |
+| --- | --- | --- |
+| REPEAT | 1/4, 1/8, 1/16, 1/32 | Repeats the last beat, eighth or sixteenth, or doubles the hits. |
+| FILTER | LP, HP | Close the whole mix over a bar. |
+| | BAND | Sweeps a band up over two bars. |
+| | LOW CUT | Takes the lows away. |
+| SPACE | THROW | Sends everything into the echo. |
+| | WASH | Sends everything into a long reverb. |
+| | DUB | Lets the echo spiral, darker. |
+| | FREEZE | Holds the reverb as it is. |
+| TENSION | RISER | A noise rising over two bars. |
+| | ROLL | A fill, a clap roll and toms, for as long as you hold it. |
+| | GATE | Chops each sixteenth. |
+| | CRUSH | A rougher, lo-fi sound. |
+
+On this page the black keys mute and unmute the tracks. In FLOW and AUTO the hands sometimes play some of these
+themselves, and their keys light.
+
+---
+
+## 11. ARP
+
+![The ARP page: the track LOOP, the note of each step as a mark, the scale A PENTA, and the knobs Root A, Scale PENTA, New - and Range 2 OCT](img/screen-arp.png "ARP")
+
+The notes of the selected track. The screen shows the note of each step.
+
+- **K1 ROOT.** The key of the song. Changing it transposes every track with notes.
+- **K2 SCALE.** MINOR, PHRYGIAN, DORIAN, HARMONIC or PENTA.
+- **K3 NEW.** On the tracks with notes (LOW, TOM, METAL, LOOP, STAB, ATMOS), turn it to write new notes for the selected track from the scale.
+- **K4 RANGE.** How many octaves the notes reach, 1 to 3.
+
+The white keys play the selected track.
+
+---
+
+## 12. GLO
+
+![The GLO page: LOAD 0% and PEAK 0%, 2 CORES and 0 XRUN, the load of each track and of the bus, and the knobs Tempo 133.0, Swing 29 and Lights LOW](img/screen-glo.png "GLO")
+
+- **K1 TEMPO.** The tempo, in beats per minute.
+- **K2 SWING.** The swing of the song.
+- **K3 LIGHTS.** How brightly the buttons glow: OFF, LOW or HIGH.
+
+LOAD and PEAK show how much of the sound engine's time is used, for the whole sound and for each track. If it nears 90%,
+the sound may break up.
+
+SAVE on this page keeps the settings: the mode, the AUTO settings, the knobs of HOME and FX, the lights, and the song to
+start with (see 13. Songs).
+
+---
+
+## 13. Songs
+
+**PRESETS** chooses a song: U1 to U8 are your saved songs, then come 16 songs for each style. Turn it, and a moment after
+you stop, the song is taken. While the music plays, the song comes in from the next phrase, a part at a time. While it is
+stopped, the song is loaded at once. An empty U slot says so.
+
+**SAVE** on any page but GLO saves the song as it plays into the U slot that PRESETS shows. If PRESETS shows a style song,
+it goes into the first empty U slot. SAVE on GLO keeps the settings (see 12. GLO).
+
+---
+
+## 14. Licence
+
+Walzwerk is GPL-3.0-only. It is built on fm1-base and felucca-bsp, which come from Felucca by Leo Kuroshita, Hügelton
+Instruments, and it was started from fm1-base's template by Charles Vestal.
+
+M-VAVE and FM-1 are trademarks of their owners. Walzwerk is not affiliated with M-VAVE.
