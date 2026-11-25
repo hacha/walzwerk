@@ -117,6 +117,7 @@ typedef struct {
     volatile uint32_t set_total;       /* its planned bars (0: endless) */
     volatile uint16_t set_seed;        /* its number (SEED's: NEW's too, to play it again) */
     volatile uint8_t moving;           /* a move to the other song under way */
+    volatile uint8_t move_dst;         /* its slot */
     volatile float bpm_now;
     volatile uint32_t ticks[WZ_NTRACK + 2];   /* the render's time, each track's, the voices' extra, the bus's
                                                * (plat_ticks24: the UI takes and clears them) */

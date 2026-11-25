@@ -240,6 +240,7 @@ void wz_move_to_other(int bars)
     H.mv_len = 6u * q;
     H.mv_glide = H.swap_at[T_KICK] > 0 && (uint32_t)H.swap_at[T_KICK] < 4u * q ? (uint32_t)H.swap_at[T_KICK] : 4u * q;
     H.dst = (uint8_t)to;
+    wz_st.move_dst = (uint8_t)to;
     H.bpm_from = clampf(wz.bpm, 80.0f, 180.0f);   /* (the tempo playing: GLO may have moved it) */
     H.bpm_to = (float)b->bpm10 * 0.1f;
     wz_st.moving = 1;

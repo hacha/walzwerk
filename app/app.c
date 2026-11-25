@@ -1301,11 +1301,15 @@ static void draw_edit(uint32_t now)
         for (k = 0; k < 4; k++) {
             int p = knob_par(pg, k), y = 46 + k * 19, v = p >= 0 ? sel_tr()->par[p] : 0;
             int hot = cur && now - ui.turned_at[k] < 600u;
+            int w, bw;
             cv_text(x, y, &FONT_T, knob_label(pg, k), hot ? C_HOT : cur ? C_LABEL : C_STEEL);
-            draw_bar(x + 46, y + 3, 44, 6, v, 100,
-                     hot ? heat(210 + v / 2) : cur ? heat(70 + v * 140 / 100) : mix565(C_LANE, C_STEEL, 150));
             knob_text(pg, k, t);
-            cv_text(x + 94, y, &FONT_T, t, hot ? C_HOT : cur ? C_ORANGE : C_STEEL);
+            w = text_w(&FONT_T, t);
+            bw = w > 20 ? clampi(62 - w, 12, 44) : 44;   /* (a long value, as OCTAVES: the bar shorter, the value
+                                                       * clear of the next column) */
+            draw_bar(x + 46, y + 3, bw, 6, v, 100,
+                     hot ? heat(210 + v / 2) : cur ? heat(70 + v * 140 / 100) : mix565(C_LANE, C_STEEL, 150));
+            cv_text(w > 20 ? x + 50 + bw : x + 94, y, &FONT_T, t, hot ? C_HOT : cur ? C_ORANGE : C_STEEL);
         }
     }
 }
@@ -1440,7 +1444,7 @@ static void draw_step(void)
     int_cat(t, ui.step + 1);
     text_cat(t, " / ");
     int_cat(t, tr->len);
-    cv_text(8, 124, &FONT_T, t, C_LABEL);
+    cv_text(8, 128, &FONT_T, t, C_LABEL);
 }
 
 static void draw_lock(void)
@@ -1488,8 +1492,15 @@ static void draw_auto(void)
     t[0] = 0;
     text_cat(t, "SONG ");
     int_cat(t, wz_st.song_n ? wz_st.song_n : 1);
-    text_cat(t, "   ");
-    text_cat(t, wz_style_name(cur_song()->style));
+    if (wz_st.moving && wz.mode == MODE_AUTO) {   /* (blending into the next) */
+        text_cat(t, " > ");
+        int_cat(t, (wz_st.song_n ? wz_st.song_n : 1) + 1);
+        text_cat(t, "   ");
+        text_cat(t, wz_style_name(wz_song[wz_st.move_dst & 1u].style));
+    } else {
+        text_cat(t, "   ");
+        text_cat(t, wz_style_name(cur_song()->style));
+    }
     cv_text(8, 36, &FONT_XS, t, C_ORANGE);
     t[0] = 0;
     int_text((int32_t)(bars * 4u / bpm), t);
@@ -1682,7 +1693,10 @@ static void draw_knobs(uint32_t now)
         cv_text(x, 18, &FONT_T, lab, C_LABEL);
         knob_text(ui.page, k, t);
         /* (a long value in the small letters: a gap kept to the next knob's) */
-        cv_text(x, 34, text_w(&FONT_B, t) <= 52 ? &FONT_B : &FONT_T, t, hot ? C_HOT : C_ORANGE);
+        if (text_w(&FONT_B, t) <= 52)
+            cv_text(x, 34, &FONT_B, t, hot ? C_HOT : C_ORANGE);
+        else
+            cv_text(x, 37, &FONT_T, t, hot ? C_HOT : C_ORANGE);
     }
     cv_blit(0, 176);
 }

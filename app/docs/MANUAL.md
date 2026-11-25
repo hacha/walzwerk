@@ -185,6 +185,9 @@ AUTO PLAY is a DJ-like set. Press HOME again to reach the AUTO page. To start a 
 
 ![The AUTO page: AUTO OFF, SONG 1 HARD GROOVE, 0 MIN, the shape of the set above, and the knobs Length 60 MIN, Seed NEW, Hands 50 and Mode HAND](img/screen-auto.png "AUTO")
 
+The page shows the song's number in the set and its style (while it blends into the next, SONG 1 > 2 and the next
+one's style), the minutes played, and the set's shape: its rise and fall, the part played lit.
+
 - **K1 LENGTH.** The set lasts 30, 60 or 90 minutes, or goes on without end. It counts from the next set you start.
 - **K2 SEED.** NEW plays a different set each time; while it plays, the knob shows its number (NEW 27, say). A number
   plays the same set again, if it starts from the same song. It counts from the next set you start.
