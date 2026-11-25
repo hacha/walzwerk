@@ -1,4 +1,4 @@
-# Walzwerk's build settings (fm1-base's tools/build.py: ./build.sh). For now: the CPU bench (dsp/bench.c).
+# Walzwerk's build settings (fm1-base's tools/build.py: ./build.sh).
 name = "WALZWERK"              # the build's files: walzwerk.fwsc
 id_prefix = "FM-1_1614"        # package identity (each firmware its own): dev FM-1_161400, releases FM-1_1614XXYYZZ
 usb_manufacturer = "Walzwerk"
@@ -13,3 +13,7 @@ licence = "GPL-3.0-only"
 author = "hacha"
 usb_audio_in = true            # the music recordable over USB (as RhinoTiger)
 usb_audio_out = false
+tagline = "A techno groovebox and a generative techno player for the FM-1"
+description = "Walzwerk is a techno groovebox for the M-VAVE FM-1: eleven tracks of synthesized drums, bass, a hypnotic line, chords and air on a step sequencer with per-step locks, in four styles from deep and hypnotic to hard groove and industrial. Write every step yourself, let the hands arrange the song as it plays, or start AUTO PLAY for a DJ-like set of songs blended one into the next."
+tags = ["groovebox", "sequencer", "drum-machine", "generative"]
+screenshot = "app/docs/img/screen-home.png"

@@ -11,6 +11,7 @@
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
 #define APP_OVERLOAD                     /* app_overload: the render over 90 % of its time (counted, shown on GLO) */
 #define APP_TOUCH                        /* velocity and pressure from the keys (lib/touch.h): a step's velocity */
+#define APP_SPLASH                       /* app_splash: the name over a glowing strip between two rolls, at boot */
 
 /* the store: the settings, the panel calibration (the platform's), and eight songs of two halves each */
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_SONG0, OBJ_NOBJ = OBJ_SONG0 + 16 };
@@ -26,12 +27,13 @@ void app_frame(void);
 void app_input_only(void);
 void app_say(const char *a, const char *b);
 void app_overload(void);
+void app_splash(void);
 
 /* the host simulator's checks: page, track, playing, mode, bar, song, moving, amute, step, steps, par, lock, rec,
  * fx, mute, set, load, peak */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);
-/* the host's own commands: "dump" (the song playing, as text: its tracks' steps and sounds), "gen STYLE SEED" (a song
+/* the host's own commands: "dump" (the song playing, as text: its tracks' steps and sounds), "splash" (the boot's screen), "gen STYLE SEED" (a song
  * made into the slot playing, stopped) */
 #define APP_HOST_CMD
 int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d);

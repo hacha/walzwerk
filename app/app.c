@@ -1398,6 +1398,38 @@ static void draw_main(uint32_t now)
     cv_blit(0, 32);
 }
 
+/* the boot's screen: black, the name white-hot, under it a strip glowing from ember to white between two steel
+ * rolls (a rolling mill's pass) */
+void app_splash(void)
+{
+    int b, x, y;
+    for (b = 0; b < 2; b++) {
+        cv_begin(240, 120, C_BLACK);
+        if (b == 0) {
+            int32_t w = text_w(&FONT_L, "WALZWERK");
+            cv_text((240 - w) / 2, 70, &FONT_L, "WALZWERK", C_HOT);
+        } else {
+            for (x = 0; x < 240; x++) {   /* the strip: hottest where it leaves the rolls */
+                int d = x < 120 ? 120 - x : x - 120, h = 255 - d * 2;
+                cv_rect(x, 34, 1, 5, heat(h < 40 ? 40 : h));
+            }
+            for (y = -12; y <= 12; y++) {   /* the rolls: two steel discs, touching the strip above and below */
+                int r = 12 * 12 - y * y, hw = 0;
+                uint16_t c = y < -8 || y > 8 ? C_FAINT : y < -3 ? C_STEEL : mix565(C_STEEL, C_LABEL, 60);
+                while ((hw + 1) * (hw + 1) <= r)
+                    hw++;
+                cv_rect(120 - hw, 21 + y, 2 * hw + 1, 1, c);
+                cv_rect(120 - hw, 52 + y, 2 * hw + 1, 1, c);
+            }
+            {
+                int32_t w = text_w(&FONT_XS, "TECHNO");
+                cv_text((240 - w) / 2, 80, &FONT_XS, "TECHNO", C_LABEL);
+            }
+        }
+        cv_blit(0, b * 120);
+    }
+}
+
 /* the rule and the knobs: the page, where it is among its button's, the track; the four values */
 static void draw_knobs(uint32_t now)
 {
@@ -1606,6 +1638,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     (void)c, (void)d;
     if (!strcmp(cmd, "dump")) {
         dump_song(cur_song());
+        return 1;
+    }
+    if (!strcmp(cmd, "splash")) {      /* the boot's screen, drawn now (the host boots without it) */
+        app_splash();
         return 1;
     }
     if (!strcmp(cmd, "gen")) {         /* gen STYLE SEED: into the slot playing (stopped) */
