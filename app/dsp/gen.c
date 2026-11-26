@@ -677,6 +677,46 @@ static void stab(wz_track_t *tr, int style, const int8_t sc[7])
     }
 }
 
+/* the air's character, a song each whatever its style: wind (noise through the swaying band-passes), a howl (the
+ * band-passes resonant, sweeping slowly), a dark drone (the two saws at an interval, the noise low under them) or a
+ * drone with a crackle over it (GRIT's few clicks a second); the style keeps only its level. From a stream of its
+ * own: the rest of the song as it was */
+static void atmos_kind(wz_track_t *tr)
+{
+    static const uint8_t GAIN[4] = {95, 95, 84, 97};   /* (each kind level with the others: tools/balance.py) */
+    uint32_t keep = g_rng;
+    int kind, lv = tr->par[P_LEVEL];
+    g_rng = keep * 0x9E3779B1u ^ 0x5BD1E995u;
+    if (!g_rng)
+        g_rng = 1;
+    rr(), rr();
+    kind = rn(0, 99);
+    kind = kind < 25 ? 0 : kind < 45 ? 2 : kind < 75 ? 1 : 3;   /* (the drones more than half the songs) */
+    switch (kind) {
+    case 0:
+        jit(tr, P_E0, 25, 60), jit(tr, P_E1, 25, 55), jit(tr, P_E2, 10, 30), jit(tr, P_E3, 25, 50);
+        jit(tr, P_E5, 25, 45), jit(tr, P_E6, 30, 50), set(tr, P_E7, 0), jit(tr, P_MOD, 20, 40);
+        break;
+    case 1:
+        jit(tr, P_E0, 20, 45), jit(tr, P_E1, 10, 30), jit(tr, P_E2, 75, 95), jit(tr, P_E3, 20, 40);
+        jit(tr, P_E5, 0, 15), jit(tr, P_E6, 30, 60), set(tr, P_E7, 0), jit(tr, P_MOD, 30, 60);
+        break;
+    case 2:
+        jit(tr, P_E0, 30, 70), jit(tr, P_E1, 10, 35), jit(tr, P_E2, 20, 45), jit(tr, P_E3, 80, 100);
+        jit(tr, P_E5, 5, 20), jit(tr, P_E6, 25, 45), set(tr, P_E7, 0), jit(tr, P_MOD, 40, 70);
+        jit(tr, P_MTIME, 50, 80);
+        break;
+    default:                           /* (GRIT 18..32: a click in 256 samples, about 190 a second) */
+        jit(tr, P_E0, 50, 85), jit(tr, P_E1, 10, 30), jit(tr, P_E2, 65, 85), jit(tr, P_E3, 15, 35);
+        jit(tr, P_E5, 0, 5), jit(tr, P_E6, 25, 50), jit(tr, P_E7, 18, 32), jit(tr, P_MOD, 20, 40);
+        break;
+    }
+    set(tr, P_E4, rn(0, 4) * 100 / 6 + 8);   /* (the drone's interval: a fifth, an octave, a fourth, a seventh or a
+                                              * third) */
+    set(tr, P_LEVEL, lv * GAIN[kind] / 100);
+    g_rng = keep;
+}
+
 static void atmos(wz_track_t *tr, int style)
 {
     clear(tr);
@@ -694,6 +734,7 @@ static void atmos(wz_track_t *tr, int style)
     default: jit(tr, P_E2, 25, 50), jit(tr, P_E1, 20, 50); break;
     }
     jit(tr, P_DEC, 65, 85);
+    atmos_kind(tr);
 }
 
 /* ------------------------------------------------------------- four bars --- */
