@@ -1752,27 +1752,31 @@ static void draw_header(uint32_t now)
     cv_blit(0, 0);
 }
 
-/* the lanes: each track's sixteen steps (the window it plays in; on TRIG the selected one's own), the plates as their
- * velocity; the roller (its caps above and below) over the sixteenth playing; a step white-hot as it sounds, cooling
- * through orange to ember; the selected lane framed */
+/* the lanes (HOME, TRIG): what each track plays in the bar the roller is in, its column under the roller the sixteenth
+ * playing, so a part longer than a bar shows the bar it is in, and a shorter one starts again where a thin mark stands;
+ * TRIG's track, being written, shows its window instead, and nothing past its last step but an orange end. On a
+ * near-black ground, each step a slot (the beat's first lighter), a step that sounds a steel tile, brighter as louder */
 static void draw_lanes(uint32_t now, int y0, int h)
 {
     int t, s, roll = (int)(wz_st.e16 % 16u);
+    uint32_t bar = wz.playing ? wz_st.e16 - (uint32_t)roll : 0u;   /* (stopped: from the start) */
     if (wz.playing) {                  /* the roller's caps */
         int x = 44 + roll * 12;
-        cv_rect(x + 2, y0 - 4, 8, 3, C_STEEL);
-        cv_rect(x + 2, y0 + WZ_NTRACK * h, 8, 3, C_STEEL);
+        uint16_t c = mix565(C_STEEL, C_LABEL, 140);
+        cv_rect(x + 2, y0 - 4, 8, 3, c);
+        cv_rect(x + 2, y0 + WZ_NTRACK * h, 8, 3, c);
     }
     for (t = 0; t < WZ_NTRACK; t++) {
         const wz_track_t *tr = trk(t);
-        int y = y0 + t * h, pos = wz_st.pos[t], sel = t == ui.track;
-        int win = (ui.page == PG_TRIG && sel) ? ui.win[t] : pos / 16;
+        int y = y0 + t * h, pos = wz_st.pos[t], sel = t == ui.track, len = tr->len ? tr->len : 16;
+        int edit = ui.page == PG_TRIG && sel, win = ui.win[t];
         int muted = (int)(((wz.mute | wz_st.amute) >> t) & 1u);
-        uint32_t since = now - ui.hit_at[t];   /* (muted: the name in steel, the lane darker, its tiles faint) */
+        uint32_t since = now - ui.hit_at[t];   /* (muted: the name in steel, the slots darker, its tiles faint) */
         int glow = since < 160u ? 255 - (int)since * 255 / 160 : 0;
+        uint16_t band = mix565(RGB(6, 7, 8), TEMPER[GROUP[t]], 10);
         cv_rect(0, y, 2, h - 1, sel ? C_ORANGE : mix565(C_LANE, TEMPER[GROUP[t]], muted ? 60 : 150));
         cv_text(5, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_HOT : muted ? C_STEEL : C_LABEL);
-        cv_rect(42, y, 196, h - 1, muted ? mix565(C_DARK, TEMPER[GROUP[t]], 16) : lane_ground(t));
+        cv_rect(42, y, 196, h - 1, band);
         if (sel) {                     /* the selected lane: a thin frame */
             uint16_t f = mix565(C_LANE, C_ORANGE, 150);
             cv_rect(42, y, 196, 1, f), cv_rect(42, y + h - 2, 196, 1, f);
@@ -1781,29 +1785,45 @@ static void draw_lanes(uint32_t now, int y0, int h)
         if (wz_st.xf[t] > 8)           /* in a move: how far the part has gone over */
             cv_rect(43, y + h - 2, 194 * wz_st.xf[t] / 255, 1, C_EMBER);
         for (s = 0; s < 16; s++) {
-            int idx = win * 16 + s, x = 44 + s * 12;
+            int idx, x = 44 + s * 12, here, before;
             const wz_step_t *st;
-            if (idx >= tr->len) {
-                cv_rect(x + 5, y + h / 2 - 1, 2, 2, C_DARK);
-                continue;
+            uint16_t slot;
+            if (edit) {
+                idx = win * 16 + s;
+                if (idx >= len)        /* (past the end: the ground only) */
+                    continue;
+                here = idx == pos, before = idx == (pos + len - 1) % len;
+                if (idx == len - 1)    /* the end, when the window shows it */
+                    cv_rect(x + 11, y + 1, 2, h - 3, C_ORANGE);
+            } else {
+                idx = (int)((bar + (uint32_t)s) % (uint32_t)len);
+                here = s == roll, before = s == roll - 1;
+                if (idx == 0 && s > 0) /* a short part starting again */
+                    cv_rect(x - 1, y + 1, 1, h - 3, muted ? C_STEEL : mix565(C_STEEL, C_LABEL, 150));
             }
+            slot = muted ? ((s & 3) ? RGB(14, 15, 17) : RGB(19, 21, 23))
+                         : mix565((s & 3) ? RGB(20, 22, 25) : RGB(32, 35, 39), TEMPER[GROUP[t]], 16);
+            if (here && wz.playing && !edit)
+                slot = mix565(slot, C_LABEL, 30);
+            cv_rect(x + 1, y + 1, 10, h - 3, slot);
             st = &tr->step[idx];
             if (st->v & WZ_ON) {       /* a tile, brighter as it is louder; white-hot in an orange ring as it
                                         * sounds, the one before cooling to ember */
-                int v = st->v & 127, prev = (pos + tr->len - 1) % tr->len;
-                uint16_t c = muted ? C_FAINT : v >= 110 ? mix565(C_STEEL, C_LABEL, 50) : mix565(C_FAINT, C_STEEL, 2 * v);
-                if (idx == pos && wz.playing && glow && !muted) {
+                int v = st->v & 127;
+                uint16_t c = muted ? mix565(RGB(40, 43, 48), RGB(66, 71, 78), 2 * v)
+                                   : mix565(RGB(78, 84, 92), RGB(198, 203, 210), 2 * v);
+                if (here && wz.playing && glow && !muted) {
                     cv_rect(x + 1, y + 1, 10, h - 3, glow > 120 ? C_ORANGE : heat(110 + glow));
                     cv_rect(x + 2, y + 2, 8, h - 5, heat(150 + glow * 106 / 255));
                     continue;
                 }
-                if (idx == prev && wz.playing && !muted)
+                if (before && wz.playing && !muted)
                     c = mix565(c, C_EMBER, 170);
                 cv_rect(x + 1, y + 1, 10, h - 3, c);
                 if (st->chance < 100)   /* a chance: its tile's top cut */
-                    cv_rect(x + 1, y + 1, 10, 2, lane_ground(t));
+                    cv_rect(x + 1, y + 1, 10, 2, band);
             }
-            if (sel && ui.page == PG_TRIG && idx == ui.step)
+            if (edit && idx == ui.step)
                 cv_rect(x + 1, y + h - 2, 10, 1, C_HOT);
         }
     }
