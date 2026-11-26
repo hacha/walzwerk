@@ -354,6 +354,10 @@ static const float TRACK_GAIN[WZ_NTRACK] = {1.0f, 1.26f, 0.93f, 2.3f, 2.1f, 1.75
 static const float HPF_MIN[WZ_NTRACK] = {20.0f, 28.0f, 120.0f, 400.0f, 300.0f, 250.0f, 40.0f, 80.0f, 60.0f, 90.0f,
                                          60.0f};
 static const uint16_t LFO_SIXTEENTHS[9] = {1, 2, 4, 8, 16, 32, 64, 128, 256};
+static float stop_g[WZ_NTRACK];        /* a part's gain in a STOP's fade, 1 normally */
+static uint32_t stop_fading;           /* a bit for each part in that fade */
+static int set_ended;                  /* the set ended by itself: nothing fades */
+
 static float lfo_hold[WZ_NTRACK];
 static uint32_t lfo_cycle[WZ_NTRACK];
 
@@ -413,7 +417,7 @@ static void params(void)
         e->mod = clampf(raw[P_MOD] + (dest == LD_MOD ? 0.5f * depth * lfo : 0.0f), 0.0f, 1.0f);
         e->mtime = raw[P_MTIME];
         V[t].pmul = dest == LD_PITCH ? fm_exp2f(depth * lfo) : 1.0f;
-        lv = raw[P_LEVEL] * raw[P_LEVEL] * 1.4f * TRACK_GAIN[t] * xg[t];
+        lv = raw[P_LEVEL] * raw[P_LEVEL] * 1.4f * TRACK_GAIN[t] * xg[t] * stop_g[t];
         if (dest == LD_LEVEL)
             lv *= 1.0f - depth * (0.5f - 0.5f * lfo);
         pan = clampf((raw[P_PAN] - 0.5f) * 2.0f + (dest == LD_PAN ? depth * lfo : 0.0f) + V[t].panj, -1.0f, 1.0f);
@@ -717,6 +721,7 @@ void wz_init(void)
         V[t].note = 1.0f;
         V[t].hz = 55.0f;
         xg[t] = xg_t[t] = 1.0f;
+        stop_g[t] = 1.0f;
         xh[t] = xh_t[t] = 0.0f;
         xg_rate[t] = xh_rate[t] = 0.01f;
         wz_src[t] = 0;
@@ -743,6 +748,28 @@ void wz_init(void)
     hands_init();
 }
 
+/* STOP: the parts still sounding fade out (a quarter second), then fall silent; the echo and the reverb ring on */
+static void stop_fade(int n)
+{
+    int t, s;
+    for (t = 0; t < WZ_NTRACK; t++) {
+        if (!(stop_fading & (1u << t)))
+            continue;
+        for (s = 0; s < n / (int)CR && !trig[t][s]; s++)
+            ;
+        if (s < n / (int)CR) {         /* a hit (a test, or PLAY again): it plays as itself */
+            stop_fading &= ~(1u << t);
+            stop_g[t] = 1.0f;
+        } else if (stop_g[t] <= 0.0f) {   /* it reached 0 last block: silent now */
+            V[t].t = -1.0f;
+            V[t].amp = 0.0f;
+            stop_g[t] = 1.0f;
+            stop_fading &= ~(1u << t);
+        } else
+            stop_g[t] = fm_maxf(stop_g[t] - (float)n / (0.25f * WZ_SR), 0.0f);
+    }
+}
+
 void wz_render(float *l, float *r, uint32_t n)
 {
     int on2;
@@ -762,12 +789,20 @@ void wz_render(float *l, float *r, uint32_t n)
                 s16 = 0;
                 nev = 0;
                 hands_stop();
+                if (!set_ended) {      /* the parts still sounding fade out (see stop_fade) */
+                    int t;
+                    for (t = 0; t < WZ_NTRACK; t++)
+                        if (V[t].t >= 0.0f)
+                            stop_fading |= 1u << t;
+                }
+                set_ended = 0;
             }
             pos16 = sp16;              /* (the first sixteenth at once when PLAY comes) */
         }
         was_playing = wz.playing;
     }
     sequence(n);
+    stop_fade(n);
     glides();
     params();
     on2 = wz.two && plat_cpu2_on() && plat_cpu2_run(job2, n);

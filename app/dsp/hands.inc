@@ -592,8 +592,10 @@ static void hands_bar(void)
         if (H.set_on)
             H.set_bar++;
         wz_st.set_bars = H.set_bar;
-        if (H.set_on && ((H.ending && H.song_bar >= H.song_len) || (H.set_total && H.set_bar >= H.set_total + 160u)))
+        if (H.set_on && ((H.ending && H.song_bar >= H.song_len) || (H.set_total && H.set_bar >= H.set_total + 160u))) {
+            set_ended = 1;
             wz.playing = 0;            /* the set's end (the echo and the reverb ring on) */
+        }
     }
     if (mode == MODE_HAND && song_ready && !H.moving && (H.bar % 4u) == 0u) {
         wz_move_to_other(16);
