@@ -2435,8 +2435,8 @@ static void draw_knobs(uint32_t now)
     x = cv_text(8, 0, &FONT_T, PAGE_NAME[ui.page], C_ORANGE);
     for (k = 0; n > 1 && k < n; k++)
         cv_rect(x + 6 + k * 9, 3, 6, 5, k == at ? C_ORANGE : C_STEEL);
-    if (ui.page == PG_TRIG || ui.page == PG_STEP || ui.page == PG_LOCK) {
-        t[0] = 0;
+    if (ui.page == PG_TRIG || ui.page == PG_STEP || ui.page == PG_LOCK || (ui.page == PG_ARP && pitched(ui.track))) {
+        t[0] = 0;                      /* (ARP's notes: the window SEQ left) */
         int_text(ui.win[ui.track] * 16 + 1, t);
         text_cat(t, "-");
         int_cat(t, ui.win[ui.track] * 16 + 16 < part_len(sel_tr()) ? ui.win[ui.track] * 16 + 16 : part_len(sel_tr()));

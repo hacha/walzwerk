@@ -352,7 +352,7 @@ FLOW と AUTO では、手がエフェクトのいくつかを自分で鳴らす
 
 ![ARP ページ。LOW トラック、スケールの音ごとの薄い線の上に各ステップのノートの印、基音の線に A0、A1、A2 の名前、その下にオレンジでキーとスケール A PENTA、下に Root A、Scale PENTA、New TURN、Range 2 OCT のノブ](img/screen-arp.png "ARP: ノート")
 
-LOW、LOOP、STAB、ATMOS のときです。画面には、スケールの音ごとの薄い線の上に、各ステップのノートが出ます。基音の線は明るく、オクターブつきの名前がつきます。その下に、キーとスケールがオレンジで表示されます（例: A PENTA）。
+LOW、LOOP、STAB、ATMOS のときです。画面には、スケールの音ごとの薄い線の上に、SEQ の窓の各ステップのノートが出ます（どのステップかはページの帯に出ます）。基音の線は明るく、オクターブつきの名前がつきます。その下に、キーとスケールがオレンジで表示されます（例: A PENTA）。
 
 - **K1 ROOT。** 曲のキー。変えると、LOW、LOOP、STAB、ATMOS が移調されます。TOM と METAL はそのままの音程です。
 - **K2 SCALE。** MINOR、PHRYGIAN、DORIAN、HARMONIC、PENTA。変えると、LOW、LOOP、STAB、ATMOS のノートが新しいスケールに移ります。
