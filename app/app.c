@@ -8,7 +8,7 @@
  * Every button does what its print says; pressed again (or OCT- / OCT+) it turns to its next page, and is lit while
  * one of its pages shows. SELECT chooses within a page, ALGORITHM the track (on every page; the black keys too, but
  * on FX and MIX, where they mute).
- *   HOME     1 HOME   the eleven tracks, the roller where they play. K1 Filter (left low-pass, right high-pass),
+ *   HOME     1 HOME   the eleven tracks, each where it plays. K1 Filter (left low-pass, right high-pass),
  *                     K2 Space (the echo's and the reverb's return), K3 Drive, K4 Mode (HAND, FLOW, AUTO). White keys
  *                     1..4: FILL, BREAK, DROP, NEXT (the next song)
  *            2 AUTO   AUTO PLAY's set: K1 Length (30, 60, 90 min, endless), K2 Seed (0: a new one each time), K3 Hands
@@ -1755,16 +1755,12 @@ static void draw_header(uint32_t now)
 /* the lanes (HOME, TRIG): each track's own steps from its first, sixteen at a time: the sixteen it is playing (stopped,
  * the first), or on TRIG the selected track's window, being written. Past the last step nothing, and a line at the end
  * when it falls inside (orange on the track being written). On a near-black ground, each step a slot (the beat's first
- * lighter, the one playing lighter still), a step that sounds a steel tile, brighter as louder */
+ * lighter, the one playing lighter still), a step that sounds a steel tile, brighter as louder. A track longer than
+ * sixteen: between its name and its steps a thin line for each sixteen, the one shown lit (orange on the track being
+ * written) */
 static void draw_lanes(uint32_t now, int y0, int h)
 {
-    int t, s, roll = (int)(wz_st.e16 % 16u);
-    if (wz.playing) {                  /* the roller's caps */
-        int x = 44 + roll * 12;
-        uint16_t c = mix565(C_STEEL, C_LABEL, 140);
-        cv_rect(x + 2, y0 - 4, 8, 3, c);
-        cv_rect(x + 2, y0 + WZ_NTRACK * h, 8, 3, c);
-    }
+    int t, s;
     for (t = 0; t < WZ_NTRACK; t++) {
         const wz_track_t *tr = trk(t);
         int y = y0 + t * h, pos = wz_st.pos[t], sel = t == ui.track, len = tr->len ? tr->len : 16;
@@ -1776,6 +1772,14 @@ static void draw_lanes(uint32_t now, int y0, int h)
         cv_rect(0, y, 2, h - 1, sel ? C_ORANGE : mix565(C_LANE, TEMPER[GROUP[t]], muted ? 60 : 150));
         cv_text(5, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_HOT : muted ? C_STEEL : C_LABEL);
         cv_rect(42, y, 196, h - 1, band);
+        if (len > 16) {                /* its sixteens, the one shown lit (names end by x 31) */
+            int n = (len + 15) / 16, i;
+            for (i = 0; i < n; i++)
+                cv_rect(34 + i * 2, y + 1, 1, h - 3,
+                        i != win ? (muted ? RGB(24, 26, 30) : RGB(46, 50, 57))
+                        : edit   ? C_ORANGE
+                        : muted  ? C_STEEL : C_LABEL);
+        }
         if (sel) {                     /* the selected lane: a thin frame */
             uint16_t f = mix565(C_LANE, C_ORANGE, 150);
             cv_rect(42, y, 196, 1, f), cv_rect(42, y + h - 2, 196, 1, f);
