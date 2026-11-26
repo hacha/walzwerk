@@ -106,7 +106,7 @@ The button is lit while one of its pages shows.
 | K1 to K4 | The four knobs of the page that is shown. |
 | OCT- · OCT+ | The next or the previous page of a button. On TRIG, STEP and LOCK they move to the next or the previous 16 steps instead when the track is longer than 16, and do nothing when it is not (press SEQ again for the next page). |
 | White keys | Their job depends on the page (see the pages). |
-| Black keys | Pick the track: KICK to ATMOS, from left to right. On FX they mute and unmute the tracks instead (see 10. FX). |
+| Black keys | Pick the track: KICK to ATMOS, from left to right. On FX and MIX they mute and unmute the tracks instead (see 9.4 MIX and 10. FX); there, ALGORITHM picks the track. |
 | SAVE | Saves (see 13. Songs). |
 | REC | Writes what you turn into a track (see 8.4). |
 | PLAY | Plays or stops. |
@@ -310,7 +310,7 @@ A slow movement for the selected track, in time with the music.
 
 ![The MIX page: the eleven channels side by side with their levels and meters, the track HAT selected, and the knobs Level 50, Pan R15, Echo 5 and Reverb 10](img/screen-mix.png "MIX")
 
-The eleven channels side by side, each with its meter. The knobs are for the selected track.
+The eleven channels side by side, each with its meter. The knobs are for the selected track, which ALGORITHM picks. The black keys mute and unmute the tracks, as on FX: a muted channel is grey, and the selected one keeps its orange mark on top.
 
 - **K1 LEVEL.** How loud it is.
 - **K2 PAN.** Where it stands, L, C or R.
@@ -348,7 +348,7 @@ The white keys are sixteen effects. Each one works while you hold it, and stops 
 | | GATE | Chops each sixteenth. |
 | | CRUSH | A rougher, lo-fi sound. |
 
-On this page the black keys mute and unmute the tracks. The strip under the effects shows them: a track you muted is
+On this page (and on MIX) the black keys mute and unmute the tracks. The strip under the effects shows them: a track you muted is
 dark, and a track the hands keep out for now is grey.
 
 In FLOW and AUTO the hands sometimes play some of the effects themselves, and their keys light: THROW, DUB, LP, HP,

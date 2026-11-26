@@ -7,7 +7,7 @@
  *
  * Every button does what its print says; pressed again (or OCT- / OCT+) it turns to its next page, and is lit while
  * one of its pages shows. SELECT chooses within a page, ALGORITHM the track (on every page; the black keys too, but
- * on FX, where they mute).
+ * on FX and MIX, where they mute).
  *   HOME     1 HOME   the eleven tracks, the roller where they play. K1 Filter (left low-pass, right high-pass),
  *                     K2 Space (the echo's and the reverb's return), K3 Drive, K4 Mode (HAND, FLOW, AUTO). White keys
  *                     1..4: FILL, BREAK, DROP, NEXT (the next song)
@@ -21,7 +21,8 @@
  *   EDIT     1, 2     the selected track's sound: eight values, four a page
  *   ENV               Attack, Decay, and the envelope that moves its pitch or its filter (how far, how long)
  *   LFO               Rate (a sixteenth to sixteen bars), Shape, Dest (where it goes), Depth
- *   SEL      MIX      the eleven side by side: the selected one's Level, Pan, Echo, Reverb
+ *   SEL      MIX      the eleven side by side: the selected one's Level, Pan, Echo, Reverb; black keys: the tracks muted
+ *                     and back
  *   FX                K1..K4 Echo time, Feedback, Reverb size, Rumble. White keys: sixteen effects while held
  *                     (REPEAT 1/4 1/8 1/16 1/32, FILTER LP HP BAND LOW CUT, SPACE THROW WASH DUB FREEZE, TENSION
  *                     RISER ROLL GATE CRUSH); black keys: the tracks muted and back
@@ -912,7 +913,7 @@ static void key_down(uint32_t key, int vel)
         if (BK[i] == key)
             b = i;
     if (b >= 0) {
-        if (ui.page == PG_FX) {        /* FX: the tracks muted and back */
+        if (ui.page == PG_FX || ui.page == PG_MIX) {   /* FX, MIX: the tracks muted and back */
             wz.mute ^= 1u << b;
             app_say(wz_track_name(b), wz.mute >> b & 1u ? "MUTED" : wz_st.amute >> b & 1u ? "ON, HANDS HAVE IT OUT" : "ON");
         } else {
@@ -1385,6 +1386,8 @@ static void draw_mix(void)
         cv_text(x + 1, 108, &FONT_T, SHORT[t], sel ? C_HOT : muted ? C_FAINT : C_LABEL);
         if (sel)
             cv_rect(x, 5, 17, 2, C_ORANGE);
+        if (muted)                     /* (muted: a bar across the strip's foot, so it reads without the colours) */
+            cv_rect(x, 104, 17, 1, C_FAINT);
     }
 }
 
@@ -1710,12 +1713,14 @@ static void lights(uint32_t now)
         b |= 1u << B_PLAY;
     if (rec.state == 2 || (rec.state == 1 && (now / 200u) & 1u))
         b |= 1u << B_REC;
-    if (ui.page == PG_FX) {
-        for (i = 0; i < 16; i++)
-            if ((wz.fx_held | wz_st.fx_auto) >> i & 1u)
-                keys |= 1u << WK[i];
-            else if ((i & 3) == 0)
-                dimk |= 1u << WK[i];
+    if (ui.page == PG_FX || ui.page == PG_MIX) {
+        if (ui.page == PG_FX)
+            for (i = 0; i < 16; i++) {
+                if ((wz.fx_held | wz_st.fx_auto) >> i & 1u)
+                    keys |= 1u << WK[i];
+                else if ((i & 3) == 0)
+                    dimk |= 1u << WK[i];
+            }
         for (i = 0; i < WZ_NTRACK; i++)
             if (!(wz.mute >> i & 1u))
                 keys |= 1u << BK[i];
