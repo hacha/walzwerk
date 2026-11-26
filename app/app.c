@@ -14,7 +14,8 @@
  *            2 AUTO   AUTO PLAY's set: K1 Length (30, 60, 90 min, endless), K2 Seed (0: a new one each time), K3 Hands
  *                     (how often it plays the effects), K4 Mode
  *   SEQ      1 TRIG   white keys: the selected track's sixteen steps on and off (OCT-/+ or SELECT the next sixteen);
- *                     K1 Length, K2 Rotate, K3 Late, K4 Swing
+ *                     K1 Length, K2 Rotate, K3 Late, K4 Swing. The track large, its sixteens in rows; the others
+ *                     thin strips
  *            2 STEP   a step (SELECT, or a white key): K1 Velocity, K2 Chance, K3 Ratchet, K4 Note
  *            3 LOCK   the step's locks (a white key the step): SELECT the lane, K1 its parameter, K2 the step's value,
  *                     K3 Clear (the lane)
@@ -1752,20 +1753,29 @@ static void draw_header(uint32_t now)
     cv_blit(0, 0);
 }
 
-/* the lanes (HOME, TRIG): each track's own steps from its first, sixteen at a time: the sixteen it is playing (stopped,
- * the first), or on TRIG the selected track's window, being written. Past the last step nothing, and a line at the end
- * when it falls inside (orange on the track being written). On a near-black ground, each step a slot (the beat's first
- * lighter, the one playing lighter still), a step that sounds a steel tile, brighter as louder. A track longer than
- * sixteen: between its name and its steps a short line for each sixteen, the one shown long (orange on the track
- * being written) */
+/* a step's slot (the beat's first lighter) and a sounding step's steel, brighter as it is louder */
+static uint16_t slot_col(int t, int s, int muted)
+{
+    return muted ? ((s & 3) ? RGB(14, 15, 17) : RGB(19, 21, 23))
+                 : mix565((s & 3) ? RGB(20, 22, 25) : RGB(32, 35, 39), TEMPER[GROUP[t]], 16);
+}
+static uint16_t tile_col(int v, int muted)
+{
+    return muted ? mix565(RGB(40, 43, 48), RGB(66, 71, 78), 2 * v) : mix565(RGB(78, 84, 92), RGB(198, 203, 210), 2 * v);
+}
+static int track_out(int t) { return (int)(((wz.mute | wz_st.amute) >> t) & 1u); }
+
+/* HOME's lanes: each track's own steps from its first, sixteen at a time: the sixteen it is playing (stopped, the
+ * first). Past the last step nothing, and a line at the end when it falls inside. On a near-black ground, each step a
+ * slot (the beat's first lighter, the one playing lighter still), a step that sounds a steel tile. A track longer than
+ * sixteen: between its name and its steps a short line for each sixteen, the one shown long */
 static void draw_lanes(uint32_t now, int y0, int h)
 {
     int t, s;
     for (t = 0; t < WZ_NTRACK; t++) {
         const wz_track_t *tr = trk(t);
         int y = y0 + t * h, pos = wz_st.pos[t], sel = t == ui.track, len = tr->len ? tr->len : 16;
-        int edit = ui.page == PG_TRIG && sel, win = edit ? ui.win[t] : wz.playing ? pos / 16 : 0;
-        int muted = (int)(((wz.mute | wz_st.amute) >> t) & 1u);
+        int win = wz.playing ? pos / 16 : 0, muted = track_out(t);
         uint32_t since = now - ui.hit_at[t];   /* (muted: the name in steel, the slots darker, its tiles faint) */
         int glow = since < 160u ? 255 - (int)since * 255 / 160 : 0;
         uint16_t band = mix565(RGB(6, 7, 8), TEMPER[GROUP[t]], 10);
@@ -1776,7 +1786,7 @@ static void draw_lanes(uint32_t now, int y0, int h)
             int n = (len + 15) / 16, i;
             for (i = 0; i < n; i++)
                 if (i == win)
-                    cv_rect(34 + i * 2, y, 1, h - 1, edit ? C_ORANGE : muted ? C_STEEL : C_LABEL);
+                    cv_rect(34 + i * 2, y, 1, h - 1, muted ? C_STEEL : C_LABEL);
                 else
                     cv_rect(34 + i * 2, y + h / 2 - 2, 1, 3, muted ? C_FAINT : C_STEEL);
         }
@@ -1794,18 +1804,15 @@ static void draw_lanes(uint32_t now, int y0, int h)
             if (idx >= len)            /* (past the end: the ground only) */
                 continue;
             if (idx == len - 1 && s < 15)   /* the end, inside the sixteen */
-                cv_rect(x + 11, y + 1, 2, h - 3, edit ? C_ORANGE : muted ? C_STEEL : mix565(C_STEEL, C_LABEL, 150));
-            slot = muted ? ((s & 3) ? RGB(14, 15, 17) : RGB(19, 21, 23))
-                         : mix565((s & 3) ? RGB(20, 22, 25) : RGB(32, 35, 39), TEMPER[GROUP[t]], 16);
+                cv_rect(x + 11, y + 1, 2, h - 3, muted ? C_STEEL : mix565(C_STEEL, C_LABEL, 150));
+            slot = slot_col(t, s, muted);
             if (here && wz.playing)
                 slot = mix565(slot, C_LABEL, 30);
             cv_rect(x + 1, y + 1, 10, h - 3, slot);
             st = &tr->step[idx];
-            if (st->v & WZ_ON) {       /* a tile, brighter as it is louder; white-hot in an orange ring as it
-                                        * sounds, the one before cooling to ember */
-                int v = st->v & 127;
-                uint16_t c = muted ? mix565(RGB(40, 43, 48), RGB(66, 71, 78), 2 * v)
-                                   : mix565(RGB(78, 84, 92), RGB(198, 203, 210), 2 * v);
+            if (st->v & WZ_ON) {       /* a tile; white-hot in an orange ring as it sounds, the one before cooling
+                                        * to ember */
+                uint16_t c = tile_col(st->v & 127, muted);
                 if (here && wz.playing && glow && !muted) {
                     cv_rect(x + 1, y + 1, 10, h - 3, glow > 120 ? C_ORANGE : heat(110 + glow));
                     cv_rect(x + 2, y + 2, 8, h - 5, heat(150 + glow * 106 / 255));
@@ -1817,8 +1824,79 @@ static void draw_lanes(uint32_t now, int y0, int h)
                 if (st->chance < 100)   /* a chance: its tile's top cut */
                     cv_rect(x + 1, y + 1, 10, 2, band);
             }
-            if (edit && idx == ui.step)
-                cv_rect(x + 1, y + h - 2, 10, 1, C_HOT);
+        }
+    }
+}
+
+/* TRIG: the selected track large, in its place among the others: its sixteens one under another, the window being
+ * written bright with a long orange line beside it, the others dim; the steps as bars as tall as they are loud (a roll
+ * notched, a chance's top cut), the one playing white-hot; past the end nothing, and an orange line at it. The other
+ * tracks thin strips without names, each the sixteen it is playing */
+static void draw_trig(uint32_t now)
+{
+    enum { TH = 5, BH = 84 };          /* a strip: 3 high and a gap of 2; the selected track's height, its sixteens
+                                        * sharing it (so its place holds as its length changes) */
+    int t, s, y = 3;
+    for (t = 0; t < WZ_NTRACK; t++) {
+        const wz_track_t *tr = trk(t);
+        int len = tr->len ? tr->len : 16, pos = wz_st.pos[t], muted = track_out(t);
+        if (t != ui.track) {
+            int win = wz.playing ? pos / 16 : 0, lit = now - ui.hit_at[t] < 160u && wz.playing && !muted;
+            cv_rect(0, y, 2, TH - 2, mix565(C_LANE, TEMPER[GROUP[t]], muted ? 60 : 150));
+            for (s = 0; s < 16 && win * 16 + s < len; s++) {
+                int idx = win * 16 + s, x = 44 + s * 12;
+                const wz_step_t *st = &tr->step[idx];
+                uint16_t c = mix565(slot_col(t, s, muted), C_BLACK, 90);
+                if (idx == pos && wz.playing)
+                    c = mix565(c, C_LABEL, 30);
+                if (st->v & WZ_ON)
+                    c = idx == pos && lit ? C_ORANGE : tile_col(st->v & 127, muted);
+                cv_rect(x + 1, y, 10, TH - 2, c);
+            }
+            y += TH;
+            continue;
+        }
+        {
+            int rows = (len + 15) / 16, rh = BH / rows, r, win = ui.win[t];
+            y += 3;
+            cv_rect(0, y, 2, rows * rh - 1, C_ORANGE);
+            cv_text(5, y + 1, &FONT_T, wz_track_name(t), muted ? C_STEEL : C_HOT);
+            for (r = 0; r < rows; r++) {
+                int ry = y + r * rh, cur = r == win, sh = rh - 4;   /* (the slots' height) */
+                if (rows > 1) {        /* its sixteens: a short line each, the one being written long */
+                    if (cur)
+                        cv_rect(37, ry, 2, rh - 1, C_ORANGE);
+                    else
+                        cv_rect(37, ry + rh / 2 - 2, 2, 3, C_STEEL);
+                }
+                for (s = 0; s < 16 && r * 16 + s < len; s++) {
+                    int idx = r * 16 + s, x = 44 + s * 12;
+                    const wz_step_t *st = &tr->step[idx];
+                    uint16_t slot = slot_col(t, s, muted);
+                    if (idx == pos && wz.playing)
+                        slot = mix565(slot, C_LABEL, 30);
+                    if (!cur)
+                        slot = mix565(slot, C_BLACK, 110);
+                    cv_rect(x + 1, ry + 1, 10, sh, slot);
+                    if (st->v & WZ_ON) {
+                        int v = st->v & 127, bh = 2 + (sh - 2) * v / 127, k, rr = st->ratchet ? st->ratchet : 1;
+                        int top = ry + 1 + sh - bh;
+                        uint16_t c = idx == pos && wz.playing && !muted ? C_HOT : tile_col(v, muted);
+                        if (!cur && c != C_HOT)
+                            c = mix565(c, C_BLACK, 110);
+                        cv_rect(x + 1, top, 10, bh, c);
+                        for (k = 1; k < rr; k++)   /* (a roll: notched) */
+                            cv_rect(x + 1, top + bh * k / rr, 10, 1, slot);
+                        if (st->chance < 100)   /* (a chance: its top cut) */
+                            cv_rect(x + 1, top, 10, 1, slot);
+                    }
+                    if (idx == len - 1 && s < 15)   /* the end, inside the sixteen */
+                        cv_rect(x + 11, ry + 1, 2, sh, C_ORANGE);
+                    if (cur && idx == ui.step)
+                        cv_rect(x + 1, ry + rh - 2, 10, 1, C_HOT);
+                }
+            }
+            y += BH + 3;
         }
     }
 }
@@ -2202,7 +2280,8 @@ static void draw_main(uint32_t now)
 {
     cv_begin(240, 144, C_BLACK);
     switch (ui.page) {
-    case PG_HOME: case PG_TRIG: draw_lanes(now, 5, 12); break;
+    case PG_HOME: draw_lanes(now, 5, 12); break;
+    case PG_TRIG: draw_trig(now); break;
     case PG_AUTO: draw_auto(); break;
     case PG_STEP: draw_step(); break;
     case PG_LOCK: draw_lock(); break;
