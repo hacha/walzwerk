@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# ARP on a drum: NEW makes the part anew in the song's style and turned back to 0 gives the one it had; DENSITY takes
-# hits out and puts the same ones back; ACCENT and VARY move their values; a part the style leaves out comes with
-# hits; a pitched track keeps the notes' knobs
+# ARP on a drum: each knob turned back gives the part as it was (NEW, DENSITY, ACCENT, VARY), each track keeping its
+# own; an edit elsewhere makes the part as it is its own; DENSITY puts the kick's ghosts in before the offbeats; a
+# clap only on the backbeat has nothing for ACCENT to shape; NEW on a part a style leaves out still gives hits
 wait 2500
 tap ARP
 expect page 11
@@ -26,35 +26,60 @@ turn K2 3
 expect hits 16
 expect patsum 347180
 turn K3 2
-expect accent >38
-turn K3 -4
-expect accent <38
+expect accent 2
+turn K3 -2
+expect accent 0
+expect patsum 347180
 turn K4 3
 expect len 64
 expect vary 3
 turn K4 -3
 expect vary 0
-expect len 64
-tap PLAY
-wait 3000
+expect len 16
+expect patsum 347180
+# each track its own: NEW on HAT, then on CLAP, then back on HAT
+turn K1 1
+tapkey b2
+turn K1 1
+tapkey b3
+expect newidx 1
+turn K1 -1
+expect patsum 347180
+# an edit on TRIG: the part as it is now is its own
+turn K1 1
+tap SEQ
+tapkey w0
+tap ARP
+expect newidx 0
+# the kick: two ghosts in, out again
 tapkey b0
 turn K2 2
 expect hits 6
+expect steps 6425
 turn K2 -2
 expect hits 4
-tapkey b6
-turn K1 1
-expect hits >0
-tapkey b7
-turn K1 -1
-expect newidx -1
-expect hits >0
-wait 2000
-tap PLAY
+expect steps 4369
+# an industrial song: the tom's place out and in again; the clap on two and four has no accents to shape
 gen 3 5
-tapkey b4
+tapkey b6
+expect patsum 265865
+turn K2 -1
+turn K2 1
+expect patsum 265865
+tapkey b2
+expect hits 2
+turn K3 2
+expect accent 0
+# NEW on a part the style may leave out, playing and stopped; a pitched track keeps its notes' knobs
+tapkey b7
 turn K1 1
 expect hits >0
+tap PLAY
+wait 2000
+tapkey b5
+turn K1 1
+expect hits >0
+tap PLAY
 tapkey b8
 turn K3 1
 expect newidx 0

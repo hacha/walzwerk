@@ -310,7 +310,7 @@ A slow movement for the selected track, in time with the music.
 
 ![The MIX page: the eleven channels side by side with their levels and meters, the track HAT selected, and the knobs Level 50, Pan R15, Echo 5 and Reverb 10](img/screen-mix.png "MIX")
 
-The eleven channels side by side, each with its meter. The knobs are for the selected track, which ALGORITHM picks. The black keys mute and unmute the tracks, as on FX: a muted channel is grey, and the selected one keeps its orange mark on top.
+The eleven channels side by side, each with its meter. The knobs are for the selected track, which ALGORITHM picks. The black keys mute and unmute the tracks, as on FX: a channel you muted goes dark, one the hands are keeping out is dim, and the selected one keeps its orange mark on top.
 
 - **K1 LEVEL.** How loud it is.
 - **K2 PAN.** Where it stands, L, C or R.
@@ -332,7 +332,7 @@ The knobs set the echo and the reverb of the whole mix.
 
 The white keys are sixteen effects. Each one works while you hold it, and stops if you leave the page.
 
-To keep an effect on after you let go, hold the FX button and press its key. Do the same again to take it off, or press its key alone (it then stops when you let go of it). An effect you kept stays on in the other pages too, and the FX mark at the top of the screen shows it. Stopping the music takes them all off.
+To keep an effect on after you let go, hold the FX button and press its key. Do the same again to take it off, or press its key alone (it then stops when you let go of it). An effect you kept stays on in the other pages too, and the top of the screen shows it: its name (for example HP), or FX and how many (FX 2). Stopping the music takes them all off.
 
 | Row | Key | What it does |
 | --- | --- | --- |
@@ -380,24 +380,32 @@ A PENTA).
 
 ### The rhythm
 
-![The ARP page on a drum: the track HAT, its four bars one under another, each step a bar as tall as it is loud, the last bar's number 4 in orange, the style HARD GROOVE under them, and the knobs New TURN, Density 63/64, Accent +45 and Vary 6](img/screen-arp-rhythm.png "ARP: the rhythm")
+![The ARP page on a drum: the track HAT, its four bars one under another, each step a bar as tall as it is loud, the last bar's number 4 in orange, the style HARD GROOVE under them, and the knobs New 1/5, Density 64/64, Accent +2 and Vary 3](img/screen-arp-rhythm.png "ARP: the rhythm")
 
 On KICK, CLAP, HAT, OPEN, RIDE, TOM and METAL. The screen shows the track's bars one under another, each step as a
 bar as tall as it is loud. A roll has a notch across it. When there is more than one bar, the last one's number is
 orange. Under them, the style of the song.
 
-- **K1 NEW.** Turn it for a new rhythm for the selected track, made the way the song's style makes it. Each notch
-  gives another one. When the style has few ways to play this track, or leaves it out, the rhythm comes from a style
-  near it, and its name shows in grey under the bars (for example FROM DEEP). Turn back until the knob reads TURN for
-  the rhythm the track had. The sound stays as it was; on TOM and METAL the new rhythm brings its own notes.
+The four knobs start from the rhythm the track has when you first turn one of them, and each of them works from that
+rhythm: turn a knob back and you are back where you were. Each track keeps its own. If you change the rhythm on SEQ,
+record into it, or another song comes in, the knobs start again from the rhythm as it is then.
+
+- **K1 NEW.** Turn it right for a new rhythm for the selected track, made the way the song's style makes it. Each
+  notch gives another one; the knob shows which one and how many there are (2/5). When the style has few ways to play
+  this track, or leaves it out, the rhythm comes from a style near it, and its name shows in grey under the bars (for
+  example FROM DEEP). Turn it back until the knob reads TURN for the track's own rhythm. The sound stays as it was; on
+  TOM and METAL the new rhythm brings its own notes.
 - **K2 DENSITY.** Turn left to take hits out, right to put them in, at the same place in every bar. The places the
-  groove leans on (the kick's four beats, the clap's two and four, the open hat between the beats) go last and come
-  first. Hits you take out come back as they were. The knob shows the hits and the steps (for example 12/16).
+  groove leans on (the kick's four beats, the clap's two and four, the open hat between the beats) go last; the first
+  hits to come in are the backbone, then the ghost notes a style would add (the kick's just before the second and the
+  fourth beat). The knob shows the hits and the steps (for example 12/16).
 - **K3 ACCENT.** Turn right and the heavy places get louder and the others quieter; turn left for the other way round.
-  The knob shows how much louder the heavy places are (for example +20).
-- **K4 VARY.** The last bar answers the first. Each notch to the right changes one more step near its end, up to 8:
-  a hit put in, a hit rolled, or a hit left out. A part one bar long becomes four bars first. At 0 the last bar is the
-  same as the first.
+  The kick's four beats stay alike: only its ghost notes move. The knob shows how far it is turned (+2); it shows `-`
+  when every hit sits on the same kind of place, as a clap only on two and four.
+- **K4 VARY.** The last bar answers the first, like a fill. Each notch to the right changes one more step near its end,
+  up to 8: a hit put in (louder toward the end of the bar), a hit rolled, or a ghost note left out. The kick keeps its
+  beats; only the very last change leaves its fourth beat out. A part one bar long becomes four bars first. At 0 the
+  part is as it was. On a part shorter than a bar, or one that does not end on a bar, the knob shows `-`.
 
 The white keys play the selected track.
 
