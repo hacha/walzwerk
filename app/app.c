@@ -1752,14 +1752,13 @@ static void draw_header(uint32_t now)
     cv_blit(0, 0);
 }
 
-/* the lanes (HOME, TRIG): what each track plays in the bar the roller is in, its column under the roller the sixteenth
- * playing, so a part longer than a bar shows the bar it is in, and a shorter one starts again where a thin mark stands;
- * TRIG's track, being written, shows its window instead, and nothing past its last step but an orange end. On a
- * near-black ground, each step a slot (the beat's first lighter), a step that sounds a steel tile, brighter as louder */
+/* the lanes (HOME, TRIG): each track's own steps from its first, sixteen at a time: the sixteen it is playing (stopped,
+ * the first), or on TRIG the selected track's window, being written. Past the last step nothing, and a line at the end
+ * when it falls inside (orange on the track being written). On a near-black ground, each step a slot (the beat's first
+ * lighter, the one playing lighter still), a step that sounds a steel tile, brighter as louder */
 static void draw_lanes(uint32_t now, int y0, int h)
 {
     int t, s, roll = (int)(wz_st.e16 % 16u);
-    uint32_t bar = wz.playing ? wz_st.e16 - (uint32_t)roll : 0u;   /* (stopped: from the start) */
     if (wz.playing) {                  /* the roller's caps */
         int x = 44 + roll * 12;
         uint16_t c = mix565(C_STEEL, C_LABEL, 140);
@@ -1769,7 +1768,7 @@ static void draw_lanes(uint32_t now, int y0, int h)
     for (t = 0; t < WZ_NTRACK; t++) {
         const wz_track_t *tr = trk(t);
         int y = y0 + t * h, pos = wz_st.pos[t], sel = t == ui.track, len = tr->len ? tr->len : 16;
-        int edit = ui.page == PG_TRIG && sel, win = ui.win[t];
+        int edit = ui.page == PG_TRIG && sel, win = edit ? ui.win[t] : wz.playing ? pos / 16 : 0;
         int muted = (int)(((wz.mute | wz_st.amute) >> t) & 1u);
         uint32_t since = now - ui.hit_at[t];   /* (muted: the name in steel, the slots darker, its tiles faint) */
         int glow = since < 160u ? 255 - (int)since * 255 / 160 : 0;
@@ -1785,25 +1784,16 @@ static void draw_lanes(uint32_t now, int y0, int h)
         if (wz_st.xf[t] > 8)           /* in a move: how far the part has gone over */
             cv_rect(43, y + h - 2, 194 * wz_st.xf[t] / 255, 1, C_EMBER);
         for (s = 0; s < 16; s++) {
-            int idx, x = 44 + s * 12, here, before;
+            int idx = win * 16 + s, x = 44 + s * 12, here = idx == pos, before = idx == (pos + len - 1) % len;
             const wz_step_t *st;
             uint16_t slot;
-            if (edit) {
-                idx = win * 16 + s;
-                if (idx >= len)        /* (past the end: the ground only) */
-                    continue;
-                here = idx == pos, before = idx == (pos + len - 1) % len;
-                if (idx == len - 1)    /* the end, when the window shows it */
-                    cv_rect(x + 11, y + 1, 2, h - 3, C_ORANGE);
-            } else {
-                idx = (int)((bar + (uint32_t)s) % (uint32_t)len);
-                here = s == roll, before = s == roll - 1;
-                if (idx == 0 && s > 0) /* a short part starting again */
-                    cv_rect(x - 1, y + 1, 1, h - 3, muted ? C_STEEL : mix565(C_STEEL, C_LABEL, 150));
-            }
+            if (idx >= len)            /* (past the end: the ground only) */
+                continue;
+            if (idx == len - 1 && s < 15)   /* the end, inside the sixteen */
+                cv_rect(x + 11, y + 1, 2, h - 3, edit ? C_ORANGE : muted ? C_STEEL : mix565(C_STEEL, C_LABEL, 150));
             slot = muted ? ((s & 3) ? RGB(14, 15, 17) : RGB(19, 21, 23))
                          : mix565((s & 3) ? RGB(20, 22, 25) : RGB(32, 35, 39), TEMPER[GROUP[t]], 16);
-            if (here && wz.playing && !edit)
+            if (here && wz.playing)
                 slot = mix565(slot, C_LABEL, 30);
             cv_rect(x + 1, y + 1, 10, h - 3, slot);
             st = &tr->step[idx];

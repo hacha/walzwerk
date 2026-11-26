@@ -71,12 +71,12 @@ Three ways to begin:
    right, the selected track.
 4. **The knobs.** The name and the value of K1 to K4. A value turns white while you turn it.
 
-The lanes of HOME are the heart of the screen: one lane for each of the eleven tracks. Each lane shows what its track
-plays in the bar that is playing, so the steps under the roller marks (above and below the lanes) are the sixteenth you
-hear, in every lane. A track longer than a bar shows the bar it is in. A shorter one starts again where a thin light line
-stands, so you see it go round against the bar. Each step has a dark slot, the first of each beat a little lighter; a
-step that sounds is a tile on it, brighter as it is louder. A step glows white-hot in an orange ring as it sounds, and
-the one before it cools to ember. The selected track has a thin frame. A track that is out (you muted it, or the hands
+The lanes of HOME are the heart of the screen: one lane for each of the eleven tracks, each with its steps from the
+first, sixteen at a time. A track longer than sixteen shows the sixteen it is playing. A shorter one ends where its
+slots end, with a thin light line, and goes round on its own. Each step has a dark slot, the first of each beat a little
+lighter, and the one playing lighter still; a step that sounds is a tile on it, brighter as it is louder. A step glows
+white-hot in an orange ring as it sounds, and the one before it cools to ember. The roller marks above and below the
+lanes show the sixteenth of the bar. The selected track has a thin frame. A track that is out (you muted it, or the hands
 left it out of the arrangement) has its name dimmed and its tiles faint.
 
 ![HOME during a break (see 6. HOME and the modes): the names KICK and LOW are dimmed and their tiles faint, LOW is the selected track, and the other lanes go on](img/screen-home_break.png "HOME, in a break")
