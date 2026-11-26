@@ -130,6 +130,7 @@ static void kick(wz_track_t *tr, int style)
         jit(tr, P_E0, 30, 42), jit(tr, P_E1, 10, 25), jit(tr, P_E2, 30, 45), jit(tr, P_E3, 10, 22);
         jit(tr, P_E4, 5, 15), jit(tr, P_E5, 8, 22), jit(tr, P_E6, 40, 55), set(tr, P_E7, 0);
         jit(tr, P_DEC, 26, 36), jit(tr, P_MOD, 45, 55), jit(tr, P_MTIME, 18, 28);
+        set(tr, P_LEVEL, 93);          /* (short: louder, to sit level with the songs either side in a set) */
         break;
     default:
         jit(tr, P_E0, 32, 48), jit(tr, P_E1, 55, 80), jit(tr, P_E2, 40, 60), jit(tr, P_E3, 22, 38);
@@ -193,7 +194,7 @@ static void low(wz_track_t *tr, int style, const int8_t sc[7])
                 tr->step[i].v = (uint8_t)(WZ_ON | rn(80, 112));
         jit(tr, P_E0, 20, 50), jit(tr, P_E1, 25, 40), jit(tr, P_E2, 15, 35), jit(tr, P_E3, 5, 20);
         jit(tr, P_E4, 10, 30), jit(tr, P_E5, 30, 45), jit(tr, P_DEC, 10, 20), jit(tr, P_MOD, 25, 45);
-        jit(tr, P_MTIME, 10, 20), set(tr, P_LEVEL, 82);   /* (short notes: louder for it) */
+        jit(tr, P_MTIME, 10, 20), set(tr, P_LEVEL, 90);   /* (short notes: louder for it) */
         break;
     }
     default:
