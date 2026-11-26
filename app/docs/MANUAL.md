@@ -68,7 +68,7 @@ Three ways to begin:
    header's place.
 2. **The page.** What each page shows is described in its own section.
 3. **The page bar.** The name of the page, and small squares for the pages of that button, with the shown one lit. On
-   SEQ's pages, the steps the window shows (1-16). While REC is waiting or recording, a square that blinks or stays lit
+   SEQ's pages and ARP's notes, the steps the window shows (1-16). While REC is waiting or recording, a square that blinks or stays lit
    (see 8.4). At the right, the selected track.
 4. **The knobs.** The name and the value of K1 to K4. A value turns white while you turn it.
 
@@ -105,11 +105,11 @@ The button is lit while one of its pages shows.
 | Control | What it does |
 | --- | --- |
 | MASTER | The volume. |
-| SELECT | Moves within a page: the step on STEP, the lane on LOCK, the window of 16 steps on TRIG. |
+| SELECT | Moves within a page: the step on STEP, the lane on LOCK, the window of 16 steps on TRIG and on ARP's notes. |
 | ALGORITHM | Picks the track, on every page. |
 | PRESETS | Picks the song (see 13. Songs). |
 | K1 to K4 | The four knobs of the page that is shown. |
-| OCT- · OCT+ | The next or the previous page of a button. On TRIG, STEP and LOCK they move to the next or the previous 16 steps instead when the track is longer than 16, and do nothing when it is not (press SEQ again for the next page). |
+| OCT- · OCT+ | The next or the previous page of a button. On TRIG, STEP, LOCK and ARP's notes they move to the next or the previous 16 steps instead when the track is longer than 16, and do nothing when it is not (press SEQ again for the next page). |
 | White keys | Their job depends on the page (see the pages). |
 | Black keys | Pick the track: KICK to ATMOS, from left to right. On FX and MIX they mute and unmute the tracks instead (see 9.4 MIX and 10. FX); there, ALGORITHM picks the track. |
 | SAVE | Saves (see 13. Songs). |
@@ -388,11 +388,12 @@ The pattern of the selected track, in the way that suits it: on LOW, LOOP, STAB 
 
 ### The notes
 
-![The ARP page: the track LOW, the note of each step as a mark on the faint lines of the scale, the root's lines named A0, A1 and A2, the key and scale A PENTA in orange under the notes, and the knobs Root A, Scale PENTA, New TURN and Range 2 OCT](img/screen-arp.png "ARP: the notes")
+![The ARP page: at the top the track LOW whole, small, in four rows with the first bright; under it the note of each of those 16 steps as a mark on the faint lines of the scale, the root's lines named A0, A1 and A2; and the knobs Root A, Scale PENTA, New TURN and Range 2 OCT](img/screen-arp.png "ARP: the notes")
 
-On LOW, LOOP, STAB and ATMOS. The screen shows the note of each step of SEQ's window (the page bar shows which steps)
-on faint lines, one for each note of the scale, with the root's lines brighter and named with their octave. Under them, the key and the scale in orange (for example
-A PENTA).
+On LOW, LOOP, STAB and ATMOS. At the top, the track whole, small, as on STEP and LOCK, with the window's row bright.
+Under it, the note of each of the window's 16 steps, right under its step, on faint lines, one for each note of the
+scale, with the root's lines brighter and named with their octave. A step that plays is an orange mark, and one that
+does not is a short grey line. The window is the one SEQ's pages share: SELECT or OCT- / OCT+ move it here too.
 
 - **K1 ROOT.** The key of the song. Changing it transposes LOW, LOOP, STAB and ATMOS. TOM and METAL keep their tuning.
 - **K2 SCALE.** MINOR, PHRYGIAN, DORIAN, HARMONIC or PENTA. Changing it moves the notes of LOW, LOOP, STAB and ATMOS

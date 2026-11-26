@@ -1532,10 +1532,17 @@ static void goto_button(int b)
     }
 }
 
-static void page_step(int d)           /* OCT-/+: the steps' window on SEQ, else the button's other pages */
+/* a page about SEQ's window: SEQ's three, and ARP's notes */
+static int windowed(void)
+{
+    return ui.page == PG_TRIG || ui.page == PG_STEP || ui.page == PG_LOCK || (ui.page == PG_ARP && pitched(ui.track));
+}
+
+static void page_step(int d)           /* OCT-/+: the steps' window on SEQ and ARP's notes, else the button's other
+                                        * pages */
 {
     int p;
-    if (ui.page == PG_TRIG || ui.page == PG_STEP || ui.page == PG_LOCK) {
+    if (windowed()) {
         int n = (part_len(sel_tr()) + 15) / 16;
         ui.win[ui.track] = clampi(ui.win[ui.track] + d, 0, n - 1);
         seq_fit();
@@ -1639,7 +1646,8 @@ static void input(void)
             ui.step_keyed = 0;         /* (a step SELECT chose: its key chooses it first, then switches it) */
         } else if (ui.page == PG_LOCK)
             ui.lane = clampi(ui.lane + (int)e, 0, WZ_NLOCK - 1);
-        else if (ui.page == PG_TRIG)   /* (the window, as OCT moves it: the step along) */
+        else if (ui.page == PG_TRIG || (ui.page == PG_ARP && pitched(ui.track)))   /* (the window, as OCT moves it:
+                                                                                     * the step along) */
             page_step((int)e);
     }
     if ((e = plat_enc(EN_PRESET)) != 0) {
@@ -1795,23 +1803,24 @@ static void draw_lanes(uint32_t now, int y0, int h)
         int glow = since < 160u ? 255 - (int)since * 255 / 160 : 0;
         uint16_t band = mix565(RGB(6, 7, 8), TEMPER[GROUP[t]], 10);
         cv_rect(0, y, 2, h - 1, sel ? C_ORANGE : mix565(C_LANE, TEMPER[GROUP[t]], muted ? 60 : 150));
-        cv_text(5, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_HOT : muted ? C_STEEL : C_LABEL);
-        cv_rect(42, y, 196, h - 1, band);
-        if (len > 16) {                /* its sixteens: a short line each, the one shown long (names end by x 31) */
+        cv_text(4, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_HOT : muted ? C_STEEL : C_LABEL);
+        cv_rect(43, y, 195, h - 1, band);
+        if (len > 16) {                /* its sixteens: a short line each, the one shown long, two wide, a column a
+                                        * sixteen (names end by x 30) */
             int n = (len + 15) / 16, i;
             for (i = 0; i < n; i++)
                 if (i == win)
-                    cv_rect(34 + i * 2, y, 1, h - 1, muted ? C_STEEL : C_LABEL);
+                    cv_rect(32 + i * 3, y, 2, h - 1, muted ? C_STEEL : C_LABEL);
                 else
-                    cv_rect(34 + i * 2, y + h / 2 - 2, 1, 3, muted ? C_FAINT : C_STEEL);
+                    cv_rect(32 + i * 3, y + h / 2 - 2, 2, 3, muted ? C_FAINT : C_STEEL);
         }
         if (sel) {                     /* the selected lane: a thin frame */
             uint16_t f = mix565(C_LANE, C_ORANGE, 150);
-            cv_rect(42, y, 196, 1, f), cv_rect(42, y + h - 2, 196, 1, f);
-            cv_rect(42, y, 1, h - 1, f), cv_rect(237, y, 1, h - 1, f);
+            cv_rect(43, y, 195, 1, f), cv_rect(43, y + h - 2, 195, 1, f);
+            cv_rect(43, y, 1, h - 1, f), cv_rect(237, y, 1, h - 1, f);
         }
         if (wz_st.xf[t] > 8)           /* in a move: how far the part has gone over */
-            cv_rect(43, y + h - 2, 194 * wz_st.xf[t] / 255, 1, C_EMBER);
+            cv_rect(44, y + h - 2, 193 * wz_st.xf[t] / 255, 1, C_EMBER);
         for (s = 0; s < 16; s++) {
             int idx = win * 16 + s, x = 44 + s * 12, here = idx == pos, before = idx == (pos + len - 1) % len;
             const wz_step_t *st;
@@ -2067,10 +2076,10 @@ static void draw_fx(void)
     }
 }
 
-/* STEP and LOCK, above: the selected track whole, small, as on TRIG (four rows of sixteen, the steps it has not a faint
- * outline, the window's row bright with a long orange line, the selected step framed orange, the one playing
- * white-hot); its name on the left. Gives where the page's detail below begins */
-static int draw_seq_whole(void)
+/* STEP, LOCK and ARP's notes, above: the selected track whole, small, as on TRIG (four rows of sixteen, the steps it
+ * has not a faint outline, the window's row bright with a long orange line, the selected step framed orange where the
+ * page chooses one, the one playing white-hot); its name on the left. Gives where the page's detail below begins */
+static int draw_seq_whole(int framed)
 {
     enum { Y0 = 3, WR = 8 };           /* a row: 6 high and a gap of 2 */
     const wz_track_t *tr = sel_tr();
@@ -2106,7 +2115,7 @@ static int draw_seq_whole(void)
             cv_rect(x + 1, ry, 10, WR - 2, c);
             if (idx == len - 1)        /* the end */
                 cv_rect(x + 11, ry, 2, WR - 2, C_ORANGE);
-            if (idx == ui.step) {      /* the selected step: framed */
+            if (framed && idx == ui.step) {   /* the selected step: framed */
                 cv_rect(x, ry - 1, 12, 1, C_ORANGE), cv_rect(x, ry + WR - 2, 12, 1, C_ORANGE);
                 cv_rect(x, ry - 1, 1, WR, C_ORANGE), cv_rect(x + 11, ry - 1, 1, WR, C_ORANGE);
             }
@@ -2122,7 +2131,7 @@ static void draw_step(void)
 {
     const wz_track_t *tr = sel_tr();
     int s, win = ui.win[ui.track], len = tr->len ? tr->len : 16, muted = track_out(ui.track);
-    int top = draw_seq_whole(), bot = 134, H = bot - top;
+    int top = draw_seq_whole(1), bot = 134, H = bot - top;
     char t[24];
     for (s = 0; s < 16; s++) {
         int idx = win * 16 + s, x = 44 + s * 12;
@@ -2162,7 +2171,7 @@ static void draw_step(void)
 static void draw_lock(void)
 {
     const wz_track_t *tr = sel_tr();
-    int s, k, win = ui.win[ui.track], len = tr->len ? tr->len : 16, top = draw_seq_whole();
+    int s, k, win = ui.win[ui.track], len = tr->len ? tr->len : 16, top = draw_seq_whole(1);
     char t[24];
     for (k = 0; k < WZ_NLOCK; k++) {
         int lp = tr->lock_par[k], y = top + k * 24, sel = k == ui.lane, by = y + 12, bh = 9;
@@ -2283,55 +2292,44 @@ static void draw_part(void)
     }
 }
 
+/* ARP on a pitched track: above, the track whole as on SEQ; below, the window's sixteen notes, each under its step,
+ * against the scale (its notes faint lines, the root's octaves brighter and named as the engine plays them): a step
+ * that sounds an orange dash, white-hot as it plays, one that does not a steel tick */
 static void draw_arp(void)
 {
     const wz_track_t *tr = sel_tr();
     const wz_song_t *sg = sel_song();
-    int s, n, win = ui.win[ui.track], root = sg->root % 12u, npc;
+    int top = draw_seq_whole(0), mid = top + 44, s, n, win = ui.win[ui.track], root = sg->root % 12u, npc;
+    int len = tr->len ? tr->len : 16;
     int8_t pcs[7];
     char t[24];
-    draw_track_title();
     npc = scale_pcs(sg->scale, pcs);
-    for (n = -20; n <= 19; n++) {      /* the scale's notes as faint lines, the root's brighter and named */
-        int pc = (n % 12 + 12) % 12, k, in = 0, y = 80 - n * 2;
+    for (n = -20; n <= 19; n++) {      /* (two a semitone, the root at mid) */
+        int pc = (n % 12 + 12) % 12, k, in = 0, y = mid - n * 2;
         for (k = 0; k < npc; k++)
             in |= pcs[k] == pc;
-        if (pc == 0) {
-            int oct;
-            if (pitched(ui.track)) {   /* (the octave the track's root sits in, as the engine plays it) */
-                int base = ui.track == T_LOW || ui.track == T_ATMOS ? 36 : 48;
-                if (ui.track != T_STAB && root > 5)
-                    base -= 12;
-                oct = (base + root + n) / 12 - 1;
-                t[0] = 0;
-                text_cat(t, NOTE_NAME[root]);
-                int_cat(t, oct);
-            } else {
-                t[0] = 0;
-                if (n > 0)
-                    text_cat(t, "+");
-                int_cat(t, n);
-            }
-            cv_rect(30, y, 202, 1, n == 0 ? C_STEEL : C_FAINT);
-            cv_text(4, y - 5, &FONT_T, t, n == 0 ? C_LABEL : C_STEEL);
-        } else if (in && pitched(ui.track))   /* (a drum's notes move its pitch: no scale for them) */
-            cv_rect(30, y, 202, 1, C_LANE);
+        if (pc == 0) {                 /* (the octave the track's root sits in, as the engine plays it) */
+            int base = ui.track == T_LOW || ui.track == T_ATMOS ? 36 : 48;
+            if (ui.track != T_STAB && root > 5)
+                base -= 12;
+            t[0] = 0;
+            text_cat(t, NOTE_NAME[root]);
+            int_cat(t, (base + root + n) / 12 - 1);
+            cv_rect(43, y, 195, 1, n == 0 ? C_STEEL : C_FAINT);
+            cv_text(5, y - 5, &FONT_T, t, n == 0 ? C_LABEL : C_STEEL);
+        } else if (in)
+            cv_rect(43, y, 195, 1, C_LANE);
     }
     for (s = 0; s < 16; s++) {
-        int idx = win * 16 + s, x = 32 + s * 12, y;
-        if (idx >= tr->len)
+        int idx = win * 16 + s, x = 44 + s * 12, y;
+        if (idx >= len)
             continue;
-        y = clampi(80 - tr->step[idx].note * 2, 40, 118);
+        y = clampi(mid - tr->step[idx].note * 2, mid - 40, mid + 42);
         if (tr->step[idx].v & WZ_ON)
-            cv_rect(x, y - 1, 10, 3, idx == wz_st.pos[ui.track] && wz.playing ? C_HOT : C_ORANGE);
+            cv_rect(x + 1, y - 1, 10, 3, idx == wz_st.pos[ui.track] && wz.playing ? C_HOT : C_ORANGE);
         else
-            cv_rect(x + 3, y, 4, 1, C_STEEL);
+            cv_rect(x + 4, y, 4, 1, C_STEEL);
     }
-    t[0] = 0;
-    text_cat(t, NOTE_NAME[root]);
-    text_cat(t, " ");
-    text_cat(t, wz_scale_name(sg->scale));
-    cv_text(8, 122, &FONT_XS, t, C_ORANGE);
 }
 
 static void draw_glo(void)
@@ -2441,8 +2439,8 @@ static void draw_knobs(uint32_t now)
     x = cv_text(8, 0, &FONT_T, PAGE_NAME[ui.page], C_ORANGE);
     for (k = 0; n > 1 && k < n; k++)
         cv_rect(x + 6 + k * 9, 3, 6, 5, k == at ? C_ORANGE : C_STEEL);
-    if (ui.page == PG_TRIG || ui.page == PG_STEP || ui.page == PG_LOCK || (ui.page == PG_ARP && pitched(ui.track))) {
-        t[0] = 0;                      /* (ARP's notes: the window SEQ left) */
+    if (windowed()) {
+        t[0] = 0;
         int_text(ui.win[ui.track] * 16 + 1, t);
         text_cat(t, "-");
         int_cat(t, ui.win[ui.track] * 16 + 16 < part_len(sel_tr()) ? ui.win[ui.track] * 16 + 16 : part_len(sel_tr()));

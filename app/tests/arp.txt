@@ -107,3 +107,24 @@ tapkey b6
 turn K2 1
 turn K2 -1
 expect patsum 275328
+# ARP's notes move SEQ's window as SEQ's pages do (OCT, SELECT); on a drum OCT leaves it
+gen 0 7
+tapkey b1
+tap HOME
+tap SEQ
+turn K1 60
+tap ARP
+tap OCT-
+tap OCT-
+tap OCT-
+expect win 0
+tap OCT+
+expect win 1
+turn SELECT 2
+expect win 3
+tap OCT-
+expect win 2
+tapkey b0
+expect win 0
+tap OCT+
+expect win 0
