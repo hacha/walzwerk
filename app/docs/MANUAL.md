@@ -361,18 +361,43 @@ and the kick go over to the next song.
 
 ## 11. ARP
 
-![The ARP page: the track LOW, the note of each step as a mark on the faint lines of the scale, the root's lines named A0, A1 and A2, the key and scale A PENTA in orange under the notes, and the knobs Root A, Scale PENTA, New TURN and Range 2 OCT](img/screen-arp.png "ARP")
+The pattern of the selected track, in the way that suits it: on LOW, LOOP, STAB and ATMOS the notes, on the drums
+(KICK, CLAP, HAT, OPEN, RIDE, TOM and METAL) the rhythm.
 
-The notes of the selected track. The screen shows the note of each step on faint lines, one for each note of the scale,
-with the root's lines brighter and named with their octave (on TOM and METAL only the middle line and the octaves, named
-by how far the hit is tuned up or down). Under
-them, the key and the scale in orange (for example A PENTA).
+### The notes
+
+![The ARP page: the track LOW, the note of each step as a mark on the faint lines of the scale, the root's lines named A0, A1 and A2, the key and scale A PENTA in orange under the notes, and the knobs Root A, Scale PENTA, New TURN and Range 2 OCT](img/screen-arp.png "ARP: the notes")
+
+On LOW, LOOP, STAB and ATMOS. The screen shows the note of each step on faint lines, one for each note of the scale,
+with the root's lines brighter and named with their octave. Under them, the key and the scale in orange (for example
+A PENTA).
 
 - **K1 ROOT.** The key of the song. Changing it transposes LOW, LOOP, STAB and ATMOS. TOM and METAL keep their tuning.
 - **K2 SCALE.** MINOR, PHRYGIAN, DORIAN, HARMONIC or PENTA. Changing it moves the notes of LOW, LOOP, STAB and ATMOS
   into the new scale.
-- **K3 NEW.** On the tracks with notes (LOW, TOM, METAL, LOOP, STAB, ATMOS), turn it to write new notes for the selected track from the scale. The knob reads TURN.
+- **K3 NEW.** Turn it to write new notes for the selected track from the scale. The rhythm stays. The knob reads TURN.
 - **K4 RANGE.** How many octaves the notes NEW writes reach, 1 to 3.
+
+### The rhythm
+
+![The ARP page on a drum: the track HAT, its four bars one under another, each step a bar as tall as it is loud, the last bar's number 4 in orange, the style HARD GROOVE under them, and the knobs New TURN, Density 63/64, Accent +45 and Vary 6](img/screen-arp-rhythm.png "ARP: the rhythm")
+
+On KICK, CLAP, HAT, OPEN, RIDE, TOM and METAL. The screen shows the track's bars one under another, each step as a
+bar as tall as it is loud. A roll has a notch across it. When there is more than one bar, the last one's number is
+orange. Under them, the style of the song.
+
+- **K1 NEW.** Turn it for a new rhythm for the selected track, made the way the song's style makes it. Each notch
+  gives another one. When the style has few ways to play this track, or leaves it out, the rhythm comes from a style
+  near it, and its name shows in grey under the bars (for example FROM DEEP). Turn back until the knob reads TURN for
+  the rhythm the track had. The sound stays as it was; on TOM and METAL the new rhythm brings its own notes.
+- **K2 DENSITY.** Turn left to take hits out, right to put them in, at the same place in every bar. The places the
+  groove leans on (the kick's four beats, the clap's two and four, the open hat between the beats) go last and come
+  first. Hits you take out come back as they were. The knob shows the hits and the steps (for example 12/16).
+- **K3 ACCENT.** Turn right and the heavy places get louder and the others quieter; turn left for the other way round.
+  The knob shows how much louder the heavy places are (for example +20).
+- **K4 VARY.** The last bar answers the first. Each notch to the right changes one more step near its end, up to 8:
+  a hit put in, a hit rolled, or a hit left out. A part one bar long becomes four bars first. At 0 the last bar is the
+  same as the first.
 
 The white keys play the selected track.
 

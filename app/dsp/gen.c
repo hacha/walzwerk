@@ -646,3 +646,35 @@ void wz_gen(wz_song_t *s, int style, int root, int bpm10, uint32_t seed)
         if (t >= T_HAT && t != T_STAB && t != T_ATMOS)
             set(&s->tr[t], P_PAN, s->tr[t].par[P_PAN] + rn(-8, 8));
 }
+
+/* one track's part made anew in a style and a scale (ARP's NEW on a drum): into out, the whole track as the
+ * generator makes it (the caller keeps the pattern and its locks, not the sound). HAT, OPEN and RIDE are made
+ * together; the other two are dropped. The same arguments make the same part. */
+void wz_gen_part(wz_track_t *out, int style, int scale, int t, uint32_t seed)
+{
+    static wz_track_t hx[3];
+    int8_t sc[7];
+    style = style < 0 || style >= WZ_NSTYLE ? 0 : style;
+    g_rng = seed * 2654435761u ^ ((uint32_t)t << 20) ^ 0x85EBCA6Bu;
+    if (!g_rng)
+        g_rng = 1;
+    rr(), rr(), rr();
+    wz_scale_notes(scale, sc);
+    wz_defaults(out, t);
+    switch (t) {
+    case T_KICK: kick(out, style); break;
+    case T_LOW: low(out, style, sc); break;
+    case T_CLAP: clap(out, style); break;
+    case T_HAT: case T_OPEN: case T_RIDE:
+        wz_defaults(&hx[0], T_HAT), wz_defaults(&hx[1], T_OPEN), wz_defaults(&hx[2], T_RIDE);
+        hats(&hx[0], &hx[1], &hx[2], style);
+        *out = hx[t - T_HAT];
+        break;
+    case T_TOM: tom(out, style, sc); break;
+    case T_METAL: metal(out, style, sc); break;
+    case T_LOOP: loop(out, style, sc); break;
+    case T_STAB: stab(out, style, sc); break;
+    default: atmos(out, style); break;
+    }
+    lane_tidy(out);
+}

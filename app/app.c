@@ -28,7 +28,10 @@
  *                     RISER ROLL GATE CRUSH); with the FX button held, a key keeps its effect on (again: off; the
  *                     key alone: held now). The kept ones stay on other pages (an FX mark in the header) until STOP.
  *                     Black keys: the tracks muted and back
- *   ARP               the notes: K1 Root, K2 Scale, K3 New (turned: the selected track's notes made anew), K4 Range
+ *   ARP               the track's pattern, as suits it. LOW, LOOP, STAB, ATMOS the notes: K1 Root, K2 Scale, K3 New
+ *                     (turned: the selected track's notes made anew), K4 Range. The drums the rhythm: K1 New (a part
+ *                     made anew in the song's style, or one near it; back to 0 the one it had), K2 Density (hits out
+ *                     or in where the groove leans least or most), K3 Accent, K4 Vary (the last bar answering the first)
  *   GLO               K1 Tempo, K2 Swing, K3 Lights; the render's load. SAVE here keeps the settings
  * PRESETS: a song (U1..U8 the saved ones, then each style's), from the next phrase, a part at a time. SAVE: the song
  * as it plays into the U slot PRESETS shows (or the first empty one). REC tapped: from the next bar, one turn of the
@@ -425,8 +428,14 @@ static void par_text(int t, int p, int v, char *out)
         int_text(v, out);
 }
 
+static int part_hits(const wz_track_t *tr);   /* (ARP on a drum: below) */
+static int part_accent_now(void);
+static int part_vary_now(void);
+static int part_idx(void);
+
 static const char *knob_label(int page, int k)
 {
+    static const char *const DRUM[4] = {"NEW", "DENSITY", "ACCENT", "VARY"};
     static const char *const L[NPAGE][4] = {
         {"FILTER", "SPACE", "DRIVE", "MODE"}, {"LENGTH", "SEED", "HANDS", "MODE"},
         {"LENGTH", "ROTATE", "LATE", "SWING"}, {"VELOCITY", "CHANCE", "RATCHET", "NOTE"},
@@ -435,6 +444,8 @@ static const char *knob_label(int page, int k)
     int p = knob_par(page, k);
     if (p >= 0)
         return wz_par_name(ui.track, p);
+    if (page == PG_ARP && !pitched(ui.track))
+        return DRUM[k];
     return L[page][k] ? L[page][k] : "";
 }
 
@@ -501,10 +512,42 @@ static void knob_text(int page, int k, char *out)
     case PG_FX * 4 + 1: int_text(wz.fxk[1], out); break;
     case PG_FX * 4 + 2: int_text(wz.fxk[2], out); break;
     case PG_FX * 4 + 3: int_text(wz.fxk[3], out); break;
-    case PG_ARP * 4 + 0: text_cat(out, NOTE_NAME[sel_song()->root % 12u]); break;
-    case PG_ARP * 4 + 1: text_cat(out, wz_scale_name(sel_song()->scale)); break;
-    case PG_ARP * 4 + 2: text_cat(out, noted(ui.track) ? "TURN" : "-"); break;
-    case PG_ARP * 4 + 3: int_text(ui.arp_range + 1, out), text_cat(out, " OCT"); break;
+    case PG_ARP * 4 + 0:
+        if (!pitched(ui.track)) {      /* (a drum: how far NEW was turned, 0 its own part) */
+            if (part_idx())
+                int_text(part_idx(), out);
+            else
+                text_cat(out, "TURN");
+        } else
+            text_cat(out, NOTE_NAME[sel_song()->root % 12u]);
+        break;
+    case PG_ARP * 4 + 1:
+        if (!pitched(ui.track)) {
+            int_text(part_hits(tr), out);
+            text_cat(out, "/");
+            int_cat(out, tr->len ? tr->len : 16);
+        } else
+            text_cat(out, wz_scale_name(sel_song()->scale));
+        break;
+    case PG_ARP * 4 + 2:
+        if (!pitched(ui.track)) {
+            int a = part_accent_now();
+            if (a > 0)
+                text_cat(out, "+");
+            int_cat(out, a);
+        } else
+            text_cat(out, "TURN");
+        break;
+    case PG_ARP * 4 + 3:
+        if (!pitched(ui.track)) {
+            int v = part_vary_now();
+            if (v < 0)
+                text_cat(out, "-");
+            else
+                int_text(v, out);
+        } else
+            int_text(ui.arp_range + 1, out), text_cat(out, " OCT");
+        break;
     case PG_GLO * 4 + 0: {
         int b = (int)(wz.bpm * 10.0f + 0.5f);
         int_text(b / 10, out);
@@ -617,6 +660,351 @@ static void arp_new(void)
     wz_touched(ui.track);
 }
 
+/* ARP on a drum (KICK .. METAL but LOOP, STAB, ATMOS, LOW): the rhythm. NEW a part made anew in the song's style
+ * (turned back to 0, the one it had), DENSITY hits taken out or put in at the places the groove leans on least or
+ * most, ACCENT those places louder than the rest (or quieter), VARY the last bar answering the first */
+static struct {
+    int track, idx;                      /* NEW: the track, how far it was turned (0: its own part, kept below) */
+    int from;                            /* the style its part came from */
+    const wz_song_t *song;
+    uint16_t seed;
+    uint8_t len, lock_par[WZ_NLOCK];
+    wz_step_t step[WZ_STEPS];
+    uint8_t lock[WZ_NLOCK][WZ_STEPS];
+} part_was = {-1, 0, 0, 0, 0, 0, {0}, {{0}}, {{0}}};
+static wz_track_t part_new;
+static int part_idx(void)               /* NEW's turn on the selected track (0: its own part) */
+{
+    return part_was.track == ui.track && part_was.song == sel_song() && part_was.seed == sel_song()->seed
+               ? part_was.idx : 0;
+}
+
+static int part_len(const wz_track_t *tr) { return tr->len ? tr->len : 16; }
+static int part_weight(int t, int i)   /* how much the groove leans on a step (0..100) */
+{
+    int q = i & 15, b = q & 3;
+    switch (t) {
+    case T_KICK: return b == 0 ? (q == 0 ? 100 : q == 8 ? 96 : 92) : b == 2 ? 40 : b == 3 ? 32 : 20;
+    case T_CLAP: return q == 4 || q == 12 ? 100 : b == 2 ? 30 : b == 0 ? 12 : 20;
+    case T_HAT: return b == 2 ? 90 : b == 0 ? 55 : b == 3 ? 45 : 40;
+    case T_OPEN: return b == 2 ? 100 : b == 3 ? 30 : b == 1 ? 22 : 12;
+    case T_RIDE: return b == 2 ? 85 : b == 0 ? 70 : b == 3 ? 45 : 40;
+    default: return b == 3 ? 52 : b == 2 ? 48 : b == 1 ? 44 : 36;   /* (the tom, the metal: off the heavy places) */
+    }
+}
+static int part_rank(int t, int q)     /* the weight, a tie broken per song and track (fixed: in undoes out) */
+{
+    uint32_t h = (uint32_t)sel_song()->seed * 31u + (uint32_t)t * 131u + (uint32_t)q * 2654435761u;
+    h ^= h >> 15;
+    h *= 0x2C1B3C6Du;
+    h ^= h >> 12;
+    return part_weight(t, q) * 16 + (int)(h % 16u);
+}
+static void part_done(void)            /* a pattern changed: the hands let it play; SEQ's window and step inside it */
+{
+    int n = (part_len(sel_tr()) + 15) / 16;
+    if (ui.win[ui.track] >= n)
+        ui.win[ui.track] = n - 1;
+    if (ui.step >= part_len(sel_tr()))
+        ui.step = 0;
+    wz_touched(ui.track);
+}
+
+static uint32_t part_shape_of(int len, const wz_step_t *step)   /* a part's shape: its hits, rolls, notes, loud */
+{                                      /* or soft, not the exact velocities */
+    uint32_t h = 2166136261u ^ (uint32_t)len;
+    int i;
+    for (i = 0; i < len; i++) {
+        const wz_step_t *st = &step[i];
+        uint32_t x = 0u;
+        if (st->v & WZ_ON)
+            x = 1u + ((st->v & 127) >= 96 ? 2u : (st->v & 127) < 60 ? 4u : 0u) + (st->ratchet > 1 ? 8u : 0u) +
+                (uint32_t)(uint8_t)st->note * 16u;
+        h = (h ^ x) * 16777619u;
+    }
+    return h;
+}
+
+/* NEW's n-th part (n not 0; left of 0 another order): the shapes the song's style makes for this track, then the
+ * nearest styles' (a style that keeps a part one way, or leaves it out, still gives others), none twice, not the
+ * one it had; into part_new. The style it came from, -1 none */
+static int part_make(int n, const wz_song_t *sg)
+{
+    static const uint8_t NEAR[WZ_NSTYLE][WZ_NSTYLE] = {{0, 1, 3, 2}, {1, 0, 2, 3}, {2, 3, 0, 1}, {3, 2, 0, 1}};
+    enum { PER = 6, NC = PER * WZ_NSTYLE };
+    uint32_t seen[NC], base = (uint32_t)sg->seed * 7919u + (uint32_t)ui.track * 31u + (n < 0 ? 0x5BD1E995u : 0u);
+    uint8_t pick[NC];
+    int c, j, u = 0, st0 = sg->style < WZ_NSTYLE ? sg->style : 0;
+    seen[0] = part_shape_of(part_was.len ? part_was.len : 16, part_was.step);
+    for (c = 0; c < NC; c++) {
+        uint32_t h;
+        wz_gen_part(&part_new, NEAR[st0][c / PER], sg->scale, ui.track, base + (uint32_t)c * 104729u);
+        if (!part_hits(&part_new))
+            continue;
+        h = part_shape_of(part_len(&part_new), part_new.step);
+        for (j = 0; j <= u && seen[j] != h; j++)
+            ;
+        if (j <= u)
+            continue;
+        seen[++u] = h;
+        pick[u - 1] = (uint8_t)c;
+        if (u >= NC - 1)
+            break;
+    }
+    if (!u)
+        return -1;
+    c = pick[((n < 0 ? -n : n) - 1) % u];
+    wz_gen_part(&part_new, NEAR[st0][c / PER], sg->scale, ui.track, base + (uint32_t)c * 104729u);
+    return NEAR[st0][c / PER];
+}
+
+static void part_turn_new(int e)
+{
+    wz_track_t *tr = sel_tr();
+    const wz_song_t *sg = sel_song();
+    int k, i;
+    if (part_was.track != ui.track || part_was.song != sg || part_was.seed != sg->seed) {
+        part_was.track = ui.track;     /* (the part it has kept, to come back to at 0) */
+        part_was.song = sg;
+        part_was.seed = sg->seed;
+        part_was.idx = 0;
+        part_was.len = tr->len;
+        for (i = 0; i < WZ_STEPS; i++)
+            part_was.step[i] = tr->step[i];
+        for (k = 0; k < WZ_NLOCK; k++) {
+            part_was.lock_par[k] = tr->lock_par[k];
+            for (i = 0; i < WZ_STEPS; i++)
+                part_was.lock[k][i] = tr->lock[k][i];
+        }
+    }
+    part_was.idx += e > 0 ? 1 : -1;
+    if (part_was.idx == 0) {
+        tr->len = part_was.len;
+        for (i = 0; i < WZ_STEPS; i++)
+            tr->step[i] = part_was.step[i];
+        for (k = 0; k < WZ_NLOCK; k++) {
+            tr->lock_par[k] = part_was.lock_par[k];
+            for (i = 0; i < WZ_STEPS; i++)
+                tr->lock[k][i] = part_was.lock[k][i];
+        }
+        part_done();
+        return;
+    }
+    if ((k = part_make(part_was.idx, sg)) < 0)
+        return;
+    part_was.from = k;
+    tr->len = part_new.len;
+    for (i = 0; i < WZ_STEPS; i++)
+        tr->step[i] = part_new.step[i];
+    for (k = 0; k < WZ_NLOCK; k++) {
+        tr->lock_par[k] = part_new.lock_par[k];
+        for (i = 0; i < WZ_STEPS; i++)
+            tr->lock[k][i] = part_new.lock[k][i];
+    }
+    part_done();
+}
+
+static int part_hits(const wz_track_t *tr)
+{
+    int i, n = 0;
+    for (i = 0; i < part_len(tr); i++)
+        n += (tr->step[i].v & WZ_ON) != 0;
+    return n;
+}
+
+static void part_density(int d)        /* a place (the same sixteenth in every bar) in or out, d of them */
+{
+    wz_track_t *tr = sel_tr();
+    int len = part_len(tr), nq = len < 16 ? len : 16;
+    for (; d; d += d > 0 ? -1 : 1) {
+        int q, i, best = -1, br = 0;
+        for (q = 0; q < nq; q++) {
+            int on = 0, off = 0, r = part_rank(ui.track, q);
+            for (i = q; i < len; i += 16)
+                (tr->step[i].v & WZ_ON) ? on++ : off++;
+            if (d > 0 ? off && (best < 0 || r > br) : on && (best < 0 || r < br))
+                best = q, br = r;
+        }
+        if (best < 0)
+            break;
+        for (i = best; i < len; i += 16) {
+            wz_step_t *st = &tr->step[i];
+            if (d < 0)
+                st->v &= (uint8_t)~WZ_ON;
+            else if (!(st->v & WZ_ON)) {
+                int j, v = st->v & 127, nb = 0, sum = 0;
+                if (v && v != 100) {   /* a hit taken out: back as it was */
+                    st->v |= WZ_ON;
+                    continue;
+                }
+                for (j = 0; j < len; j++)   /* (a new one: as loud as the hits at the same place in the beat) */
+                    if ((tr->step[j].v & WZ_ON) && (j & 3) == (i & 3))
+                        sum += tr->step[j].v & 127, nb++;
+                v = nb ? sum / nb : part_weight(ui.track, i) >= 80 ? 100 : 72;
+                for (j = i - 1; j >= 0 && !(tr->step[j].v & WZ_ON); j--)
+                    ;
+                st->note = j >= 0 ? tr->step[j].note : st->note;   /* (a tom's, a metal's: the note before) */
+                st->v = (uint8_t)(WZ_ON | clampi(v, 1, 127));
+                st->chance = 100;
+                st->ratchet = 1;
+            }
+        }
+    }
+    part_done();
+}
+
+/* ACCENT: each hit's place, heavy (+1) to light (-1) against the hits' mean; shown as the velocity the heavy ones
+ * have over the light ones */
+static int part_shape(const wz_track_t *tr, float *s)
+{
+    int i, len = part_len(tr), n = 0, lo = 100, hi = 0;
+    float mean = 0.0f;
+    for (i = 0; i < len; i++)
+        if (tr->step[i].v & WZ_ON) {
+            int w = part_weight(ui.track, i);
+            mean += (float)w, n++;
+            lo = w < lo ? w : lo;
+            hi = w > hi ? w : hi;
+        }
+    if (n < 2 || hi == lo)
+        return 0;
+    mean /= (float)n;
+    for (i = 0; i < len; i++)
+        s[i] = fm_clampf(((float)part_weight(ui.track, i) - mean) / ((float)(hi - lo) * 0.5f), -1.0f, 1.0f);
+    return 1;
+}
+static int part_accent_now(void)
+{
+    const wz_track_t *tr = sel_tr();
+    float s[WZ_STEPS], vm = 0.0f, num = 0.0f, den = 0.0f;
+    int i, n = 0, len = part_len(tr);
+    if (!part_shape(tr, s))
+        return 0;
+    for (i = 0; i < len; i++)
+        if (tr->step[i].v & WZ_ON)
+            vm += (float)(tr->step[i].v & 127), n++;
+    vm /= (float)n;
+    for (i = 0; i < len; i++)
+        if (tr->step[i].v & WZ_ON) {
+            num += s[i] * ((float)(tr->step[i].v & 127) - vm);
+            den += s[i] < 0.0f ? -s[i] : s[i];
+        }
+    return den > 0.0f ? (int)(num / den * 2.0f + (num >= 0.0f ? 0.5f : -0.5f)) : 0;
+}
+static void part_accent(int d)
+{
+    wz_track_t *tr = sel_tr();
+    float s[WZ_STEPS];
+    int i;
+    if (!part_shape(tr, s))
+        return;
+    for (i = 0; i < part_len(tr); i++)
+        if (tr->step[i].v & WZ_ON) {
+            int v = (tr->step[i].v & 127) + (int)((float)(4 * d) * s[i] + (s[i] * (float)d >= 0.0f ? 0.5f : -0.5f));
+            tr->step[i].v = (uint8_t)(WZ_ON | clampi(v, 8, 127));
+        }
+    part_done();
+}
+
+/* VARY: the last bar the first with changes from its end (8 at most: hits put in, rolled, or let out) */
+static int part_vary_now(void)         /* the changes it has (-1: no bars to answer, a part shorter than a bar) */
+{
+    const wz_track_t *tr = sel_tr();
+    int len = part_len(tr), last = len - 16, q, n = 0;
+    if (len == 16)
+        return 0;
+    if (len < 32 || (len & 15))
+        return -1;
+    for (q = 0; q < 16; q++) {
+        const wz_step_t *a = &tr->step[q], *b = &tr->step[last + q];
+        n += a->v != b->v || (a->v & WZ_ON && (a->ratchet > 1) != (b->ratchet > 1));
+    }
+    return n;
+}
+static void part_vary(int d)
+{
+    wz_track_t *tr = sel_tr();
+    int now = part_vary_now(), want, len, last, q, k, i, order[8];
+    if (now < 0)
+        return;
+    want = clampi(now + (d > 0 ? 1 : -1), 0, 8);
+    if (want == now)
+        return;
+    if (part_len(tr) == 16) {          /* (one bar: four of it first) */
+        for (i = 16; i < 64; i++) {
+            tr->step[i] = tr->step[i & 15];
+            for (k = 0; k < WZ_NLOCK; k++)
+                tr->lock[k][i] = tr->lock[k][i & 15];
+        }
+        tr->len = 64;
+    }
+    len = part_len(tr);
+    last = len - 16;
+    for (q = 0; q < 16; q++) {
+        tr->step[last + q] = tr->step[q];
+        for (k = 0; k < WZ_NLOCK; k++)
+            tr->lock[k][last + q] = tr->lock[k][q];
+    }
+    for (q = 0; q < 8; q++)            /* the changes' order: from the bar's end, a little shuffled per song */
+        order[q] = 15 - q;
+    for (q = 0; q < 7; q++)
+        if ((part_rank(ui.track, order[q]) + part_rank(ui.track, order[q + 1])) % 3 == 0) {
+            int x = order[q];
+            order[q] = order[q + 1], order[q + 1] = x, q++;
+        }
+    for (k = 0; k < want; k++) {
+        wz_step_t *st = &tr->step[last + order[k]];
+        int h = part_rank(ui.track, order[k] + 16) & 15;
+        if (st->v & WZ_ON) {
+            if (ui.track != T_KICK && st->ratchet < 2 && (h & 1))
+                st->ratchet = 2;
+            else
+                st->v &= (uint8_t)~WZ_ON;
+        } else {
+            for (i = last + order[k] - 1; i >= 0 && !(tr->step[i].v & WZ_ON); i--)
+                ;
+            st->note = i >= 0 ? tr->step[i].note : st->note;
+            st->v = (uint8_t)(WZ_ON | (60 + 2 * h));
+            st->chance = 100;
+            st->ratchet = 1;
+        }
+    }
+    part_done();
+}
+
+static void arp_knob(int k, int e)    /* ARP on a pitched track: the notes */
+{
+    switch (k) {
+    case 0: sel_song()->root = (uint8_t)(((int)sel_song()->root + (e > 0 ? 1 : -1) + 12) % 12); break;
+    case 1: {
+        int was = sel_song()->scale;
+        sel_song()->scale = (uint8_t)clampi(was + (e > 0 ? 1 : -1), 0, WZ_NSCALE - 1);
+        if (sel_song()->scale != was)
+            rescale(sel_song(), was, sel_song()->scale);
+        break;
+    }
+    case 2:
+        arp_seed += (uint32_t)(e > 0 ? 7919 : 104729);
+        arp_new();
+        app_say(wz_track_name(ui.track), "NEW NOTES");
+        break;
+    default: ui.arp_range = clampi(ui.arp_range + (e > 0 ? 1 : -1), 0, 2); break;
+    }
+}
+
+static void part_knob(int k, int e)   /* ARP on a drum: its rhythm */
+{
+    switch (k) {
+    case 0:
+        part_turn_new(e);
+        app_say(wz_track_name(ui.track), part_idx() ? "NEW RHYTHM" : "ITS OWN");
+        break;
+    case 1: part_density(clampi(e, -4, 4)); break;
+    case 2: part_accent(clampi(e, -3, 3)); break;
+    default: part_vary(e); break;
+    }
+}
+
 static void knob_turn(int k, int e)
 {
     int page = ui.page, p = knob_par(page, k);
@@ -723,26 +1111,12 @@ static void knob_turn(int k, int e)
     case PG_FX * 4 + 0: case PG_FX * 4 + 1: case PG_FX * 4 + 2: case PG_FX * 4 + 3:
         wz.fxk[k] = (uint8_t)clampi(wz.fxk[k] + e, 0, 100);
         break;
-    case PG_ARP * 4 + 0: {
-        int r = (int)sel_song()->root + (e > 0 ? 1 : -1);
-        sel_song()->root = (uint8_t)((r + 12) % 12);
+    case PG_ARP * 4 + 0: case PG_ARP * 4 + 1: case PG_ARP * 4 + 2: case PG_ARP * 4 + 3:
+        if (pitched(ui.track))
+            arp_knob(k, e);
+        else
+            part_knob(k, e);
         break;
-    }
-    case PG_ARP * 4 + 1: {
-        int was = sel_song()->scale;
-        sel_song()->scale = (uint8_t)clampi(was + (e > 0 ? 1 : -1), 0, WZ_NSCALE - 1);
-        if (sel_song()->scale != was)
-            rescale(sel_song(), was, sel_song()->scale);
-        break;
-    }
-    case PG_ARP * 4 + 2:
-        if (noted(ui.track)) {
-            arp_seed += (uint32_t)(e > 0 ? 7919 : 104729);
-            arp_new();
-            app_say(wz_track_name(ui.track), "NEW NOTES");
-        }
-        break;
-    case PG_ARP * 4 + 3: ui.arp_range = clampi(ui.arp_range + (e > 0 ? 1 : -1), 0, 2); break;
     case PG_GLO * 4 + 0: wz.bpm = (float)clampi((int)(wz.bpm + 0.5f) + e, 80, 180); break;
     case PG_GLO * 4 + 2: set.lights = (uint8_t)clampi(set.lights + (e > 0 ? 1 : -1), 0, 2); break;
     default: break;
@@ -1541,6 +1915,43 @@ static void draw_auto(void)
     }
 }
 
+/* ARP on a drum: its bars, one row each (the last, VARY's, in orange), each step's height its velocity */
+static void draw_part(void)
+{
+    const wz_track_t *tr = sel_tr();
+    int len = tr->len ? tr->len : 16, rows = (len + 15) / 16, rh = clampi(80 / rows, 20, 44), r, q;
+    char t[24];
+    draw_track_title();
+    for (r = 0; r < rows; r++) {
+        int y = 38 + r * rh;
+        t[0] = 0;
+        int_cat(t, r + 1);
+        cv_text(6, y + rh - 15, &FONT_T, t, r == rows - 1 && rows > 1 ? C_ORANGE : C_STEEL);
+        for (q = 0; q < 16 && r * 16 + q < len; q++) {
+            const wz_step_t *st = &tr->step[r * 16 + q];
+            int x = 22 + q * 12 + (q >> 2) * 3, i = r * 16 + q;
+            cv_rect(x, y + rh - 3, 10, 1, (q & 3) == 0 ? C_STEEL : C_LANE);
+            if (st->v & WZ_ON) {
+                int v = st->v & 127, h = 2 + (rh - 7) * v / 127;
+                cv_rect(x, y + rh - 4 - h, 10, h, i == wz_st.pos[ui.track] && wz.playing ? C_HOT : heat(80 + v));
+                if (st->ratchet > 1)   /* (a roll: a notch across it) */
+                    cv_rect(x, y + rh - 4 - h / 2, 10, 1, C_BLACK);
+            }
+        }
+    }
+    t[0] = 0;
+    text_cat(t, wz_style_name(sel_song()->style));
+    {
+        int32_t x = cv_text(8, 122, &FONT_XS, t, C_ORANGE);
+        if (part_idx() && part_was.from != sel_song()->style) {   /* (NEW's part from a style near it) */
+            t[0] = 0;
+            text_cat(t, "FROM ");
+            text_cat(t, wz_style_name(part_was.from));
+            cv_text(x + 10, 122, &FONT_XS, t, C_STEEL);
+        }
+    }
+}
+
 static void draw_arp(void)
 {
     const wz_track_t *tr = sel_tr();
@@ -1637,7 +2048,12 @@ static void draw_main(uint32_t now)
     case PG_LFO: draw_track_title(); draw_lfo(); draw_gauges(now, 72); break;
     case PG_MIX: draw_mix(); break;
     case PG_FX: draw_fx(); break;
-    case PG_ARP: draw_arp(); break;
+    case PG_ARP:
+        if (pitched(ui.track))
+            draw_arp();
+        else
+            draw_part();
+        break;
     default: draw_glo(); break;
     }
     cv_blit(0, 32);
@@ -2023,6 +2439,23 @@ int app_expect(const char *what, int *got)
         *got = rec.state;
     else if (!strcmp(what, "fx"))
         *got = (int)(wz.fx_held | wz.fx_latch | wz_st.fx_auto);
+    else if (!strcmp(what, "hits"))       /* ARP on a drum: the selected track's hits, its length, a sum of its */
+        *got = part_hits(sel_tr());       /* pattern (steps and rolls and notes), ACCENT's and VARY's values, NEW's turn */
+    else if (!strcmp(what, "len"))
+        *got = part_len(sel_tr());
+    else if (!strcmp(what, "patsum")) {
+        int i, m = 0;
+        for (i = 0; i < WZ_STEPS; i++) {
+            const wz_step_t *st = &sel_tr()->step[i];
+            m += (i + 1) * ((st->v & WZ_ON ? 1000 : 0) + (st->v & 127) + 3 * st->ratchet + 7 * st->note);
+        }
+        *got = m;
+    } else if (!strcmp(what, "accent"))
+        *got = part_accent_now();
+    else if (!strcmp(what, "vary"))
+        *got = part_vary_now();
+    else if (!strcmp(what, "newidx"))
+        *got = part_idx();
     else if (!strcmp(what, "latch"))
         *got = (int)wz.fx_latch;
     else if (!strcmp(what, "mute"))

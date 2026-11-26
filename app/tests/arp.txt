@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# ARP on a drum: NEW makes the part anew in the song's style and turned back to 0 gives the one it had; DENSITY takes
+# hits out and puts the same ones back; ACCENT and VARY move their values; a part the style leaves out comes with
+# hits; a pitched track keeps the notes' knobs
+wait 2500
+tap ARP
+expect page 11
+tapkey b3
+expect track 3
+expect len 16
+expect hits 16
+expect patsum 347180
+expect newidx 0
+turn K1 1
+expect newidx 1
+expect hits >0
+turn K1 1
+expect newidx 2
+turn K1 -2
+expect newidx 0
+expect patsum 347180
+turn K2 -3
+expect hits 13
+turn K2 3
+expect hits 16
+expect patsum 347180
+turn K3 2
+expect accent >38
+turn K3 -4
+expect accent <38
+turn K4 3
+expect len 64
+expect vary 3
+turn K4 -3
+expect vary 0
+expect len 64
+tap PLAY
+wait 3000
+tapkey b0
+turn K2 2
+expect hits 6
+turn K2 -2
+expect hits 4
+tapkey b6
+turn K1 1
+expect hits >0
+tapkey b7
+turn K1 -1
+expect newidx -1
+expect hits >0
+wait 2000
+tap PLAY
+gen 3 5
+tapkey b4
+turn K1 1
+expect hits >0
+tapkey b8
+turn K3 1
+expect newidx 0
