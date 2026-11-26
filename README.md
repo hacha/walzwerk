@@ -6,8 +6,8 @@ A techno groovebox and a generative techno player for the M-VAVE FM-1.
 
 Eleven tracks play on a grid of sixteenth steps: a kick, a bass, percussion, a hypnotic line, chords and a held
 atmosphere. You can write every step yourself, let "the hands" arrange the song as it plays, or start AUTO PLAY and let a
-whole set of songs play out, one blended into the next. Four styles, from deep and hypnotic to hard and industrial, set
-what the songs sound like. The manual: [app/docs/MANUAL.md](app/docs/MANUAL.md) (日本語:
+whole set of songs play out, one blended into the next. Six styles, from sparse minimal and deep hypnotic to acid, hard
+and industrial, set what the songs sound like. The manual: [app/docs/MANUAL.md](app/docs/MANUAL.md) (日本語:
 [app/docs/MANUAL.ja.md](app/docs/MANUAL.ja.md)).
 
 **Status: a first version, in development.** It is not on any firmware hub yet, and it has not been tried on a real FM-1:
@@ -18,7 +18,7 @@ presets, samples), and that may not be there when you go back to it: back it up 
 
 ```sh
 ./build.sh --host                     # host simulator (a C compiler is enough)
-./test.sh                             # the quick host tests (first, edit, pages, flow, auto, basics, wild, fixes, latch, arp, bounds)
+./test.sh                             # the quick host tests (first, edit, pages, flow, auto, basics, wild, fixes, latch, arp, bounds, styles)
 ./test.sh auto60 balance              # the long renders
 ./build.sh --web && ./serve.sh        # the emulator in the browser: http://localhost:8000/ (needs Emscripten)
 ./build.sh                            # device firmware: app/build/walzwerk.fwsc

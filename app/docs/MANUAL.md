@@ -5,7 +5,7 @@
 Walzwerk is a techno groovebox and a generative techno player for the M-VAVE FM-1. Eleven tracks play on a grid of
 sixteenth steps: a kick, a bass, percussion, a hypnotic line, chords and a held atmosphere. You can write every step
 yourself, let "the hands" (see 6. HOME and the modes) arrange the song as it plays, or start AUTO PLAY and let a whole set of songs play out, one
-blended into the next. Four styles, from deep and hypnotic to hard and industrial, set what the songs sound like.
+blended into the next. Six styles, from sparse minimal and deep hypnotic to acid, hard and industrial, set what the songs sound like.
 
 ![The HOME page while it plays: the song GRV-011, the mode HAND and the tempo 133 in the header, eleven lanes of steps from KICK to ATMOS with the KICK lane selected, a few steps glowing orange, and the four knobs Filter OPEN, Space 50, Drive 30 and Mode HAND](img/screen-home.png "HOME, playing")
 
@@ -62,7 +62,7 @@ Three ways to begin:
 
 ## 3. The screen
 
-1. **The header.** The name of the song: a style prefix and a number (HYP-, DEEP-, GRV-, IND-), or U1 to U8 for your own. While one song is blended into the next, it also shows `>` and the next song's name in small type (see
+1. **The header.** The name of the song: a style prefix and a number (HYP-, DEEP-, GRV-, IND-, ACID-, MIN-), or U1 to U8 for your own. While one song is blended into the next, it also shows `>` and the next song's name in small type (see
    7. AUTO PLAY). At the right, the mode (see 6. HOME and the modes) and the tempo in beats per minute. While REC is
    recording, REC shows in place of the mode (see 8.4). For a moment after you do something, a short message takes the
    header's place.
@@ -140,12 +140,16 @@ Walzwerk has eleven tracks:
 
 Every track can be 1 to 64 steps long, so lines of different lengths slip against each other.
 
-Every song has one of four styles:
+Every song has one of six styles:
 
 - **HYPNOTIC.** A few notes repeating, slowly opening.
 - **DEEP.** Dub chords thrown into the echo, offbeat hats and a softer kick.
 - **HARD GROOVE.** Swung sixteenth hats, rolling toms and ghost kicks.
 - **INDUSTRIAL.** A driven kick and bass, metallic hits and loops of odd lengths.
+- **ACID.** A resonant line that squelches over a punchy kick and steady hats: its loud steps open further, some of its
+  notes slide into the next, and its tone turns slowly.
+- **MINIMAL.** Few and small sounds: short clicks and ticks looping at lengths of their own, a bass bouncing between
+  the kicks, now and then a short chord into the echo.
 
 ---
 
@@ -205,7 +209,8 @@ The shape on the page is the set's arc: how its energy rises and falls over its 
 Songs follow one another. Each is blended into the next a part at a time over about a minute and a half (into a hard
 groove or industrial song, sometimes in half that): hats first, then the percussion, the lines and chords, and last the
 bass and the kick together, after a bar with the lows cut. The tempo rises through the set and eases at the end. The
-styles move from deep and hypnotic towards hard groove and industrial, and back. The last song plays out, thinning to
+styles move from deep and hypnotic (now and then minimal) towards hard groove and industrial, and back, with an acid
+song now and then in the middle or at the peak. The last song plays out, thinning to
 the kick (with the hats or the air, in some songs), and the set stops.
 
 NEXT on HOME takes the next song of the set at once (see 6. HOME and the modes).

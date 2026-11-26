@@ -143,7 +143,7 @@ static uint8_t song_gen[2];             /* each slot's loads, counted (ARP's tur
 static void gen_preset(wz_song_t *s, int p)
 {
     static const uint8_t ROOTS[8] = {9, 2, 7, 4, 0, 5, 10, 1};
-    static const uint16_t BPM10[WZ_NSTYLE] = {1300, 1260, 1340, 1380};
+    static const uint16_t BPM10[WZ_NSTYLE] = {1300, 1260, 1340, 1380, 1350, 1250};
     int st = (p - NUSER) / NGEN, k = (p - NUSER) % NGEN;
     wz_gen(s, st, ROOTS[k & 7], BPM10[st] + (k % 3) * 10 - 10, (uint32_t)(st * 1000 + k * 37 + 11));
 }
@@ -947,11 +947,17 @@ static uint32_t part_shape_of(int len, const wz_step_t *step)   /* where a part 
 }
 
 /* NEW: the shapes the song's style makes for this track, then the nearest styles' (a style that plays a part one way,
- * or leaves it out, still gives others), none twice, not its own. How many (at most 23); with n (1..) its n-th into
+ * or leaves it out, still gives others), none twice, not its own. How many (at most 35); with n (1..) its n-th into
  * part_new */
 static int part_make(part_t *p, int n)
 {
-    static const uint8_t NEAR[WZ_NSTYLE][WZ_NSTYLE] = {{0, 1, 3, 2}, {1, 0, 2, 3}, {2, 3, 0, 1}, {3, 2, 0, 1}};
+    static const uint8_t NEAR[WZ_NSTYLE][WZ_NSTYLE] = {
+        {ST_HYPNOTIC, ST_DEEP, ST_MINIMAL, ST_INDUSTRIAL, ST_ACID, ST_GROOVE},
+        {ST_DEEP, ST_HYPNOTIC, ST_MINIMAL, ST_GROOVE, ST_INDUSTRIAL, ST_ACID},
+        {ST_GROOVE, ST_INDUSTRIAL, ST_HYPNOTIC, ST_ACID, ST_DEEP, ST_MINIMAL},
+        {ST_INDUSTRIAL, ST_GROOVE, ST_ACID, ST_HYPNOTIC, ST_DEEP, ST_MINIMAL},
+        {ST_ACID, ST_HYPNOTIC, ST_INDUSTRIAL, ST_GROOVE, ST_MINIMAL, ST_DEEP},
+        {ST_MINIMAL, ST_DEEP, ST_HYPNOTIC, ST_GROOVE, ST_ACID, ST_INDUSTRIAL}};
     enum { PER = 6, NC = PER * WZ_NSTYLE };
     const wz_song_t *sg = p->song;      /* (the song it was taken from, whatever a move does meanwhile) */
     uint32_t seen[NC], base = (uint32_t)sg->seed * 7919u + (uint32_t)ui.track * 31u;
@@ -1235,7 +1241,7 @@ static void knob_turn(int k, int e)
 }
 
 /* ------------------------------------------------------------ the presets --- */
-static const char *const STYLE_NAME[WZ_NSTYLE] = {"HYPNOTIC", "DEEP", "HARD GROOVE", "INDUSTRIAL"};
+static const char *const STYLE_NAME[WZ_NSTYLE] = {"HYPNOTIC", "DEEP", "HARD GROOVE", "INDUSTRIAL", "ACID", "MINIMAL"};
 
 /* an empty U slot's song: this style's sounds, every pattern empty but the kick's four, named for its slot */
 static void blank_song(wz_song_t *s, int u)
@@ -1274,7 +1280,8 @@ static void preset_name(int p, char *out)
         text_cat(out, " ");
         text_cat(out, user_has[p] ? STYLE_NAME[user_style[p]] : "NEW SONG");
     } else {
-        static const char *const PRE[WZ_NSTYLE] = {"HYPNOTIC ", "DEEP ", "HARD GROOVE ", "INDUSTRIAL "};
+        static const char *const PRE[WZ_NSTYLE] = {"HYPNOTIC ", "DEEP ", "HARD GROOVE ", "INDUSTRIAL ", "ACID ",
+                                                   "MINIMAL "};
         int st = (p - NUSER) / NGEN, k = (p - NUSER) % NGEN + 1;
         text_cat(out, PRE[st]);
         int_cat(out, k);
@@ -2664,6 +2671,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
                all ? 100.0 * (double)host_ticks[WZ_TICK_BUS] / (double)all : 0.0,
                all ? 100.0 * (double)(c0 + host_ticks[WZ_TICK_BUS]) / (double)all : 0.0,
                all ? 100.0 * (double)c1 / (double)all : 0.0);
+        printf("cpu ticks %llu\n", (unsigned long long)all);   /* (the whole, to set songs against each other) */
         return 1;
     }
     if (!strcmp(cmd, "splash")) {      /* the boot's screen, drawn now (the host boots without it) */
@@ -2734,6 +2742,8 @@ int app_expect(const char *what, int *got)
         *got = wz.mode;
     else if (!strcmp(what, "bar"))
         *got = (int)wz_st.bar;
+    else if (!strcmp(what, "style"))      /* the song playing's style */
+        *got = cur_song()->style;
     else if (!strcmp(what, "song"))
         *got = wz_st.song_n;
     else if (!strcmp(what, "moving"))

@@ -57,7 +57,8 @@ const char *wz_par_name(int t, int p)
         return "";
     return p < 12 ? PNAME[t][p] : PNAME_REST[p - 12];
 }
-static const char *const STYLE[WZ_NSTYLE] = {"HYPNOTIC", "DEEP", "HARD GROOVE", "INDUSTRIAL"};
+static const char *const STYLE[WZ_NSTYLE] = {"HYPNOTIC", "DEEP", "HARD GROOVE", "INDUSTRIAL", "ACID",
+                                              "MINIMAL"};
 const char *wz_style_name(int s) { return s >= 0 && s < WZ_NSTYLE ? STYLE[s] : ""; }
 static const char *const SCALE[WZ_NSCALE] = {"MINOR", "PHRYGIAN", "DORIAN", "HARMONIC", "PENTA"};
 const char *wz_scale_name(int s) { return s >= 0 && s < WZ_NSCALE ? SCALE[s] : ""; }

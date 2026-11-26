@@ -43,6 +43,7 @@ static struct {
     uint32_t kick_mv;                  /* the move's bar the kick went over at (the new song's bar 32) */
     uint32_t wave_ofs;                 /* the song's own place in the energy's wave */
     int next_quick;                    /* the set's next move quick (from its SEED) */
+    int acid_n;                        /* the set's last acid song (its number; 0: none yet) */
     float end_bpm;                     /* the set's last song: its tempo as it began to end */
 } H;
 #if defined(PLAT_HOST) && !defined(PLAT_WEB)
@@ -78,6 +79,8 @@ static const float THR[WZ_NSTYLE][WZ_NTRACK] = {
     /* DEEP     */ {0.0f, 0.25f, 0.5f, 0.2f, 0.55f, 0.75f, 0.85f, 0.9f, 0.5f, 0.3f, 0.0f},
     /* GROOVE   */ {0.0f, 0.3f, 0.45f, 0.1f, 0.72f, 0.75f, 0.25f, 0.55f, 0.5f, 0.8f, 0.3f},
     /* INDUSTR. */ {0.0f, 0.2f, 0.5f, 0.25f, 0.72f, 0.75f, 0.45f, 0.3f, 0.72f, 0.85f, 0.1f},
+    /* ACID     */ {0.0f, 0.25f, 0.5f, 0.15f, 0.7f, 0.8f, 0.85f, 0.85f, 0.3f, 0.9f, 0.3f},
+    /* MINIMAL  */ {0.0f, 0.25f, 0.45f, 0.1f, 0.72f, 0.8f, 0.35f, 0.68f, 0.55f, 0.8f, 0.25f},
 };
 
 static int has_notes(const wz_track_t *tr)
@@ -135,6 +138,8 @@ static void song_plan(int slot, uint32_t at_bar)
             H.sweep_t = T_LOOP;
         H.sweep_ph = 0.0f;
         H.sweep_d = 0.15f + (float)((r >> 4) & 7u) * 0.03f;
+        if (st == ST_ACID && has_notes(&s->tr[T_LOOP]))   /* (ACID: the line's, further: a hand on its filter) */
+            H.sweep_t = T_LOOP, H.sweep_d += 0.15f;
     }
 }
 
@@ -337,16 +342,23 @@ static void ask_next(void)
     if (!H.set_total)                  /* endless: a slow wave of an hour */
         p = (float)(H.set_bar % 1800u) / 1800.0f;
     arc = p < 0.65f ? p / 0.65f : (1.0f - p) / 0.35f;   /* up to two thirds in, then down */
-    if (arc < 0.3f)
-        st = (r & 1u) ? ST_DEEP : ST_HYPNOTIC;
-    else if (arc < 0.7f)
-        st = (r % 3u) == 0u ? ST_HYPNOTIC : (r % 3u) == 1u ? ST_GROOVE : cur;
-    else
-        st = (r & 1u) ? ST_INDUSTRIAL : ST_GROOVE;
+    {                                  /* (each stage's styles: minimal now and then at the ends, acid now and then
+                                        * in the middle and at the peak) */
+        static const uint8_t LOWS[5] = {ST_HYPNOTIC, ST_DEEP, ST_HYPNOTIC, ST_DEEP, ST_MINIMAL};
+        static const uint8_t MIDS[7] = {ST_HYPNOTIC, ST_GROOVE, 0xFF, ST_HYPNOTIC, ST_GROOVE, 0xFF, ST_ACID};
+        static const uint8_t PEAKS[6] = {ST_INDUSTRIAL, ST_GROOVE, ST_INDUSTRIAL, ST_GROOVE, ST_ACID, ST_INDUSTRIAL};
+        st = arc < 0.3f ? LOWS[r % 5u] : arc < 0.7f ? MIDS[r % 7u] : PEAKS[r % 6u];
+        if (st == 0xFF)                /* (the same style again) */
+            st = cur;
+    }
     if (st == cur && (r >> 8) % 3u == 0u)   /* (another style now and then, but of the set's stage) */
         st = arc < 0.3f ? (st == ST_DEEP ? ST_HYPNOTIC : ST_DEEP)
            : arc < 0.7f ? (st == ST_GROOVE ? ST_HYPNOTIC : ST_GROOVE)
                         : (st == ST_GROOVE ? ST_INDUSTRIAL : ST_GROOVE);
+    if (st == ST_ACID && H.acid_n && H.song_n + 1 - H.acid_n < 5)   /* (acid seldom: four songs between, at least) */
+        st = arc < 0.7f ? ST_GROOVE : ST_INDUSTRIAL;
+    if (st == ST_ACID)
+        H.acid_n = H.song_n + 1;
     {                                  /* the key: the same, a fifth, a fourth or the relative's */
         static const int8_t MOVE[6] = {0, 7, 5, 0, -2, 3};
         root = (root + MOVE[(r >> 12) % 6u] + 12) % 12;
@@ -375,6 +387,7 @@ static void set_begin(void)
     H.set_total = mins ? (uint32_t)((float)mins * 132.0f / 4.0f) : 0u;
     H.song_n = 1;
     H.asked = 0;
+    H.acid_n = SG(T_KICK)->style == ST_ACID ? 1 : 0;
     H.set_seed = wz.auto_seed ? wz.auto_seed : (uint16_t)(((rnd() ^ wz.stir * 0x9E3779B9u) >> 7) % 999u + 1u);
     /* (NEW: 1..999 too, from the engine's chances and the time of PLAY: the AUTO page shows it, to play the set
      * again by its number) */
@@ -391,7 +404,7 @@ static void hand_fx(void)
     int brk_end = H.in_break && !H.cue_break && H.brk_at >= 0 && (H.song_bar % 8u) == 6u &&
                   (int)(H.song_bar / 8u) + 1 == H.brk_at + H.brk_len;
     int brk_start = H.in_break && !H.cue_break && H.brk_at >= 0 && H.song_bar == (uint32_t)H.brk_at * 8u;
-    int deep = SG(T_KICK)->style == ST_DEEP;
+    int deep = SG(T_KICK)->style == ST_DEEP || SG(T_KICK)->style == ST_MINIMAL;   /* (their throws: dub) */
     if (H.fx_hold_until)
         return;
     if (brk_start && often > 0 && rnd() % 100u < 60u) {   /* a break's first bar: the space washed (the kick's gap
@@ -621,10 +634,10 @@ static void hands_bar(void)
             static unsigned line_fx;
             if (line[0])
                 printf(line, line_fx | log_fx);
-            static const char *const STY[4] = {"HYP", "DEEP", "GRV", "IND"};
+            static const char *const STY[WZ_NSTYLE] = {"HYP", "DEEP", "GRV", "IND", "ACID", "MIN"};
             snprintf(line, sizeof line, "bar %4u song %u.%3u/%3u %c %s mv%d fx %%04x bpm %.1f %s\n", H.bar - 1u,
                      (unsigned)H.song_n, H.song_bar, H.song_len, SEC[wz_st.section % 6u], m, H.moving, (double)bpm_now,
-                     STY[SG(T_KICK)->style & 3u]);
+                     STY[SG(T_KICK)->style % WZ_NSTYLE]);
             line_fx = (unsigned)fx_auto;
             log_fx = 0;
         }

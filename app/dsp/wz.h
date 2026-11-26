@@ -49,7 +49,7 @@ typedef struct {
     uint8_t lock[WZ_NLOCK][WZ_STEPS];  /* 0..100, WZ_NOLOCK: the step not locked */
 } wz_track_t;
 
-enum { ST_HYPNOTIC, ST_DEEP, ST_GROOVE, ST_INDUSTRIAL, WZ_NSTYLE };
+enum { ST_HYPNOTIC, ST_DEEP, ST_GROOVE, ST_INDUSTRIAL, ST_ACID, ST_MINIMAL, WZ_NSTYLE };
 enum { SC_MINOR, SC_PHRYGIAN, SC_DORIAN, SC_HARMONIC, SC_PENTA, WZ_NSCALE };
 #define WZ_SONG_MAGIC 0x31575A57u      /* "WZW1" */
 typedef struct {
