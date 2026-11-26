@@ -75,8 +75,8 @@ The lanes of HOME are the heart of the screen: one lane for each of the eleven t
 first, sixteen at a time. A track longer than sixteen shows the sixteen it is playing. A shorter one ends where its
 slots end, with a thin light line, and goes round on its own. Each step has a dark slot, the first of each beat a little
 lighter, and the one playing lighter still; a step that sounds is a tile on it, brighter as it is louder. A step glows
-white-hot in an orange ring as it sounds, and the one before it cools to ember. A track longer than sixteen has thin
-lines between its name and its steps, one for each sixteen: the lit one is the sixteen it shows. The selected track has
+white-hot in an orange ring as it sounds, and the one before it cools to ember. A track longer than sixteen has a short
+line for each sixteen between its name and its steps: the sixteen it shows has a long one. The selected track has
 a thin frame. A track that is out (you muted it, or the hands
 left it out of the arrangement) has its name dimmed and its tiles faint.
 
@@ -221,7 +221,7 @@ The SEQ button has three pages: TRIG, STEP and LOCK. They work on the selected t
 
 The white keys switch the steps of the window on and off. SELECT, or OCT- and OCT+, moves the window to the next
 16 steps when the track is longer than 16. The selected track's lane shows the window, whatever is playing: past its last
-step the lane is empty, and an orange line marks the end. Its lit line beside the name is orange too. The other lanes
+step the lane is empty, and an orange line marks the end. Its long line beside the name is orange too. The other lanes
 go on with the music, as on HOME.
 
 - **K1 LENGTH.** How many steps the track has, 1 to 64.

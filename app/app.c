@@ -1756,8 +1756,8 @@ static void draw_header(uint32_t now)
  * the first), or on TRIG the selected track's window, being written. Past the last step nothing, and a line at the end
  * when it falls inside (orange on the track being written). On a near-black ground, each step a slot (the beat's first
  * lighter, the one playing lighter still), a step that sounds a steel tile, brighter as louder. A track longer than
- * sixteen: between its name and its steps a thin line for each sixteen, the one shown lit (orange on the track being
- * written) */
+ * sixteen: between its name and its steps a short line for each sixteen, the one shown long (orange on the track
+ * being written) */
 static void draw_lanes(uint32_t now, int y0, int h)
 {
     int t, s;
@@ -1772,13 +1772,13 @@ static void draw_lanes(uint32_t now, int y0, int h)
         cv_rect(0, y, 2, h - 1, sel ? C_ORANGE : mix565(C_LANE, TEMPER[GROUP[t]], muted ? 60 : 150));
         cv_text(5, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_HOT : muted ? C_STEEL : C_LABEL);
         cv_rect(42, y, 196, h - 1, band);
-        if (len > 16) {                /* its sixteens, the one shown lit (names end by x 31) */
+        if (len > 16) {                /* its sixteens: a short line each, the one shown long (names end by x 31) */
             int n = (len + 15) / 16, i;
             for (i = 0; i < n; i++)
-                cv_rect(34 + i * 2, y + 1, 1, h - 3,
-                        i != win ? (muted ? RGB(24, 26, 30) : RGB(46, 50, 57))
-                        : edit   ? C_ORANGE
-                        : muted  ? C_STEEL : C_LABEL);
+                if (i == win)
+                    cv_rect(34 + i * 2, y, 1, h - 1, edit ? C_ORANGE : muted ? C_STEEL : C_LABEL);
+                else
+                    cv_rect(34 + i * 2, y + h / 2 - 2, 1, 3, muted ? C_FAINT : C_STEEL);
         }
         if (sel) {                     /* the selected lane: a thin frame */
             uint16_t f = mix565(C_LANE, C_ORANGE, 150);
