@@ -14,6 +14,6 @@ author = "hacha"
 usb_audio_in = true            # the music recordable over USB (as RhinoTiger)
 usb_audio_out = false
 tagline = "A techno groovebox and a generative techno player for the FM-1"
-description = "Walzwerk is a techno groovebox for the M-VAVE FM-1: eleven tracks of synthesized drums, bass, a hypnotic line, chords and air on a step sequencer with per-step locks, in four styles from deep and hypnotic to hard groove and industrial. Write every step yourself, let the hands arrange the song as it plays, or start AUTO PLAY for a DJ-like set of songs blended one into the next."
+description = "Walzwerk is a techno groovebox for the M-VAVE FM-1: eleven tracks of synthesized drums, bass, a hypnotic line, chords and air on a step sequencer with per-step locks, in six styles from sparse minimal and deep hypnotic to acid, hard groove and industrial. Write every step yourself, let the hands arrange the song as it plays, or start AUTO PLAY for a DJ-like set of songs blended one into the next."
 tags = ["groovebox", "sequencer", "drum-machine", "generative"]
 screenshot = "app/docs/img/screen-home.png"

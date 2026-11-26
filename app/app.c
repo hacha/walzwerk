@@ -13,12 +13,12 @@
  *                     1..4: FILL, BREAK, DROP, NEXT (the next song)
  *            2 AUTO   AUTO PLAY's set: K1 Length (30, 60, 90 min, endless), K2 Seed (0: a new one each time), K3 Hands
  *                     (how often it plays the effects), K4 Mode
- *   SEQ      1 TRIG   white keys: the selected track's sixteen steps on and off (OCT-/+ or SELECT the next sixteen);
+ *   SEQ      1 TRIG   white keys: the selected track's sixteen steps on and off (SELECT the next sixteen);
  *                     K1 Length, K2 Rotate, K3 Late, K4 Swing. Above, every track small; below, the track whole,
  *                     its sixteens in rows
  *            2 STEP   a step (SELECT, or a white key): K1 Velocity, K2 Chance, K3 Ratchet, K4 Note
- *            3 LOCK   the step's locks (a white key the step): SELECT the lane, K1 its parameter, K2 the step's value,
- *                     K3 Clear (the lane)
+ *            3 LOCK   the step's locks (a white key or SELECT the step): K1 the lane's parameter, K2 the step's value,
+ *                     K3 Clear (the lane), K4 Lane
  *   EDIT     1, 2     the selected track's sound: eight values, four a page
  *   ENV               Attack, Decay, and the envelope that moves its pitch or its filter (how far, how long)
  *   LFO               Rate (a sixteenth to sixteen bars), Shape, Dest (where it goes), Depth
@@ -1560,6 +1560,8 @@ static void page_step(int d)           /* OCT-/+: the button's other pages, on e
     for (p = ui.page + d; p >= 0 && p < NPAGE; p += d)
         if (PAGE_BTN[p] == PAGE_BTN[ui.page]) {
             page_to(p);
+            if (ann_on())
+                ann_say(PAGE_NAME[p], 0, ANN_NOW);
             return;
         }
 }
