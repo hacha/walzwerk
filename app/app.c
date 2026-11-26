@@ -1376,13 +1376,13 @@ static void save_song(void)
 static const uint8_t WK[16] = PLAT_WHITE_KEYS;
 static const uint8_t BK[11] = PLAT_BLACK_KEYS;
 
-static void select_track(int t)
+static void select_track(int t)          /* (the step chosen kept in the new track's window, at the same place in it,
+                                          * as moving the window does: the knobs never work on a step not shown) */
 {
     ui.track = (t % WZ_NTRACK + WZ_NTRACK) % WZ_NTRACK;
-    if (ui.step >= sel_tr()->len)
-        ui.step = 0;
     if (ui.win[ui.track] * 16 >= sel_tr()->len)
         ui.win[ui.track] = 0;
+    ui.step = clampi(ui.win[ui.track] * 16 + ui.step % 16, 0, sel_tr()->len - 1);
 }
 
 static void audition(int white, int vel)
@@ -2722,6 +2722,8 @@ int app_expect(const char *what, int *got)
         *got = (int)(wz_st.amute & 1u);
     else if (!strcmp(what, "step"))
         *got = ui.step;
+    else if (!strcmp(what, "win"))       /* SEQ's window on the selected track */
+        *got = ui.win[ui.track];
     else if (!strcmp(what, "steps")) {  /* the selected track's first sixteen steps on, as bits */
         int i, m = 0;
         for (i = 0; i < 16; i++)
