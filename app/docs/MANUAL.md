@@ -166,7 +166,7 @@ HOME has the lanes and four knobs.
 ### The three modes
 
 - **HAND.** Everything plays as written. Nothing is changed for you.
-- **FLOW** (the default). The hands arrange the song. From PLAY it starts with the kick and the hats (and the air, in HYPNOTIC
+- **FLOW** (the default). The hands arrange the song. From PLAY it starts with the kick and the hats (and the atmosphere, in HYPNOTIC
   and DEEP songs), the bass joining after a phrase. Parts come in and drop out with the phrases, there are breaks,
   there are fills before a new phrase, and now and then an effect. When the song has played through, it goes round again.
 - **AUTO.** AUTO PLAY, a DJ-like set of songs (see 7. AUTO PLAY).
@@ -209,11 +209,11 @@ The shape on the page is the set's arc: how its energy rises and falls over its 
 
 Songs follow one another. Each is blended into the next a part at a time over about a minute and a half (into a hard
 groove or industrial song, sometimes in half that): hats first, then the percussion, the lines and chords, and last the
-bass and the kick together, after a bar with the lows cut (an acid song whose line is its bass: the line goes with
-them, so two basses never play at once). The tempo rises through the set and eases at the end. The
+bass and the kick together, after a bar with the lows cut (a song without a bass, as some acid songs are, its line
+the bass: the line goes with them, so two basses never play at once). The tempo rises through the set and eases at the end. The
 styles move from deep and hypnotic (now and then minimal) towards hard groove and industrial, and back, with an acid
 song now and then in the middle or at the peak. The last song plays out, thinning to
-the kick (with the hats or the air, in some songs), and the set stops.
+the kick (with the hats or the atmosphere, in some songs), and the set stops.
 
 NEXT on HOME takes the next song of the set at once (see 6. HOME and the modes).
 
