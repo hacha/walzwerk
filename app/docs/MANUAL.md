@@ -332,6 +332,8 @@ The knobs set the echo and the reverb of the whole mix.
 
 The white keys are sixteen effects. Each one works while you hold it, and stops if you leave the page.
 
+To keep an effect on after you let go, hold the FX button and press its key. Do the same again to take it off, or press its key alone (it then stops when you let go of it). An effect you kept stays on in the other pages too, and the FX mark at the top of the screen shows it. Stopping the music takes them all off.
+
 | Row | Key | What it does |
 | --- | --- | --- |
 | REPEAT | 1/4, 1/8, 1/16 | Repeats the last beat, eighth or sixteenth. |

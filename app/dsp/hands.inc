@@ -662,7 +662,7 @@ static void hands_step(void)
 #endif
     }
     {                                  /* REPEAT: the hand's held repeat, or the hands' */
-        uint32_t held = wz.fx_held | fx_auto, len = held & (1u << FX_R4) ? 4u : held & (1u << FX_R8) ? 2u
+        uint32_t held = wz.fx_held | wz.fx_latch | fx_auto, len = held & (1u << FX_R4) ? 4u : held & (1u << FX_R8) ? 2u
                                                   : held & ((1u << FX_R16) | (1u << FX_R32)) ? 1u : 0u;
         if (len && !rep_on) {
             rep_on = 1;
@@ -679,7 +679,7 @@ static void hands_step(void)
 static int fill_hit(int t, uint32_t st, int *rat, int *note, int *vel)
 {
     uint32_t k = st & 3u;
-    int roll = ((wz.fx_held | fx_auto) & (1u << FX_ROLL)) != 0;
+    int roll = ((wz.fx_held | wz.fx_latch | fx_auto) & (1u << FX_ROLL)) != 0;
     switch (t) {
     case T_KICK: return roll ? 0 : -1;
     case T_CLAP:

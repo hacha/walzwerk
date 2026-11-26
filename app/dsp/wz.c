@@ -280,14 +280,14 @@ static void step(uint32_t at)
         note = base_note(t, SG(t)->root) + st->note;
         if (on && st->chance < 100 && !chance(st->chance))
             on = 0;
-        if (fill_on || (fx_auto | wz.fx_held) & (1u << FX_ROLL)) {
+        if (fill_on || (fx_auto | wz.fx_held | wz.fx_latch) & (1u << FX_ROLL)) {
             int f = fill_hit(t, s16, &rat, &note, &vel);
             on = f > 0 ? 1 : f < 0 ? 0 : on;
         }
         if (!on || ((wz.mute | amute) >> t & 1u) || (t == T_HAT && open_now))
             continue;
         open_now |= t == T_OPEN;
-        if ((wz.fx_held | fx_auto) & (1u << FX_R32))
+        if ((wz.fx_held | wz.fx_latch | fx_auto) & (1u << FX_R32))
             rat = rat < 2 ? 2 : rat;
         for (k = 0; k < rat; k++)
             push(d + (uint32_t)((float)k * sp16 / (float)rat), t, note, k ? vel * 3 / 4 : vel);
@@ -381,7 +381,7 @@ static float lfo_value(int t, int shape, float ph, uint32_t cycle)
 static void params(void)
 {
     int t, k;
-    const uint32_t held = wz.fx_held | fx_auto;
+    const uint32_t held = wz.fx_held | wz.fx_latch | fx_auto;
     const float throw_ = held & (1u << FX_THROW) ? 0.7f : 0.0f, wash = held & (1u << FX_WASH) ? 0.9f : 0.0f,
                 dub = held & (1u << FX_DUB) ? 0.5f : 0.0f;
     const float frac = sp16 > 0.0f ? clampf(pos16 / sp16, 0.0f, 0.999f) : 0.0f;   /* (pos16 can pass sp16 a little) */
@@ -483,7 +483,7 @@ static const float ECHO_DIV[6] = {1.0f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f};
 static void bus(float *l, float *r, uint32_t n)
 {
     acc_t *a = &ACC[0], *b = &ACC[1];
-    const uint32_t held = wz.fx_held | fx_auto;
+    const uint32_t held = wz.fx_held | wz.fx_latch | fx_auto;
     const eff_t *ke = &EF[T_KICK];
     uint32_t i, j;
     float want_dly = sp16 * ECHO_DIV[clamp(wz.fxk[0] * 6 / 101, 0, 5)];
@@ -789,6 +789,7 @@ void wz_render(float *l, float *r, uint32_t n)
                 s16 = 0;
                 nev = 0;
                 hands_stop();
+                wz.fx_latch = 0;       /* (the kept effects off: a latched FREEZE or DUB would ring on) */
                 if (!set_ended) {      /* the parts still sounding fade out (see stop_fade) */
                     int t;
                     for (t = 0; t < WZ_NTRACK; t++)

@@ -85,6 +85,7 @@ typedef struct {
     volatile uint8_t macro[4];         /* HOME: filter (50 flat), space, drive, (unused) */
     volatile uint8_t fxk[4];           /* FX's knobs: echo time, feedback, reverb size, rumble */
     volatile uint32_t fx_held;         /* the performance's held keys (bit FX_*), the hand's */
+    volatile uint32_t fx_latch;        /* the keys kept on (FX button held, key pressed), bit FX_*; STOP clears them */
     volatile uint32_t mute;            /* the hand's mutes (FX's black keys), 1 << T_* */
     volatile int8_t audition;          /* a key's test hit on the selected track: the note + 1 (0 none), taken */
     volatile uint8_t audition_track, audition_vel;

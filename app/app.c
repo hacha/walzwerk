@@ -25,7 +25,9 @@
  *                     and back
  *   FX                K1..K4 Echo time, Feedback, Reverb size, Rumble. White keys: sixteen effects while held
  *                     (REPEAT 1/4 1/8 1/16 1/32, FILTER LP HP BAND LOW CUT, SPACE THROW WASH DUB FREEZE, TENSION
- *                     RISER ROLL GATE CRUSH); black keys: the tracks muted and back
+ *                     RISER ROLL GATE CRUSH); with the FX button held, a key keeps its effect on (again: off; the
+ *                     key alone: held now). The kept ones stay on other pages (an FX mark in the header) until STOP.
+ *                     Black keys: the tracks muted and back
  *   ARP               the notes: K1 Root, K2 Scale, K3 New (turned: the selected track's notes made anew), K4 Range
  *   GLO               K1 Tempo, K2 Swing, K3 Lights; the render's load. SAVE here keeps the settings
  * PRESETS: a song (U1..U8 the saved ones, then each style's), from the next phrase, a part at a time. SAVE: the song
@@ -973,7 +975,16 @@ static void key_down(uint32_t key, int vel)
         break;
     }
     case PG_FX:
-        wz.fx_held |= 1u << w;
+        if (ui.btn & (1u << B_FX)) {   /* the FX button held: the effect kept on, or let go */
+            wz.fx_latch ^= 1u << w;
+            app_say(wz_fx_name(w), wz.fx_latch >> w & 1u ? "KEPT" : "OFF");
+        } else {
+            if (wz.fx_latch >> w & 1u) {   /* (a kept one pressed alone: it is held now, and stops with the key) */
+                wz.fx_latch &= ~(1u << w);
+                app_say(wz_fx_name(w), "OFF");
+            }
+            wz.fx_held |= 1u << w;
+        }
         break;
     case PG_EDIT1: case PG_EDIT2: case PG_ENV: case PG_LFO: case PG_MIX: case PG_ARP:
         audition(w, vel);
@@ -1003,7 +1014,7 @@ static void goto_button(int b)
         if (PAGE_BTN[p] == b)
             first = p;
     if (first >= 0 && first != cur) {
-        if (cur == PG_FX)              /* (leaving FX: the held effects let go) */
+        if (cur == PG_FX)              /* (leaving FX: the held effects let go; the kept ones stay) */
             wz.fx_held = 0;
         ui.page = first;
         if (ann_on())
@@ -1214,6 +1225,9 @@ static void draw_header(uint32_t now)
             if (seen && now - at < 3000u)
                 cv_text(x - 18 - text_w(&FONT_T, rec.state ? "REC" : MODE_NAME[wz.mode]), 11, &FONT_T, "!", C_HOT);
         }
+        if (wz.fx_latch)               /* an effect kept on (FX): a mark left of the mode's name (and the "!"'s room) */
+            cv_text(x - 28 - text_w(&FONT_T, rec.state ? "REC" : MODE_NAME[wz.mode]) - text_w(&FONT_T, "FX"), 11,
+                    &FONT_T, "FX", C_ORANGE);
     }
     cv_rect(0, 30, 240, 1, C_FAINT);
     cv_blit(0, 0);
@@ -1395,13 +1409,20 @@ static void draw_fx(void)
 {
     static const char *const ROW[4] = {"REPEAT", "FILTER", "SPACE", "TENSION"};
     int r, c, t;
-    uint32_t held = wz.fx_held | wz_st.fx_auto;
+    uint32_t held = wz.fx_held | wz.fx_latch | wz_st.fx_auto;
     for (r = 0; r < 4; r++) {
         int y = 4 + r * 24;
         cv_text(6, y + 4, &FONT_T, ROW[r], C_LABEL);
         for (c = 0; c < 4; c++) {
             int id = r * 4 + c, on = (int)((held >> id) & 1u), x = 62 + c * 44;
             cv_rect(x, y, 42, 20, on ? heat(230) : mix565(C_LANE, C_STEEL, 70));
+            if (on && (wz.fx_latch >> id & 1u)) {   /* kept on: a thin dark frame inside the lit cell */
+                uint16_t fr = mix565(heat(230), C_BLACK, 150);
+                cv_rect(x + 2, y + 2, 38, 1, fr);
+                cv_rect(x + 2, y + 17, 38, 1, fr);
+                cv_rect(x + 2, y + 3, 1, 14, fr);
+                cv_rect(x + 39, y + 3, 1, 14, fr);
+            }
             cv_text(x + (42 - text_w(&FONT_T, wz_fx_name(id))) / 2, y + 4, &FONT_T, wz_fx_name(id),
                     on ? C_BLACK : C_LABEL);
         }
@@ -1716,7 +1737,7 @@ static void lights(uint32_t now)
     if (ui.page == PG_FX || ui.page == PG_MIX) {
         if (ui.page == PG_FX)
             for (i = 0; i < 16; i++) {
-                if ((wz.fx_held | wz_st.fx_auto) >> i & 1u)
+                if ((wz.fx_held | wz.fx_latch | wz_st.fx_auto) >> i & 1u)
                     keys |= 1u << WK[i];
                 else if ((i & 3) == 0)
                     dimk |= 1u << WK[i];
@@ -2001,7 +2022,9 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "rec"))
         *got = rec.state;
     else if (!strcmp(what, "fx"))
-        *got = (int)(wz.fx_held | wz_st.fx_auto);
+        *got = (int)(wz.fx_held | wz.fx_latch | wz_st.fx_auto);
+    else if (!strcmp(what, "latch"))
+        *got = (int)wz.fx_latch;
     else if (!strcmp(what, "mute"))
         *got = (int)wz.mute;
     else if (!strcmp(what, "section"))
