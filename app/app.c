@@ -1773,6 +1773,12 @@ static uint16_t tile_col(int v, int muted)
     return muted ? mix565(RGB(40, 43, 48), RGB(66, 71, 78), 2 * v) : mix565(RGB(78, 84, 92), RGB(198, 203, 210), 2 * v);
 }
 static int track_out(int t) { return (int)(((wz.mute | wz_st.amute) >> t) & 1u); }
+/* in a move, gone over to the next song before the kick (the song named at the top): the tracks go over one by one,
+ * and one still in the last song after the kick is not "next" */
+static int track_next(int t)
+{
+    return wz_st.moving && wz_src[t] != wz_src[T_KICK] && (wz_src[t] & 1u) == (wz_st.move_dst & 1u);
+}
 
 /* HOME's lanes: each track's own steps from its first, sixteen at a time: the sixteen it is playing (stopped, the
  * first). Past the last step nothing, and a line at the end when it falls inside. On a near-black ground, each step a
@@ -1870,7 +1876,7 @@ static void draw_trig(uint32_t now)
     }
     cv_rect(0, BY - 3, 240, 1, C_FAINT);
     cv_text(5, BY + 1, &FONT_T, wz_track_name(ui.track), muted ? C_STEEL : C_HOT);
-    if (wz_src[ui.track] != wz_src[T_KICK])   /* (in a move, already the next song's part) */
+    if (track_next(ui.track))
         cv_text(5, BY + 13, &FONT_T, "NEXT", C_LABEL);
     for (r = 0; r < 4; r++) {
         int ry = BY + r * rh, cur = r == win, sh = rh - 4;   /* (the slots' height) */
@@ -1924,7 +1930,7 @@ static void draw_track_title(void)
     const char *n = wz_track_name(ui.track);
     int32_t x = cv_text(8, 2, &FONT_M, n, C_HOT);
     cv_rect(x + 8, 13, 20, 3, mix565(C_LANE, TEMPER[GROUP[ui.track]], 110));
-    if (wz_src[ui.track] != wz_src[T_KICK])
+    if (track_next(ui.track))
         cv_text(x + 40, 8, &FONT_T, "NEXT SONG", C_LABEL);
 }
 
@@ -2072,7 +2078,7 @@ static int draw_seq_whole(void)
     int win = ui.win[ui.track], muted = track_out(ui.track);
     cv_rect(0, Y0, 2, 4 * WR - 2, C_ORANGE);
     cv_text(5, Y0 - 1, &FONT_T, wz_track_name(ui.track), muted ? C_STEEL : C_HOT);
-    if (wz_src[ui.track] != wz_src[T_KICK])
+    if (track_next(ui.track))
         cv_text(5, Y0 + 11, &FONT_T, "NEXT", C_LABEL);
     for (r = 0; r < 4; r++) {
         int ry = Y0 + r * WR, cur = r == win;

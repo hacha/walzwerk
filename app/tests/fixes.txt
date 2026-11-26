@@ -107,6 +107,7 @@ tap SEQ
 expect page 2
 turn K1 60
 expect len 64
+tapkey w5
 tap OCT+
 tap OCT+
 tap OCT+

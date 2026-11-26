@@ -216,8 +216,8 @@ NEXT on HOME takes the next song of the set at once (see 6. HOME and the modes).
 
 The SEQ button has three pages: TRIG, STEP and LOCK. They work on the selected track (ALGORITHM or a black key picks it).
 They share the window, the sixteen steps the white keys work on, and the chosen step, which STEP and LOCK open on. While
-one song is blended into the next, a track that already plays the next song's part shows NEXT under its name (NEXT SONG
-on the sound pages).
+one song is blended into the next, the tracks go over one by one: a track that has gone over before the kick shows NEXT
+under its name (NEXT SONG on the sound pages).
 
 ### 8.1 TRIG
 
