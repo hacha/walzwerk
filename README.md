@@ -18,7 +18,7 @@ presets, samples), and that may not be there when you go back to it: back it up 
 
 ```sh
 ./build.sh --host                     # host simulator (a C compiler is enough)
-./test.sh                             # the quick host tests (first, edit, pages, flow, auto, basics, wild, fixes)
+./test.sh                             # the quick host tests (first, edit, pages, flow, auto, basics, wild, fixes, latch, arp, bounds)
 ./test.sh auto60 balance              # the long renders
 ./build.sh --web && ./serve.sh        # the emulator in the browser: http://localhost:8000/ (needs Emscripten)
 ./build.sh                            # device firmware: app/build/walzwerk.fwsc

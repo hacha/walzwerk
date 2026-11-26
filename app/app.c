@@ -136,6 +136,7 @@ static uint8_t user_style[NUSER];
 static PLAT_POOL wz_song_t song_io;      /* a saved song read or written whole */
 static PLAT_POOL wz_song_t song_back;    /* the song the last one taken replaced (PRESETS' BACK) */
 static uint8_t back_has;
+static uint8_t song_gen[2];             /* each slot's loads, counted (ARP's turns hold only within one) */
 #define P_BACK (-1)                      /* PRESETS' BACK, left of U1 */
 
 static void gen_preset(wz_song_t *s, int p)
@@ -644,6 +645,7 @@ typedef struct {
     uint32_t made;                       /* the pattern as ARP last wrote it (a sum): anything else, a new own */
     const wz_song_t *song;
     uint16_t seed;
+    uint8_t gen;                         /* the slot's load it was taken in */
     int8_t idx, dens, acc, vary;         /* NEW's part (0 its own), DENSITY's places, ACCENT's notches, VARY's changes
                                           * (as asked: a part with fewer places, or no bars, does less, and NEW back
                                           * gives them again) */
@@ -660,7 +662,8 @@ static struct {
     int track, idx;
     const wz_song_t *song;
     uint16_t seed;
-} part_new_is = {-1, 0, 0, 0};
+    uint8_t gen;
+} part_new_is = {-1, 0, 0, 0, 0};
 
 static int part_len(const wz_track_t *tr) { return tr->len ? tr->len : 16; }
 static int part_hits(const wz_track_t *tr)
@@ -712,7 +715,8 @@ static part_t *part_of(int t)          /* a track's own part, while ARP's turns 
 {
     part_t *p = &part_own[t];
     const wz_song_t *sg = &wz_song[wz_src[t] & 1u];
-    return p->song == sg && p->seed == sg->seed && p->made == part_sum(trk(t)) ? p : 0;
+    return p->song == sg && p->seed == sg->seed && p->gen == song_gen[sg - wz_song] && p->made == part_sum(trk(t))
+               ? p : 0;
 }
 static part_t *part_take(void)         /* the selected track's own part: kept now, if its turns no longer hold */
 {
@@ -724,6 +728,7 @@ static part_t *part_take(void)         /* the selected track's own part: kept no
     p = &part_own[ui.track];
     p->song = sel_song();
     p->seed = sel_song()->seed;
+    p->gen = song_gen[sel_song() - wz_song];
     p->idx = p->dens = p->acc = p->vary = p->dens_got = p->vary_got = 0;
     p->shapes = 0;
     p->from = sel_song()->style;
@@ -965,11 +970,12 @@ static int part_make(part_t *p, int n)
         pick[u - 1] = (uint8_t)c;
     }
     part_new_is.track = -1;
-    if (n >= 1 && n <= u) {
+    if (n >= 1 && n <= u) {            /* (cached for this track, turn, song and load) */
         c = pick[n - 1];
         wz_gen_part(&part_new, NEAR[st0][c / PER], p->scale, ui.track, base + (uint32_t)c * 104729u);
         p->from = NEAR[st0][c / PER];
         part_new_is.track = ui.track, part_new_is.idx = n, part_new_is.song = sg, part_new_is.seed = sg->seed;
+        part_new_is.gen = p->gen;
     }
     return u;
 }
@@ -978,7 +984,7 @@ static void part_build(part_t *p)      /* the part again: its own or NEW's, then
 {
     wz_track_t *tr = &wz_song[p->song - wz_song].tr[ui.track];   /* (the slot it was taken from) */
     if (p->idx && (part_new_is.track != ui.track || part_new_is.idx != p->idx || part_new_is.song != p->song ||
-                   part_new_is.seed != p->seed)) {
+                   part_new_is.seed != p->seed || part_new_is.gen != p->gen)) {
         int u = part_make(p, p->idx);
         if (p->idx > u)                /* (fewer shapes than it was turned to: the last) */
             p->idx = (int8_t)u, part_make(p, u);
@@ -1322,6 +1328,7 @@ static int preset_take(int p)
         for (t = 0; t < WZ_NTRACK; t++)
             wz_src[t] = (uint8_t)slot;
     s = &wz_song[slot];
+    song_gen[slot]++;
     if (p < NUSER)                     /* (BACK too) */
         *s = song_io;
     else
@@ -2370,6 +2377,7 @@ static void songs_frame(void)
         if (slot >= 0) {
             if (wz.mode != MODE_AUTO)  /* (NEXT: the song it replaces kept as BACK) */
                 back_keep();
+            song_gen[slot]++;
             wz_gen(&wz_song[slot], wz_want_style, wz_want_root, wz_want_bpm10, wz_want_seed);
             wz_song_ready();
         }
@@ -2521,6 +2529,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "gen")) {         /* gen STYLE SEED: into the slot playing (stopped) */
         int t;
+        song_gen[0]++;
         wz_gen(&wz_song[0], atoi(a), 9, 1300, (uint32_t)atoi(b));
         for (t = 0; t < WZ_NTRACK; t++)
             wz_src[t] = 0;

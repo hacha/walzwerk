@@ -1,0 +1,217 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# Where today's tools meet the songs: a part ARP changed is saved and comes back as it was, its knobs starting afresh
+# from it; ARP turned through AUTO PLAY's moves (the part's slot changing under it) and a kept effect through them
+wait 2500
+turn K4 -1
+expect mode 0
+tap ARP
+tapkey b3
+turn K1 1
+turn K4 3
+expect len 64
+expect patsum 1069783
+tap SAVE
+wait 200
+turn PRESET -8
+wait 1200
+turn PRESET 1
+wait 1200
+expect hits 0
+turn PRESET -1
+wait 1200
+expect len 64
+expect patsum 1069783
+expect newidx 0
+expect vary 0
+turn K4 -1
+expect len 64
+tap HOME
+turn K4 2
+expect mode 2
+tap FX
+press FX
+tapkey w9
+release FX
+expect latch 512
+tap PLAY
+tap ARP
+tapkey b3
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+turn K1 -2
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+turn K1 -2
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+turn K1 -2
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+turn K1 -2
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+turn K1 -2
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+turn K1 -2
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+turn K1 -2
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+turn K1 -2
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+turn K1 -2
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+turn K1 -2
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+turn K1 -2
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+turn K1 -2
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+turn K1 -2
+wait 15000
+turn K1 1
+turn K2 -1
+turn K4 1
+expect song >1
+expect latch 512
+expect nonfinite 0
+tap PLAY
+expect latch 0
