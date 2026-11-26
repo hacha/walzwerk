@@ -136,7 +136,7 @@ Walzwerk has eleven tracks:
 | METAL | Struck metal and FM percussion. |
 | LOOP | A hypnotic line of synth. |
 | STAB | Chords. |
-| ATMOS | A held sound, a different one from song to song: wind, a whistling wind, a dark drone, or a drone with grit over it. |
+| ATMOS | A held sound, a different one from song to song: wind, a whistling wind, a dark drone, a drone with grit over it, a voice whose vowel turns, or a ringing. |
 
 Every track can be 1 to 64 steps long, so lines of different lengths slip against each other.
 
@@ -314,7 +314,10 @@ names differ from track to track.
 | METAL | PITCH, RATIO, INDEX, NOISE | FILTER, RES, DRIVE, SPREAD | STRIKE, STRK TIME |
 | LOOP | WAVE, CUTOFF, RES, DRIVE | DETUNE, OCTAVE, ACCENT, GLIDE | ENV AMT, ENV TIME |
 | STAB | CHORD, CUTOFF, RES, DETUNE | VOICES, SPREAD, DRIVE, WAVE | ENV AMT, ENV TIME |
-| ATMOS | COLOR, MOTION, DRONE, RES | TUNE, AIR, DARK, GRIT | BLOOM, BLM TIME |
+| ATMOS | COLOR, MOTION, DRONE, RES | TUNE, SOURCE, DARK, GRIT | BLOOM, BLM TIME |
+
+ATMOS's SOURCE is what goes through its two swaying filters: to the left noise, a wind; to the right the drone's own
+tone, a voice or a ringing.
 
 ### 9.2 ENV
 

@@ -48,7 +48,7 @@ static const char *const PNAME[WZ_NTRACK][12] = {
     {"PITCH", "RATIO", "INDEX", "NOISE", "FILTER", "RES", "DRIVE", "SPREAD", "ATTACK", "DECAY", "STRIKE", "STRK TIME"},
     {"WAVE", "CUTOFF", "RES", "DRIVE", "DETUNE", "OCTAVE", "ACCENT", "GLIDE", "ATTACK", "DECAY", "ENV AMT", "ENV TIME"},
     {"CHORD", "CUTOFF", "RES", "DETUNE", "VOICES", "SPREAD", "DRIVE", "WAVE", "ATTACK", "DECAY", "ENV AMT", "ENV TIME"},
-    {"COLOR", "MOTION", "DRONE", "RES", "TUNE", "AIR", "DARK", "GRIT", "ATTACK", "DECAY", "BLOOM", "BLM TIME"},
+    {"COLOR", "MOTION", "DRONE", "RES", "TUNE", "SOURCE", "DARK", "GRIT", "ATTACK", "DECAY", "BLOOM", "BLM TIME"},
 };
 static const char *const PNAME_REST[8] = {"RATE", "SHAPE", "DEST", "DEPTH", "LEVEL", "PAN", "ECHO", "REVERB"};
 const char *wz_par_name(int t, int p)
@@ -92,7 +92,7 @@ static const uint8_t DEF[WZ_NTRACK][WZ_NPAR] = {
     /* METAL*/ {50, 40, 40, 10, 60, 30, 20, 40, 0, 30, 50, 30, 50, 0, LD_TONE, 0, 40, 65, 25, 30},
     /* LOOP */ {20, 35, 55, 25, 20, 50, 40, 0, 0, 35, 45, 30, 50, 0, LD_TONE, 0, 50, 45, 25, 20},
     /* STAB */ {0, 40, 25, 30, 100, 20, 10, 0, 0, 40, 40, 40, 50, 0, LD_TONE, 0, 40, 50, 45, 45},
-    /* ATMOS*/ {40, 30, 40, 40, 0, 30, 40, 0, 50, 70, 30, 50, 50, 0, LD_TONE, 0, 35, 50, 20, 60},
+    /* ATMOS*/ {40, 30, 40, 40, 0, 0, 40, 0, 50, 70, 30, 50, 50, 0, LD_TONE, 0, 35, 50, 20, 60},
 };
 void wz_defaults(wz_track_t *tr, int t)
 {

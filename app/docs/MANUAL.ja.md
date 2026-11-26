@@ -124,7 +124,7 @@ Walzwerk には11のトラックがあります。
 | METAL | 叩く金属と FM のパーカッション。 |
 | LOOP | 催眠的なシンセのライン。 |
 | STAB | コード。 |
-| ATMOS | 持続する音。曲ごとに違い、風、口笛のような風、暗いドローン、ざらつきの乗ったドローンのどれかです。 |
+| ATMOS | 持続する音。曲ごとに違い、風、口笛のような風、暗いドローン、ざらつきの乗ったドローン、母音の移り変わる声、鳴り続ける響きのどれかです。 |
 
 トラックはどれも1〜64ステップの長さにできるので、長さの違うラインが少しずつずれていきます。
 
@@ -276,7 +276,9 @@ EDIT は4つのノブのページが2つあり、トラックごとに8つの音
 | METAL | PITCH, RATIO, INDEX, NOISE | FILTER, RES, DRIVE, SPREAD | STRIKE, STRK TIME |
 | LOOP | WAVE, CUTOFF, RES, DRIVE | DETUNE, OCTAVE, ACCENT, GLIDE | ENV AMT, ENV TIME |
 | STAB | CHORD, CUTOFF, RES, DETUNE | VOICES, SPREAD, DRIVE, WAVE | ENV AMT, ENV TIME |
-| ATMOS | COLOR, MOTION, DRONE, RES | TUNE, AIR, DARK, GRIT | BLOOM, BLM TIME |
+| ATMOS | COLOR, MOTION, DRONE, RES | TUNE, SOURCE, DARK, GRIT | BLOOM, BLM TIME |
+
+ATMOS の SOURCE は、揺れる2つのフィルターに通すものです。左に回すとノイズで風に、右に回すとドローン自身の音で、声や響きになります。
 
 ### 9.2 ENV
 

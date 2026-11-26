@@ -584,8 +584,9 @@ static void k_stab(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
 }
 
 /* ------------------------------------------------------------------ atmos --- */
-/* the air: noise through two resonant band-passes that sway (MOTION), and a drone of two saws (a fifth, or TUNE's
- * interval) low-passed (DARK); swells as its steps strike, with long envelopes */
+/* the air: noise, or the drone's two saws (SOURCE), through two resonant band-passes that sway (MOTION) - wind, or a
+ * voice whose vowel turns, or ringing - and a drone of the two saws (a fifth, or TUNE's interval) low-passed (DARK);
+ * swells as its steps strike, with long envelopes. A breath of air over the noise, less as the drone grows */
 static const float INTERVALS[6] = {7.0f, 12.0f, 5.0f, 10.0f, 3.0f, 0.0f};
 static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const uint8_t *tv, uint32_t n,
                     acc_t *restrict ac)
@@ -594,7 +595,9 @@ static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
           a1s = v->f.s1, a2s = v->f.s2, b1s = v->f2.s1, b2s = v->f2.s2, d1s = v->f3.s1, d2s = v->f3.s2;
     const float color = 400.0f * fm_exp2f(3.0f * e->p[0]), motion = 0.02f + 0.5f * e->p[1] * e->p[1],
                 drone = e->p[2], q0 = 1.0f + 10.0f * e->p[3], iv = INTERVALS[(int)(e->p[4] * 5.99f)],
-                air = e->p[5], dark = 150.0f * fm_exp2f(5.0f * e->p[6]), grit = e->p[7];
+                src = e->p[5], dark = 150.0f * fm_exp2f(5.0f * e->p[6]), grit = e->p[7],
+                sg = 0.7f * src * fm_exp2f(-0.5f * fm_log2f(q0)), hiss = 0.03f * (1.0f - drone) * (1.0f - src);   /* (the saws
+                                                * by the band-passes' Q: a harmonic on a centre is Q times louder) */
     const float atk = att_s(e->atk, 16.0f), rdec = 1.0f / tau_s(e->dec, 0.2f, 8.0f), pmul = v->pmul,
                 bloom = 2.5f * e->mod, rbl = 1.0f / tau_s(e->mtime, 0.3f, 16.0f);   /* BLOOM: dark at the start, opening */
     float inc = note_hz(root) * pmul * DT, inc2 = note_hz(root + iv) * pmul * DT, r1 = 1.0f / inc, r2 = 1.0f / inc2;
@@ -631,11 +634,12 @@ static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
         da = (a1 - amp) * (1.0f / CR);
         a = amp;
         for (i = 0; i < CR; i++) {
-            float x = nz(&z), bb1, bb2, bd, l1, l2, dl, y;
-            SVF_RUN(c1, a1s, a2s, x, bb1, l1);
-            SVF_RUN(c2, b1s, b2s, x, bb2, l2);
-            SVF_RUN(cd, d1s, d2s, saw(&ph0, inc, r1) + saw(&ph1, inc2, r2), bd, dl);
-            y = (1.0f - 0.6f * drone) * 0.5f * (bb1 + bb2) + drone * 0.4f * dl + air * 0.08f * (x - l2);
+            float x = nz(&z), sw = saw(&ph0, inc, r1) + saw(&ph1, inc2, r2), xin = (1.0f - src) * x + sg * sw, bb1,
+                  bb2, bd, l1, l2, dl, y;
+            SVF_RUN(c1, a1s, a2s, xin, bb1, l1);
+            SVF_RUN(c2, b1s, b2s, xin, bb2, l2);
+            SVF_RUN(cd, d1s, d2s, sw, bd, dl);
+            y = (1.0f - 0.6f * drone) * 0.5f * (bb1 + bb2) + drone * 0.4f * dl + hiss * (x - l2);
             if (grit > 0.0f && (z >> 24) < (uint32_t)(grit * 6.0f))
                 y += 0.3f * grit * x;
             STRIP_OUT(y * a, s * CR + i);
