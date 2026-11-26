@@ -440,7 +440,7 @@ static const char *knob_label(int page, int k)
     static const char *const L[NPAGE][4] = {
         {"FILTER", "SPACE", "DRIVE", "MODE"}, {"LENGTH", "SEED", "HANDS", "MODE"},
         {"LENGTH", "ROTATE", "LATE", "SWING"}, {"VELOCITY", "CHANCE", "RATCHET", "NOTE"},
-        {"PARAM", "VALUE", "CLEAR", ""}, {0}, {0}, {0}, {0}, {0},
+        {"PARAM", "VALUE", "CLEAR", "LANE"}, {0}, {0}, {0}, {0}, {0},
         {"TIME", "FEEDBACK", "SIZE", "RUMBLE"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "SWING", "LIGHTS", ""}};
     int p = knob_par(page, k);
     if (p >= 0)
@@ -509,6 +509,7 @@ static void knob_text(int page, int k, char *out)
         break;
     }
     case PG_LOCK * 4 + 2: text_cat(out, "LANE"); break;
+    case PG_LOCK * 4 + 3: int_text(ui.lane + 1, out); break;
     case PG_FX * 4 + 0: text_cat(out, ECHO_NAME[bin(wz.fxk[0], 6)]); break;
     case PG_FX * 4 + 1: int_text(wz.fxk[1], out); break;
     case PG_FX * 4 + 2: int_text(wz.fxk[2], out); break;
@@ -1143,8 +1144,8 @@ static void knob_turn(int k, int e)
         par_turn(ui.track, p, e);
         return;
     }
-    if ((page == PG_TRIG && k != 3) || page == PG_STEP || page == PG_LOCK)
-        wz_touched(ui.track);          /* (the pattern or its locks: the hands let the track play) */
+    if ((page == PG_TRIG && k != 3) || page == PG_STEP || (page == PG_LOCK && k != 3))
+        wz_touched(ui.track);          /* (the pattern or its locks: the hands let the track play; not LOCK's lane) */
     switch (page * 4 + k) {
     case PG_HOME * 4 + 0: wz.macro[0] = (uint8_t)clampi(wz.macro[0] + e, 0, 100); break;
     case PG_HOME * 4 + 1: wz.macro[1] = (uint8_t)clampi(wz.macro[1] + e, 0, 100); break;
@@ -1225,6 +1226,7 @@ static void knob_turn(int k, int e)
         app_say("LANE", "CLEARED");
         break;
     }
+    case PG_LOCK * 4 + 3: ui.lane = clampi(ui.lane + (e > 0 ? 1 : -1), 0, WZ_NLOCK - 1); break;
     case PG_FX * 4 + 0: case PG_FX * 4 + 1: case PG_FX * 4 + 2: case PG_FX * 4 + 3:
         wz.fxk[k] = (uint8_t)clampi(wz.fxk[k] + e, 0, 100);
         break;
@@ -1545,16 +1547,16 @@ static int windowed(void)
     return ui.page == PG_TRIG || ui.page == PG_STEP || ui.page == PG_LOCK || (ui.page == PG_ARP && pitched(ui.track));
 }
 
-static void page_step(int d)           /* OCT-/+: the steps' window on SEQ and ARP's notes, else the button's other
-                                        * pages */
+static void win_step(int d)            /* SELECT on TRIG and ARP's notes: the window of sixteen steps */
+{
+    int n = (part_len(sel_tr()) + 15) / 16;
+    ui.win[ui.track] = clampi(ui.win[ui.track] + d, 0, n - 1);
+    seq_fit();
+}
+
+static void page_step(int d)           /* OCT-/+: the button's other pages, on every page */
 {
     int p;
-    if (windowed()) {
-        int n = (part_len(sel_tr()) + 15) / 16;
-        ui.win[ui.track] = clampi(ui.win[ui.track] + d, 0, n - 1);
-        seq_fit();
-        return;
-    }
     for (p = ui.page + d; p >= 0 && p < NPAGE; p += d)
         if (PAGE_BTN[p] == PAGE_BTN[ui.page]) {
             page_to(p);
@@ -1647,15 +1649,12 @@ static void input(void)
         app_say("TRACK", wz_track_name(ui.track));
     }
     if ((e = plat_enc(EN_SELECT)) != 0) {
-        if (ui.page == PG_STEP) {
+        if (ui.page == PG_STEP || ui.page == PG_LOCK) {   /* along the sequence: the step, the window with it */
             ui.step = clampi(ui.step + (int)e, 0, part_len(sel_tr()) - 1);
             ui.win[ui.track] = ui.step / 16;
             ui.step_keyed = 0;         /* (a step SELECT chose: its key chooses it first, then switches it) */
-        } else if (ui.page == PG_LOCK)
-            ui.lane = clampi(ui.lane + (int)e, 0, WZ_NLOCK - 1);
-        else if (ui.page == PG_TRIG || (ui.page == PG_ARP && pitched(ui.track)))   /* (the window, as OCT moves it:
-                                                                                     * the step along) */
-            page_step((int)e);
+        } else if (ui.page == PG_TRIG || (ui.page == PG_ARP && pitched(ui.track)))   /* (the step along) */
+            win_step((int)e);
     }
     if ((e = plat_enc(EN_PRESET)) != 0) {
         char t[24];

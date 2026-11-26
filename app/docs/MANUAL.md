@@ -105,11 +105,11 @@ The button is lit while one of its pages shows.
 | Control | What it does |
 | --- | --- |
 | MASTER | The volume. |
-| SELECT | Moves within a page: the step on STEP, the lane on LOCK, the window of 16 steps on TRIG and on ARP's notes. |
+| SELECT | Moves along the selected track: the step on STEP and LOCK, the window of 16 steps on TRIG and on ARP's notes. The window follows the step. |
 | ALGORITHM | Picks the track, on every page. |
 | PRESETS | Picks the song (see 13. Songs). |
 | K1 to K4 | The four knobs of the page that is shown. |
-| OCT- · OCT+ | The next or the previous page of a button. On TRIG, STEP, LOCK and ARP's notes they move to the next or the previous 16 steps instead when the track is longer than 16, and do nothing when it is not (press SEQ again for the next page). |
+| OCT- · OCT+ | The next or the previous page of the button, on every page: on SEQ, TRIG, STEP and LOCK. They do nothing on a button with one page. |
 | White keys | Their job depends on the page (see the pages). |
 | Black keys | Pick the track: KICK to ATMOS, from left to right. On FX and MIX they mute and unmute the tracks instead (see 9.4 MIX and 10. FX); there, ALGORITHM picks the track. |
 | SAVE | Saves (see 13. Songs). |
@@ -234,8 +234,8 @@ bar as tall as it is loud (a roll is notched). Steps the track does not have are
 fills them in place, and an orange line marks the end. The window, the row the white keys work on, is bright, with a
 long orange line beside it; the track's other rows are dim, with a short line.
 
-The white keys switch the steps of the window on and off. SELECT, or OCT- and OCT+, moves the window to the next
-16 steps when the track is longer than 16. A short white line under a step of the window marks the chosen step.
+The white keys switch the steps of the window on and off. SELECT moves the window to the next 16 steps when the track
+is longer than 16. A short white line under a step of the window marks the chosen step.
 
 - **K1 LENGTH.** How many steps the track has, 1 to 64.
 - **K2 ROTATE.** Turn it either way to shift the pattern by a step.
@@ -261,10 +261,11 @@ hear it only once the step is on.
 
 ### 8.3 LOCK
 
-![The LOCK page: the track LOW whole and small at the top, below it four empty lanes with step 6 outlined, and the knobs Param NONE, Value - and Clear LANE](img/screen-lock.png "LOCK")
+![The LOCK page: the track LOW whole and small at the top, below it four empty lanes with step 6 outlined, and the knobs Param NONE, Value -, Clear LANE and Lane 1](img/screen-lock.png "LOCK")
 
 A lock gives one step its own value for one of the sound's values (see 9. Shaping the sound). A track can lock up to four
-values, one in each lane. The white keys choose the step. SELECT chooses the lane.
+values, one in each lane. The white keys or SELECT choose the step; SELECT goes on into the next 16 steps. K4 chooses
+the lane.
 
 At the top is the whole track, as on STEP. Below are the four lanes for the window: each shows the value it locks, the
 selected step's value on the right, and a bar for each step as high as its lock. The selected lane is bright, with a
@@ -274,6 +275,7 @@ long orange line on its left, and the selected step is outlined in orange.
 - **K2 VALUE.** The value of this step. A step with no lock takes one when you turn it up. Turn it down past 0 and
   the step has no lock again.
 - **K3 CLEAR.** Turn it on, a few notches, to clear the lane. A small nudge does nothing.
+- **K4 LANE.** Which lane, 1 to 4.
 
 ### 8.4 REC
 
@@ -398,7 +400,7 @@ The pattern of the selected track, in the way that suits it: on LOW, LOOP, STAB 
 On LOW, LOOP, STAB and ATMOS. At the top, the track whole, small, as on STEP and LOCK, with the window's row bright.
 Under it, the note of each of the window's 16 steps, right under its step, on faint lines, one for each note of the
 scale, with the root's lines brighter and named with their octave. A step that plays is an orange mark, and one that
-does not is a short grey line. The window is the one SEQ's pages share: SELECT or OCT- / OCT+ move it here too.
+does not is a short grey line. The window is the one SEQ's pages share: SELECT moves it here too.
 
 - **K1 ROOT.** The key of the song. Changing it transposes LOW, LOOP, STAB and ATMOS. TOM and METAL keep their tuning.
 - **K2 SCALE.** MINOR, PHRYGIAN, DORIAN, HARMONIC or PENTA. Changing it moves the notes of LOW, LOOP, STAB and ATMOS

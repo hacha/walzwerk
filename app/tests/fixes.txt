@@ -61,13 +61,13 @@ turn K2 -10
 expect lockv -1
 turn K2 3
 expect lockv >0
-turn SELECT 1
+turn K4 1
 turn K1 2
 turn K2 5
 expect lockv >0
-turn SELECT -1
+turn K4 -1
 turn K3 3
-turn SELECT 1
+turn K4 1
 turn K3 1
 expect lanelocks 1
 tapkey b8
@@ -98,8 +98,8 @@ tapkey b1
 expect win 2
 expect step 37
 # SEQ's window and chosen step stay together whatever changes them: a song loaded that makes the track shorter brings
-# both back inside; TRIG's SELECT moves the step with the window, as OCT does; a step moved by a track switch is not one
-# a key chose, so its key chooses it first
+# both back inside; TRIG's SELECT moves the step with the window; a step moved by a track switch is not one a key
+# chose, so its key chooses it first
 gen 0 7
 tapkey b0
 tap HOME
@@ -108,9 +108,7 @@ expect page 2
 turn K1 60
 expect len 64
 tapkey w5
-tap OCT+
-tap OCT+
-tap OCT+
+turn SELECT 3
 expect win 3
 expect step 53
 turn PRESET 1
@@ -136,3 +134,42 @@ tapkey b0
 expect step 13
 tapkey w13
 expect steps 4369
+# OCT- / OCT+ turn the button's pages on SEQ too (TRIG, STEP, LOCK, both ways; past the end nothing); on LOCK SELECT
+# moves the step along the track, the window with it, and K4 picks the lane
+gen 0 7
+tapkey b1
+tap HOME
+tap SEQ
+expect page 2
+turn K1 60
+expect len 64
+turn SELECT -3
+expect win 0
+tap OCT-
+expect page 2
+tap OCT+
+expect page 3
+tap OCT+
+expect page 4
+tap OCT+
+expect page 4
+tapkey w2
+expect step 2
+turn SELECT 20
+expect step 22
+expect win 1
+turn K4 3
+turn K1 1
+turn K2 4
+expect lockv >0
+expect lanelocks 1
+turn K4 -3
+expect lanelocks >1
+turn K4 3
+expect lanelocks 1
+tap OCT-
+expect page 3
+expect step 22
+tap OCT-
+expect page 2
+expect win 1

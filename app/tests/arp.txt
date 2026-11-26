@@ -107,34 +107,35 @@ tapkey b6
 turn K2 1
 turn K2 -1
 expect patsum 275328
-# ARP's notes move SEQ's window as SEQ's pages do (OCT, SELECT); on a drum OCT leaves it
+# ARP's notes move SEQ's window as SEQ's pages do (SELECT); OCT turns no window anywhere: the button's pages (ARP has
+# one); on a drum SELECT leaves the window
 gen 0 7
 tapkey b1
 tap HOME
 tap SEQ
 turn K1 60
 tap ARP
-tap OCT-
-tap OCT-
-tap OCT-
+turn SELECT -3
 expect win 0
+turn SELECT 1
+expect win 1
 tap OCT+
 expect win 1
+expect page 11
 turn SELECT 2
 expect win 3
 tap OCT-
+expect win 3
+expect page 11
+turn SELECT -1
 expect win 2
 tap HOME
 tapkey b0
 tap SEQ
 turn K1 60
 expect len 64
-tap OCT-
-tap OCT-
-tap OCT-
+turn SELECT -3
 expect win 0
 tap ARP
-tap OCT+
-expect win 0
 turn SELECT 1
 expect win 0
