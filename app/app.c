@@ -1804,9 +1804,9 @@ static void draw_lanes(uint32_t now, int y0, int h)
         uint16_t band = mix565(RGB(6, 7, 8), TEMPER[GROUP[t]], 10);
         cv_rect(0, y, 2, h - 1, sel ? C_ORANGE : mix565(C_LANE, TEMPER[GROUP[t]], muted ? 60 : 150));
         cv_text(4, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_HOT : muted ? C_STEEL : C_LABEL);
-        cv_rect(43, y, 195, h - 1, band);
+        cv_rect(44, y, 194, h - 1, band);
         if (len > 16) {                /* its sixteens: a short line each, the one shown long, two wide, a column a
-                                        * sixteen (names end by x 30) */
+                                        * sixteen (names end by x 30, a gap before the lane) */
             int n = (len + 15) / 16, i;
             for (i = 0; i < n; i++)
                 if (i == win)
@@ -1816,11 +1816,11 @@ static void draw_lanes(uint32_t now, int y0, int h)
         }
         if (sel) {                     /* the selected lane: a thin frame */
             uint16_t f = mix565(C_LANE, C_ORANGE, 150);
-            cv_rect(43, y, 195, 1, f), cv_rect(43, y + h - 2, 195, 1, f);
-            cv_rect(43, y, 1, h - 1, f), cv_rect(237, y, 1, h - 1, f);
+            cv_rect(44, y, 194, 1, f), cv_rect(44, y + h - 2, 194, 1, f);
+            cv_rect(44, y, 1, h - 1, f), cv_rect(237, y, 1, h - 1, f);
         }
         if (wz_st.xf[t] > 8)           /* in a move: how far the part has gone over */
-            cv_rect(44, y + h - 2, 193 * wz_st.xf[t] / 255, 1, C_EMBER);
+            cv_rect(45, y + h - 2, 192 * wz_st.xf[t] / 255, 1, C_EMBER);
         for (s = 0; s < 16; s++) {
             int idx = win * 16 + s, x = 44 + s * 12, here = idx == pos, before = idx == (pos + len - 1) % len;
             const wz_step_t *st;
