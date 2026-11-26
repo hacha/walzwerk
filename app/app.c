@@ -2050,76 +2050,140 @@ static void draw_fx(void)
     }
 }
 
+/* STEP and LOCK, above: the selected track whole, small, as on TRIG (four rows of sixteen, the steps it has not a faint
+ * outline, the window's row bright with a long orange line, the selected step framed orange, the one playing
+ * white-hot); its name on the left. Gives where the page's detail below begins */
+static int draw_seq_whole(void)
+{
+    enum { Y0 = 3, WR = 8 };           /* a row: 6 high and a gap of 2 */
+    const wz_track_t *tr = sel_tr();
+    int r, s, len = tr->len ? tr->len : 16, rows = (len + 15) / 16, pos = wz_st.pos[ui.track];
+    int win = ui.win[ui.track], muted = track_out(ui.track);
+    cv_rect(0, Y0, 2, 4 * WR - 2, C_ORANGE);
+    cv_text(5, Y0 - 1, &FONT_T, wz_track_name(ui.track), muted ? C_STEEL : C_HOT);
+    if (wz_src[ui.track] != wz_src[T_KICK])
+        cv_text(5, Y0 + 11, &FONT_T, "NEXT", C_LABEL);
+    for (r = 0; r < 4; r++) {
+        int ry = Y0 + r * WR, cur = r == win;
+        if (cur)
+            cv_rect(37, ry, 2, WR - 2, C_ORANGE);
+        else if (r < rows)
+            cv_rect(37, ry + 2, 2, 2, C_STEEL);
+        for (s = 0; s < 16; s++) {
+            int idx = r * 16 + s, x = 44 + s * 12;
+            const wz_step_t *st = &tr->step[idx];
+            uint16_t c;
+            if (idx >= len) {          /* (a step it has not: an outline) */
+                uint16_t o = RGB(26, 28, 32);
+                cv_rect(x + 1, ry, 10, 1, o), cv_rect(x + 1, ry + WR - 3, 10, 1, o);
+                cv_rect(x + 1, ry, 1, WR - 2, o), cv_rect(x + 10, ry, 1, WR - 2, o);
+                continue;
+            }
+            c = slot_col(ui.track, s, muted);
+            if (st->v & WZ_ON)
+                c = idx == pos && wz.playing && !muted ? C_HOT : tile_col(st->v & 127, muted);
+            else if (idx == pos && wz.playing)
+                c = mix565(c, C_LABEL, 30);
+            if (!cur && c != C_HOT)
+                c = mix565(c, C_BLACK, 110);
+            cv_rect(x + 1, ry, 10, WR - 2, c);
+            if (idx == len - 1 && s < 15)   /* the end, inside the sixteen */
+                cv_rect(x + 11, ry, 2, WR - 2, C_ORANGE);
+            if (idx == ui.step) {      /* the selected step: framed */
+                cv_rect(x, ry - 1, 12, 1, C_ORANGE), cv_rect(x, ry + WR - 2, 12, 1, C_ORANGE);
+                cv_rect(x, ry - 1, 1, WR, C_ORANGE), cv_rect(x + 11, ry - 1, 1, WR, C_ORANGE);
+            }
+        }
+    }
+    cv_rect(0, Y0 + 4 * WR + 1, 240, 1, C_FAINT);
+    return Y0 + 4 * WR + 5;
+}
+
+/* STEP: under the track whole, the window's sixteen steps large, a bar as tall as each is loud (a roll notched, a
+ * chance a line across its top as long as the chance), the selected step framed orange; on the left which step */
 static void draw_step(void)
 {
     const wz_track_t *tr = sel_tr();
-    int s, win = ui.win[ui.track];
+    int s, win = ui.win[ui.track], len = tr->len ? tr->len : 16, muted = track_out(ui.track);
+    int top = draw_seq_whole(), bot = 134, H = bot - top;
     char t[24];
-    draw_track_title();
     for (s = 0; s < 16; s++) {
-        int idx = win * 16 + s, x = 8 + s * 14, v, r, k, h;
-        const wz_step_t *st;
-        if (idx >= tr->len)
+        int idx = win * 16 + s, x = 44 + s * 12;
+        const wz_step_t *st = &tr->step[idx];
+        if (idx >= len) {
+            uint16_t o = RGB(26, 28, 32);
+            cv_rect(x + 1, top, 10, 1, o), cv_rect(x + 1, bot - 1, 10, 1, o);
+            cv_rect(x + 1, top, 1, H, o), cv_rect(x + 10, top, 1, H, o);
             continue;
-        st = &tr->step[idx];
-        cv_rect(x, 40, 12, 70, C_LANE);
+        }
+        cv_rect(x + 1, top, 10, H, slot_col(ui.track, s, muted));
         if (st->v & WZ_ON) {
-            v = st->v & 127;
-            h = 4 + 62 * v / 127;
-            r = st->ratchet ? st->ratchet : 1;
-            cv_rect(x, 110 - h, 12, h, idx == wz_st.pos[ui.track] && wz.playing ? C_HOT : heat(80 + v));
+            int v = st->v & 127, h = 4 + (H - 4) * v / 127, r = st->ratchet ? st->ratchet : 1, k;
+            cv_rect(x + 1, bot - h, 10, h,
+                    idx == wz_st.pos[ui.track] && wz.playing && !muted ? C_HOT : tile_col(v, muted));
             for (k = 1; k < r; k++)
-                cv_rect(x, 110 - h + h * k / r, 12, 1, C_BLACK);
+                cv_rect(x + 1, bot - h + h * k / r, 10, 1, C_BLACK);
             if (st->chance < 100)
-                cv_rect(x, 110 - h, 12 * st->chance / 100, 2, C_HOT);
+                cv_rect(x + 1, bot - h, 10 * st->chance / 100, 2, C_ORANGE);
         }
         if (idx == ui.step) {          /* the selected step: framed */
-            cv_rect(x - 1, 39, 14, 1, C_ORANGE), cv_rect(x - 1, 110, 14, 1, C_ORANGE);
-            cv_rect(x - 1, 39, 1, 72, C_ORANGE), cv_rect(x + 12, 39, 1, 72, C_ORANGE);
+            cv_rect(x - 1, top - 2, 14, 1, C_ORANGE), cv_rect(x - 1, bot + 1, 14, 1, C_ORANGE);
+            cv_rect(x - 1, top - 2, 1, H + 4, C_ORANGE), cv_rect(x + 12, top - 2, 1, H + 4, C_ORANGE);
         }
     }
+    cv_text(5, top, &FONT_T, "STEP", C_LABEL);
     t[0] = 0;
-    text_cat(t, "STEP ");
     int_cat(t, ui.step + 1);
-    text_cat(t, " / ");
+    text_cat(t, "/");
     int_cat(t, tr->len);
-    cv_text(8, 128, &FONT_T, t, C_LABEL);
+    cv_text(5, top + 12, &FONT_T, t, C_HOT);
 }
 
+/* LOCK: under the track whole, the four lanes for the window's sixteen: each lane's value over its bars, with its value
+ * at the selected step on the right; the bars as high as the lock, the selected lane bright with a long orange line on
+ * the left, the selected step's bar outlined orange */
 static void draw_lock(void)
 {
     const wz_track_t *tr = sel_tr();
-    int s, win = ui.win[ui.track], k;
-    draw_track_title();
-    for (k = 0; k < WZ_NLOCK; k++) {   /* the four lanes, the selected one bright */
-        int lp = tr->lock_par[k], y = 36 + k * 22;
-        cv_text(8, y + 4, &FONT_T, lp < WZ_NPAR ? wz_par_name(ui.track, lp) : "-", k == ui.lane ? C_HOT : C_LABEL);
+    int s, k, win = ui.win[ui.track], len = tr->len ? tr->len : 16, top = draw_seq_whole();
+    char t[24];
+    for (k = 0; k < WZ_NLOCK; k++) {
+        int lp = tr->lock_par[k], y = top + k * 24, sel = k == ui.lane, by = y + 12, bh = 9;
+        int has = lp < WZ_NPAR, sv = ui.step < len && has ? tr->lock[k][ui.step] : WZ_NOLOCK;
+        if (sel)
+            cv_rect(37, y, 2, 22, C_ORANGE);
+        else
+            cv_rect(37, by + 3, 2, 3, C_STEEL);
+        cv_text(44, y, &FONT_T, has ? wz_par_name(ui.track, lp) : "-", sel ? C_HOT : C_LABEL);
+        t[0] = 0;
+        if (sv != WZ_NOLOCK)
+            int_cat(t, sv);
+        else
+            text_cat(t, "-");
+        cv_text(236 - text_w(&FONT_T, t), y, &FONT_T, t, sel ? C_HOT : C_STEEL);
         for (s = 0; s < 16; s++) {
-            int idx = win * 16 + s, x = 60 + s * 11, v;
-            if (idx >= tr->len)
+            int idx = win * 16 + s, x = 44 + s * 12, v;
+            if (idx >= len)
                 continue;
             v = tr->lock[k][idx];
-            cv_rect(x, y, 10, 18, C_LANE);
-            if (lp < WZ_NPAR && v != WZ_NOLOCK)
-                cv_rect(x, y + 18 - 18 * v / 100, 10, 18 * v / 100 + 1, k == ui.lane ? heat(120 + v) : C_STEEL);
-            if (idx == ui.step)
-                cv_rect(x, y + 19, 10, 1, k == ui.lane ? C_ORANGE : C_FAINT);
+            cv_rect(x + 1, by, 10, bh, slot_col(ui.track, s, 0));
+            if (has && v != WZ_NOLOCK) {
+                int h = 1 + (bh - 1) * v / 100;
+                cv_rect(x + 1, by + bh - h, 10, h, sel ? mix565(RGB(78, 84, 92), RGB(198, 203, 210), 160) : C_STEEL);
+            }
             if (wz.playing && idx == wz_st.pos[ui.track])
-                cv_rect(x, y - 1, 10, 1, C_HOT);
+                cv_rect(x + 1, by - 1, 10, 1, C_HOT);
+            if (idx == ui.step) {
+                uint16_t f = sel ? C_ORANGE : mix565(C_LANE, C_ORANGE, 110);
+                cv_rect(x, by - 1, 12, 1, f), cv_rect(x, by + bh, 12, 1, f);
+                cv_rect(x, by - 1, 1, bh + 2, f), cv_rect(x + 11, by - 1, 1, bh + 2, f);
+            }
         }
     }
-    {
-        int x = 60 + (ui.step - win * 16) * 11;
-        char t[24];
-        if (ui.step >= win * 16 && ui.step < win * 16 + 16)
-            cv_rect(x - 1, 34, 12, 1, C_ORANGE), cv_rect(x - 1, 123, 12, 1, C_ORANGE);
-        t[0] = 0;
-        text_cat(t, "STEP ");
-        int_cat(t, ui.step + 1);
-        cv_text(8, 128, &FONT_T, t, C_LABEL);
-    }
-    if (rec.state)
-        cv_text(120, 128, &FONT_T, rec.state == 1 ? "REC: NEXT BAR" : "REC: TAKING", C_ORANGE);
+    cv_text(5, top, &FONT_T, "STEP", C_LABEL);
+    t[0] = 0;
+    int_cat(t, ui.step + 1);
+    cv_text(5, top + 12, &FONT_T, t, C_HOT);
 }
 
 static void draw_auto(void)

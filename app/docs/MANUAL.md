@@ -235,7 +235,11 @@ The white keys switch the steps of the window on and off. SELECT, or OCT- and OC
 
 ### 8.2 STEP
 
-![The STEP page: step 6 of 64 of the track LOW framed in orange, a bar for each step's strength, and the knobs Velocity 100, Chance 100%, Ratchet 1 and Note 0](img/screen-step.png "STEP")
+![The STEP page: the track LOW whole and small at the top, below it its first sixteen steps as bars with step 6 framed in orange, 6/64 on the left, and the knobs Velocity 100, Chance 100%, Ratchet 1 and Note 0](img/screen-step.png "STEP")
+
+At the top is the whole track, small, as on TRIG: four rows of sixteen, the window's row bright, the selected step
+framed. Below are the window's sixteen steps, large, each a bar as tall as it is loud (a roll is notched, and a chance is
+an orange line across the top, as long as the chance). On the left, the selected step and the track's length (6/64).
 
 Choose a step with SELECT, or a white key. The selected step is framed in orange, and the knobs are for that step.
 Press the selected step's white key again to switch the step on or off. The knobs change a step that is off too, but you
@@ -248,10 +252,14 @@ hear it only once the step is on.
 
 ### 8.3 LOCK
 
-![The LOCK page: step 6 of the track LOW, four empty lanes, and the knobs Param NONE, Value - and Clear LANE](img/screen-lock.png "LOCK")
+![The LOCK page: the track LOW whole and small at the top, below it four empty lanes with step 6 outlined, and the knobs Param NONE, Value - and Clear LANE](img/screen-lock.png "LOCK")
 
 A lock gives one step its own value for one of the sound's values (see 9. Shaping the sound). A track can lock up to four
 values, one in each lane. The white keys choose the step. SELECT chooses the lane.
+
+At the top is the whole track, as on STEP. Below are the four lanes for the window: each shows the value it locks, the
+selected step's value on the right, and a bar for each step as high as its lock. The selected lane is bright, with a
+long orange line on its left, and the selected step is outlined in orange.
 
 - **K1 PARAM.** Which value the lane locks. The steps keep their values when you change it.
 - **K2 VALUE.** The value of this step. A step with no lock takes one when you turn it up. Turn it down past 0 and
