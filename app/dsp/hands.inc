@@ -667,7 +667,8 @@ static void hands_step(void)
         if (len && !rep_on) {
             rep_on = 1;
             rep_len = len;
-            rep_base = (s16 + 1u) / len * len - len;
+            rep_base = (s16 + 1u) / len * len;   /* (the last whole beat; from the first sixteenth, the start) */
+            rep_base = rep_base >= len ? rep_base - len : 0u;
         } else if (!len)
             rep_on = 0;
         else
