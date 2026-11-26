@@ -414,7 +414,7 @@ does not is a short grey line. The window is the one SEQ's pages share: SELECT m
 
 ### The rhythm
 
-![The ARP page on a drum: the track HAT, its four bars one under another, each step a bar as tall as it is loud, the last bar's number 4 in orange, the style HARD GROOVE under them, and the knobs New 1/5, Density 64/64, Accent +2 and Vary 3](img/screen-arp-rhythm.png "ARP: the rhythm")
+![The ARP page on a drum: the track HAT, its four bars one under another, each step a bar as tall as it is loud, the last bar's number 4 in orange, the style HARD GROOVE under them, and the knobs New 1/11, Density 64/64, Accent +2 and Vary 3](img/screen-arp-rhythm.png "ARP: the rhythm")
 
 On KICK, CLAP, HAT, OPEN, RIDE, TOM and METAL. The screen shows the track's bars one under another, each step as a
 bar as tall as it is loud. A roll has a notch across it. When there is more than one bar, the last one's number is

@@ -366,7 +366,7 @@ LOW、LOOP、STAB、ATMOS のときです。上には、STEP や LOCK と同じ�
 
 ### リズム
 
-![打楽器の ARP ページ。HAT トラック、4 小節が上から順に並び、各ステップは音の大きさの高さの棒、最後の小節の番号 4 がオレンジ、その下にスタイル HARD GROOVE、下に New 1/5、Density 64/64、Accent +2、Vary 3 のノブ](img/screen-arp-rhythm.png "ARP: リズム")
+![打楽器の ARP ページ。HAT トラック、4 小節が上から順に並び、各ステップは音の大きさの高さの棒、最後の小節の番号 4 がオレンジ、その下にスタイル HARD GROOVE、下に New 1/11、Density 64/64、Accent +2、Vary 3 のノブ](img/screen-arp-rhythm.png "ARP: リズム")
 
 KICK、CLAP、HAT、OPEN、RIDE、TOM、METAL のときです。画面には、トラックの小節が上から順に並び、各ステップが音の大きさの高さの棒で出ます。ロールには横に切れ目が入ります。小節が 2 つ以上あるときは、最後の小節の番号がオレンジです。その下に、曲のスタイルが出ます。
 
