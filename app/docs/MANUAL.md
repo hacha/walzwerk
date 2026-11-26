@@ -209,7 +209,8 @@ The shape on the page is the set's arc: how its energy rises and falls over its 
 
 Songs follow one another. Each is blended into the next a part at a time over about a minute and a half (into a hard
 groove or industrial song, sometimes in half that): hats first, then the percussion, the lines and chords, and last the
-bass and the kick together, after a bar with the lows cut. The tempo rises through the set and eases at the end. The
+bass and the kick together, after a bar with the lows cut (an acid song whose line is its bass: the line goes with
+them, so two basses never play at once). The tempo rises through the set and eases at the end. The
 styles move from deep and hypnotic (now and then minimal) towards hard groove and industrial, and back, with an acid
 song now and then in the middle or at the peak. The last song plays out, thinning to
 the kick (with the hats or the air, in some songs), and the set stops.

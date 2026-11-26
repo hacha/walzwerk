@@ -2775,6 +2775,12 @@ int app_expect(const char *what, int *got)
         *got = wz_st.song_n;
     else if (!strcmp(what, "moving"))
         *got = wz_st.moving;
+    else if (!strcmp(what, "slots")) {    /* the tracks playing from the second slot, a bit each */
+        int t;
+        *got = 0;
+        for (t = 0; t < WZ_NTRACK; t++)
+            *got |= (int)(wz_src[t] & 1u) << t;
+    }
     else if (!strcmp(what, "amute"))
         *got = (int)wz_st.amute;
     else if (!strcmp(what, "out"))        /* the hands keep the selected track out */

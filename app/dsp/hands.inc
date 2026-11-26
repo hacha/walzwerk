@@ -6,7 +6,8 @@
  *         falls), fills at the phrases' ends, a part's tone swept slowly, now and then an effect
  *   AUTO  FLOW, and a set: the songs one after another (the main loop makes each, gen.c), each move to the next one
  *         a part at a time over about 48 bars as a DJ blends two records (the hats first, then the percussion, the
- *         loop and the chords, the bass at a phrase, the kick last), the tempo carried along an arc
+ *         loop and the chords, the bass and the kick last; with a song whose line is its bass, the line with them),
+ *         the tempo carried along an arc
  * All of it at the bars and the sixteenths, in the audio interrupt. A part the user turned is left as it is for a
  * while (wz_touched: two phrases). */
 
@@ -29,6 +30,7 @@ static struct {
     uint32_t mv_bar, mv_len;           /* bars into it, its bars */
     uint32_t mv_glide;                 /* the bars the tempo is carried over */
     int16_t swap_at[WZ_NTRACK];        /* the bar of the move each part goes over (-1 done or none) */
+    int line_low;                      /* a song of the two without a bass: its line is the low end, over with it */
     uint8_t dst;                       /* the slot it moves to */
     float bpm_from, bpm_to;
     /* AUTO PLAY's set */
@@ -231,10 +233,15 @@ void wz_move_to_other(int bars)
         return;
     if (q == 8u && (b->style == ST_GROOVE || b->style == ST_INDUSTRIAL) && (H.set_on ? H.next_quick : (int)(rnd() & 1u)))
         ph = QUICK;
+    H.line_low = !has_notes(&a->tr[T_LOW]) || !has_notes(&b->tr[T_LOW]);   /* (an acid song whose line is the bass:
+                                                                            * the other's bass neither under it nor
+                                                                            * before the kick) */
     for (t = 0; t < WZ_NTRACK; t++) {
         int a_on = has_notes(&a->tr[t]) && !(amute >> t & 1u), b_on = has_notes(&b->tr[t]);
         if (!a_on && !b_on)
             H.swap_at[t] = 0;          /* (silent in both: over at once) */
+        else if (H.line_low && (t == T_LOW || t == T_LOOP))
+            H.swap_at[t] = (int16_t)(ph[T_LOW] * q);   /* the low end's bar */
         else if (!a_on)
             H.swap_at[t] = 0;          /* the other song's part comes in over this one at once */
         else
@@ -263,11 +270,11 @@ static void move_bar(void)
             wz.bpm = H.bpm_from + (H.bpm_to - H.bpm_from) * f;
     }
     for (t = 0; t < WZ_NTRACK; t++) {
-        int at = H.swap_at[t];
+        int at = H.swap_at[t], low = t == T_KICK || t == T_LOW || (t == T_LOOP && H.line_low);
         if (at < 0)
             continue;
         done = 0;
-        if ((int)H.mv_bar + (int)q / 2 == at && t != T_KICK && t != T_LOW) {   /* leaving: thinner, an echo thrown */
+        if ((int)H.mv_bar + (int)q / 2 == at && !low) {   /* leaving: thinner, an echo thrown */
             xh_t[t] = 0.45f;
             xh_rate[t] = (float)MAXN / (sp16 * 16.0f * (float)(q / 2u ? q / 2u : 1u)) * 0.45f;
         }
@@ -276,13 +283,13 @@ static void move_bar(void)
                 H.swap_at[t] = (int16_t)(at + 8);
                 continue;
             }
-            if (t != T_KICK && t != T_LOW && has_notes(TR(t)) && !(amute >> t & 1u))
+            if (!low && has_notes(TR(t)) && !(amute >> t & 1u))
                 send_add[t] = 0.5f;    /* the last of it into the echo */
             wz_src[t] = H.dst;
             V[t].choke = 0;
             if (t == T_KICK)
                 H.kick_mv = H.mv_bar;
-            if (t == T_KICK || t == T_LOW) {   /* the low end at a phrase: straight over */
+            if (low) {                 /* the low end at a phrase: straight over */
                 xh[t] = xh_t[t] = 0.0f;
             } else {                   /* the newcomer: thin, opening over the phase */
                 xh[t] = 0.55f;
