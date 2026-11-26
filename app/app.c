@@ -667,6 +667,7 @@ static struct {
 } part_new_is = {-1, 0, 0, 0, 0};
 
 static int part_len(const wz_track_t *tr) { return tr->len ? tr->len : 16; }
+static void seq_fit(void);
 static int part_hits(const wz_track_t *tr)
 {
     int i, n = 0;
@@ -1001,14 +1002,8 @@ static void part_build(part_t *p)      /* the part again: its own or NEW's, then
         part_accent_on(tr, ui.track, p->acc);
     p->vary_got = (int8_t)(p->vary ? part_vary_on(tr, ui.track, p->vary) : 0);
     p->made = part_sum(tr);
-    {                                  /* the hands let it play; SEQ's window and step inside it */
-        int nw = (part_len(tr) + 15) / 16;
-        if (ui.win[ui.track] >= nw)
-            ui.win[ui.track] = nw - 1;
-        if (ui.step >= part_len(tr))
-            ui.step = 0;
-        wz_touched(ui.track);
-    }
+    seq_fit();                         /* (SEQ's window and step inside it) */
+    wz_touched(ui.track);
 }
 
 static int part_idx(void)               /* NEW's turn on the selected track (0: its own part) */
@@ -1157,10 +1152,7 @@ static void knob_turn(int k, int e)
     case PG_AUTO * 4 + 2: wz.auto_fx = (uint8_t)clampi(wz.auto_fx + e, 0, 100); break;
     case PG_TRIG * 4 + 0:
         tr->len = (uint8_t)clampi(tr->len + e, 1, WZ_STEPS);
-        if (ui.step >= tr->len)
-            ui.step = tr->len - 1;
-        if (ui.win[ui.track] * 16 >= tr->len)
-            ui.win[ui.track] = (tr->len - 1) / 16;
+        seq_fit();
         wz_touched(ui.track);
         break;
     case PG_TRIG * 4 + 1: {            /* the pattern turned a step later or earlier (its locks with it) */
@@ -1376,13 +1368,23 @@ static void save_song(void)
 static const uint8_t WK[16] = PLAT_WHITE_KEYS;
 static const uint8_t BK[11] = PLAT_BLACK_KEYS;
 
-static void select_track(int t)          /* (the step chosen kept in the new track's window, at the same place in it,
-                                          * as moving the window does: the knobs never work on a step not shown) */
+/* SEQ's window and chosen step kept together inside the selected track: the window within its length, the step in the
+ * window (moved to the same place in it, as moving the window does), so the knobs never work on a step not shown. After
+ * anything that moves one of them or changes the length (a track switch, a song loaded or moved to, ARP, REC), and each
+ * frame */
+static void seq_fit(void)
+{
+    int len = part_len(sel_tr()), n = (len + 15) / 16, w = clampi(ui.win[ui.track], 0, n - 1), st;
+    ui.win[ui.track] = w;
+    st = ui.step / 16 == w && ui.step < len ? ui.step : clampi(w * 16 + ui.step % 16, 0, len - 1);
+    if (st != ui.step)
+        ui.step = st, ui.step_keyed = 0;   /* (a step no key chose here: its key chooses it first) */
+}
+
+static void select_track(int t)
 {
     ui.track = (t % WZ_NTRACK + WZ_NTRACK) % WZ_NTRACK;
-    if (ui.win[ui.track] * 16 >= sel_tr()->len)
-        ui.win[ui.track] = 0;
-    ui.step = clampi(ui.win[ui.track] * 16 + ui.step % 16, 0, sel_tr()->len - 1);
+    seq_fit();
 }
 
 static void audition(int white, int vel)
@@ -1441,7 +1443,6 @@ static void key_down(uint32_t key, int vel)
                 tr->step[idx].note = (int8_t)(wz.audition - 1 - 12);
             } else
                 audition(7, vel);
-            ui.step = idx;
             wz_touched(ui.track);
         } else if (idx < tr->len) {
             tr->step[idx].v ^= WZ_ON;
@@ -1527,9 +1528,9 @@ static void page_step(int d)           /* OCT-/+: the steps' window on SEQ, else
 {
     int p;
     if (ui.page == PG_TRIG || ui.page == PG_STEP || ui.page == PG_LOCK) {
-        int n = (sel_tr()->len + 15) / 16;
+        int n = (part_len(sel_tr()) + 15) / 16;
         ui.win[ui.track] = clampi(ui.win[ui.track] + d, 0, n - 1);
-        ui.step = clampi(ui.win[ui.track] * 16 + ui.step % 16, 0, sel_tr()->len - 1);
+        seq_fit();
         return;
     }
     for (p = ui.page + d; p >= 0 && p < NPAGE; p += d)
@@ -1625,13 +1626,13 @@ static void input(void)
     }
     if ((e = plat_enc(EN_SELECT)) != 0) {
         if (ui.page == PG_STEP) {
-            ui.step = clampi(ui.step + (int)e, 0, sel_tr()->len - 1);
+            ui.step = clampi(ui.step + (int)e, 0, part_len(sel_tr()) - 1);
             ui.win[ui.track] = ui.step / 16;
             ui.step_keyed = 0;         /* (a step SELECT chose: its key chooses it first, then switches it) */
         } else if (ui.page == PG_LOCK)
             ui.lane = clampi(ui.lane + (int)e, 0, WZ_NLOCK - 1);
-        else if (ui.page == PG_TRIG)
-            ui.win[ui.track] = clampi(ui.win[ui.track] + (int)e, 0, (sel_tr()->len - 1) / 16);
+        else if (ui.page == PG_TRIG)   /* (the window, as OCT moves it: the step along) */
+            page_step((int)e);
     }
     if ((e = plat_enc(EN_PRESET)) != 0) {
         char t[24];
@@ -1894,7 +1895,7 @@ static void draw_trig(uint32_t now)
                 if (st->chance < 100)   /* (a chance: its top cut) */
                     cv_rect(x + 1, top, 10, 1, slot);
             }
-            if (idx == len - 1 && s < 15)   /* the end, inside the sixteen */
+            if (idx == len - 1)        /* the end */
                 cv_rect(x + 11, ry + 1, 2, sh, C_ORANGE);
             if (cur && idx == ui.step)
                 cv_rect(x + 1, ry + rh - 2, 10, 1, C_HOT);
@@ -2087,7 +2088,7 @@ static int draw_seq_whole(void)
             if (!cur && c != C_HOT)
                 c = mix565(c, C_BLACK, 110);
             cv_rect(x + 1, ry, 10, WR - 2, c);
-            if (idx == len - 1 && s < 15)   /* the end, inside the sixteen */
+            if (idx == len - 1)        /* the end */
                 cv_rect(x + 11, ry, 2, WR - 2, C_ORANGE);
             if (idx == ui.step) {      /* the selected step: framed */
                 cv_rect(x, ry - 1, 12, 1, C_ORANGE), cv_rect(x, ry + WR - 2, 12, 1, C_ORANGE);
@@ -2545,6 +2546,7 @@ static void songs_frame(void)
 void app_frame(void)
 {
     uint32_t now = plat_ms(), t;
+    seq_fit();                         /* (a song loaded or moved to may have changed the track's length) */
     input();
     if (ui.page != PG_STEP)            /* (STEP's toggle: only for a step its key chose there) */
         ui.step_keyed = 0;

@@ -97,3 +97,41 @@ expect step 5
 tapkey b1
 expect win 2
 expect step 37
+# SEQ's window and chosen step stay together whatever changes them: a song loaded that makes the track shorter brings
+# both back inside; TRIG's SELECT moves the step with the window, as OCT does; a step moved by a track switch is not one
+# a key chose, so its key chooses it first
+gen 0 7
+tapkey b0
+tap HOME
+tap SEQ
+expect page 2
+turn K1 60
+expect len 64
+tap OCT+
+tap OCT+
+tap OCT+
+expect win 3
+expect step 53
+turn PRESET 1
+wait 1500
+expect len 16
+expect win 0
+expect step 5
+gen 0 7
+tapkey b0
+turn K1 60
+tapkey w3
+turn SELECT 2
+expect win 2
+expect step 35
+gen 0 7
+tapkey b0
+tap SEQ
+expect page 3
+tapkey w15
+tapkey b8
+expect step 13
+tapkey b0
+expect step 13
+tapkey w13
+expect steps 4369
