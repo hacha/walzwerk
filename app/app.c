@@ -1829,16 +1829,17 @@ static void draw_lanes(uint32_t now, int y0, int h)
 }
 
 /* TRIG: above, every track small, a thin strip each, the sixteen it is playing (the selected one marked orange); below,
- * the selected track whole: its sixteens one under another, the window being written bright with a long orange line
- * beside it, the others dim with a short one; the steps as bars as tall as they are loud (a roll notched, a chance's
- * top cut), the one playing white-hot; past the end nothing, and an orange line at it */
+ * the selected track whole, in four rows of sixteen whatever its length (the steps it has not a faint outline each, so
+ * a longer length fills them in place): the window being written bright with a long orange line beside it, the others
+ * dim with a short one; the steps as bars as tall as they are loud (a roll notched, a chance's top cut), the one playing
+ * white-hot; an orange line at the end */
 static void draw_trig(uint32_t now)
 {
     enum { TH = 5, Y0 = 2, BY = Y0 + WZ_NTRACK * TH + 5, BH = 80 };   /* a strip: 3 high and a gap of 2; the track
                                                                          * below, its sixteens sharing the height */
     const wz_track_t *tr = sel_tr();
     int t, s, r, len = tr->len ? tr->len : 16, pos = wz_st.pos[ui.track], muted = track_out(ui.track);
-    int rows = (len + 15) / 16, rh = BH / rows, win = ui.win[ui.track];
+    int rows = (len + 15) / 16, rh = BH / 4, win = ui.win[ui.track];
     for (t = 0; t < WZ_NTRACK; t++) {
         const wz_track_t *o = trk(t);
         int y = Y0 + t * TH, ol = o->len ? o->len : 16, op = wz_st.pos[t], om = track_out(t);
@@ -1860,18 +1861,22 @@ static void draw_trig(uint32_t now)
     }
     cv_rect(0, BY - 3, 240, 1, C_FAINT);
     cv_text(5, BY + 1, &FONT_T, wz_track_name(ui.track), muted ? C_STEEL : C_HOT);
-    for (r = 0; r < rows; r++) {
+    for (r = 0; r < 4; r++) {
         int ry = BY + r * rh, cur = r == win, sh = rh - 4;   /* (the slots' height) */
-        if (rows > 1) {                /* its sixteens: a short line each, the one being written long */
-            if (cur)
-                cv_rect(37, ry, 2, rh - 1, C_ORANGE);
-            else
-                cv_rect(37, ry + rh / 2 - 2, 2, 3, C_STEEL);
-        }
-        for (s = 0; s < 16 && r * 16 + s < len; s++) {
+        if (cur)                       /* its sixteens: a short line each, the one being written long */
+            cv_rect(37, ry, 2, rh - 1, C_ORANGE);
+        else if (r < rows)
+            cv_rect(37, ry + rh / 2 - 2, 2, 3, C_STEEL);
+        for (s = 0; s < 16; s++) {
             int idx = r * 16 + s, x = 44 + s * 12;
             const wz_step_t *st = &tr->step[idx];
             uint16_t slot = slot_col(ui.track, s, muted);
+            if (idx >= len) {          /* (a step it has not: an outline) */
+                uint16_t o = RGB(26, 28, 32);
+                cv_rect(x + 1, ry + 1, 10, 1, o), cv_rect(x + 1, ry + sh, 10, 1, o);
+                cv_rect(x + 1, ry + 1, 1, sh, o), cv_rect(x + 10, ry + 1, 1, sh, o);
+                continue;
+            }
             if (idx == pos && wz.playing)
                 slot = mix565(slot, C_LABEL, 30);
             if (!cur)

@@ -220,10 +220,10 @@ The SEQ button has three pages: TRIG, STEP and LOCK. They work on the selected t
 ![The TRIG page: every track as a thin strip at the top, and below them the LOW track, its 64 steps in four rows with the first (1-16) bright, and the knobs Length 64, Rotate < >, Late 0 and Swing 39](img/screen-trig.png "TRIG")
 
 Above, every track is small, a thin strip each in the order of HOME, going on with the music; the selected one has an
-orange mark. Below is the selected track whole. Its steps run sixteen to a row, one row under another, each step a bar
-as tall as it is loud (a roll is notched). The window, the row the white keys work on, is bright, with a long orange
-line beside it; the other rows are dim, with a short line. Past the last step the row is empty, and an orange line marks
-the end.
+orange mark. Below is the selected track whole, in four rows of sixteen steps (the 64 a track can have), each step a
+bar as tall as it is loud (a roll is notched). Steps the track does not have are faint outlines, so a longer length
+fills them in place, and an orange line marks the end. The window, the row the white keys work on, is bright, with a
+long orange line beside it; the track's other rows are dim, with a short line.
 
 The white keys switch the steps of the window on and off. SELECT, or OCT- and OCT+, moves the window to the next
 16 steps when the track is longer than 16.
