@@ -14,8 +14,8 @@
  *            2 AUTO   AUTO PLAY's set: K1 Length (30, 60, 90 min, endless), K2 Seed (0: a new one each time), K3 Hands
  *                     (how often it plays the effects), K4 Mode
  *   SEQ      1 TRIG   white keys: the selected track's sixteen steps on and off (OCT-/+ or SELECT the next sixteen);
- *                     K1 Length, K2 Rotate, K3 Late, K4 Swing. The track large, its sixteens in rows; the others
- *                     thin strips
+ *                     K1 Length, K2 Rotate, K3 Late, K4 Swing. Above, every track small; below, the track whole,
+ *                     its sixteens in rows
  *            2 STEP   a step (SELECT, or a white key): K1 Velocity, K2 Chance, K3 Ratchet, K4 Note
  *            3 LOCK   the step's locks (a white key the step): SELECT the lane, K1 its parameter, K2 the step's value,
  *                     K3 Clear (the lane)
@@ -1828,75 +1828,71 @@ static void draw_lanes(uint32_t now, int y0, int h)
     }
 }
 
-/* TRIG: the selected track large, in its place among the others: its sixteens one under another, the window being
- * written bright with a long orange line beside it, the others dim; the steps as bars as tall as they are loud (a roll
- * notched, a chance's top cut), the one playing white-hot; past the end nothing, and an orange line at it. The other
- * tracks thin strips without names, each the sixteen it is playing */
+/* TRIG: above, every track small, a thin strip each, the sixteen it is playing (the selected one marked orange); below,
+ * the selected track whole: its sixteens one under another, the window being written bright with a long orange line
+ * beside it, the others dim with a short one; the steps as bars as tall as they are loud (a roll notched, a chance's
+ * top cut), the one playing white-hot; past the end nothing, and an orange line at it */
 static void draw_trig(uint32_t now)
 {
-    enum { TH = 5, BH = 84 };          /* a strip: 3 high and a gap of 2; the selected track's height, its sixteens
-                                        * sharing it (so its place holds as its length changes) */
-    int t, s, y = 3;
+    enum { TH = 5, Y0 = 2, BY = Y0 + WZ_NTRACK * TH + 5, BH = 80 };   /* a strip: 3 high and a gap of 2; the track
+                                                                         * below, its sixteens sharing the height */
+    const wz_track_t *tr = sel_tr();
+    int t, s, r, len = tr->len ? tr->len : 16, pos = wz_st.pos[ui.track], muted = track_out(ui.track);
+    int rows = (len + 15) / 16, rh = BH / rows, win = ui.win[ui.track];
     for (t = 0; t < WZ_NTRACK; t++) {
-        const wz_track_t *tr = trk(t);
-        int len = tr->len ? tr->len : 16, pos = wz_st.pos[t], muted = track_out(t);
-        if (t != ui.track) {
-            int win = wz.playing ? pos / 16 : 0, lit = now - ui.hit_at[t] < 160u && wz.playing && !muted;
-            cv_rect(0, y, 2, TH - 2, mix565(C_LANE, TEMPER[GROUP[t]], muted ? 60 : 150));
-            for (s = 0; s < 16 && win * 16 + s < len; s++) {
-                int idx = win * 16 + s, x = 44 + s * 12;
-                const wz_step_t *st = &tr->step[idx];
-                uint16_t c = mix565(slot_col(t, s, muted), C_BLACK, 90);
-                if (idx == pos && wz.playing)
-                    c = mix565(c, C_LABEL, 30);
-                if (st->v & WZ_ON)
-                    c = idx == pos && lit ? C_ORANGE : tile_col(st->v & 127, muted);
-                cv_rect(x + 1, y, 10, TH - 2, c);
-            }
-            y += TH;
-            continue;
+        const wz_track_t *o = trk(t);
+        int y = Y0 + t * TH, ol = o->len ? o->len : 16, op = wz_st.pos[t], om = track_out(t);
+        int ow = wz.playing ? op / 16 : 0, lit = now - ui.hit_at[t] < 160u && wz.playing && !om;
+        if (t == ui.track)             /* (the selected one: a mark and a thin line along to its steps) */
+            cv_rect(0, y, 4, TH - 2, C_ORANGE), cv_rect(6, y + 1, 35, 1, mix565(C_LANE, C_ORANGE, 170));
+        else
+            cv_rect(0, y, 2, TH - 2, mix565(C_LANE, TEMPER[GROUP[t]], om ? 60 : 150));
+        for (s = 0; s < 16 && ow * 16 + s < ol; s++) {
+            int idx = ow * 16 + s, x = 44 + s * 12;
+            const wz_step_t *st = &o->step[idx];
+            uint16_t c = mix565(slot_col(t, s, om), C_BLACK, 90);
+            if (idx == op && wz.playing)
+                c = mix565(c, C_LABEL, 30);
+            if (st->v & WZ_ON)
+                c = idx == op && lit ? C_ORANGE : tile_col(st->v & 127, om);
+            cv_rect(x + 1, y, 10, TH - 2, c);
         }
-        {
-            int rows = (len + 15) / 16, rh = BH / rows, r, win = ui.win[t];
-            y += 3;
-            cv_rect(0, y, 2, rows * rh - 1, C_ORANGE);
-            cv_text(5, y + 1, &FONT_T, wz_track_name(t), muted ? C_STEEL : C_HOT);
-            for (r = 0; r < rows; r++) {
-                int ry = y + r * rh, cur = r == win, sh = rh - 4;   /* (the slots' height) */
-                if (rows > 1) {        /* its sixteens: a short line each, the one being written long */
-                    if (cur)
-                        cv_rect(37, ry, 2, rh - 1, C_ORANGE);
-                    else
-                        cv_rect(37, ry + rh / 2 - 2, 2, 3, C_STEEL);
-                }
-                for (s = 0; s < 16 && r * 16 + s < len; s++) {
-                    int idx = r * 16 + s, x = 44 + s * 12;
-                    const wz_step_t *st = &tr->step[idx];
-                    uint16_t slot = slot_col(t, s, muted);
-                    if (idx == pos && wz.playing)
-                        slot = mix565(slot, C_LABEL, 30);
-                    if (!cur)
-                        slot = mix565(slot, C_BLACK, 110);
-                    cv_rect(x + 1, ry + 1, 10, sh, slot);
-                    if (st->v & WZ_ON) {
-                        int v = st->v & 127, bh = 2 + (sh - 2) * v / 127, k, rr = st->ratchet ? st->ratchet : 1;
-                        int top = ry + 1 + sh - bh;
-                        uint16_t c = idx == pos && wz.playing && !muted ? C_HOT : tile_col(v, muted);
-                        if (!cur && c != C_HOT)
-                            c = mix565(c, C_BLACK, 110);
-                        cv_rect(x + 1, top, 10, bh, c);
-                        for (k = 1; k < rr; k++)   /* (a roll: notched) */
-                            cv_rect(x + 1, top + bh * k / rr, 10, 1, slot);
-                        if (st->chance < 100)   /* (a chance: its top cut) */
-                            cv_rect(x + 1, top, 10, 1, slot);
-                    }
-                    if (idx == len - 1 && s < 15)   /* the end, inside the sixteen */
-                        cv_rect(x + 11, ry + 1, 2, sh, C_ORANGE);
-                    if (cur && idx == ui.step)
-                        cv_rect(x + 1, ry + rh - 2, 10, 1, C_HOT);
-                }
+    }
+    cv_rect(0, BY - 3, 240, 1, C_FAINT);
+    cv_text(5, BY + 1, &FONT_T, wz_track_name(ui.track), muted ? C_STEEL : C_HOT);
+    for (r = 0; r < rows; r++) {
+        int ry = BY + r * rh, cur = r == win, sh = rh - 4;   /* (the slots' height) */
+        if (rows > 1) {                /* its sixteens: a short line each, the one being written long */
+            if (cur)
+                cv_rect(37, ry, 2, rh - 1, C_ORANGE);
+            else
+                cv_rect(37, ry + rh / 2 - 2, 2, 3, C_STEEL);
+        }
+        for (s = 0; s < 16 && r * 16 + s < len; s++) {
+            int idx = r * 16 + s, x = 44 + s * 12;
+            const wz_step_t *st = &tr->step[idx];
+            uint16_t slot = slot_col(ui.track, s, muted);
+            if (idx == pos && wz.playing)
+                slot = mix565(slot, C_LABEL, 30);
+            if (!cur)
+                slot = mix565(slot, C_BLACK, 110);
+            cv_rect(x + 1, ry + 1, 10, sh, slot);
+            if (st->v & WZ_ON) {
+                int v = st->v & 127, bh = 2 + (sh - 2) * v / 127, k, rr = st->ratchet ? st->ratchet : 1;
+                int top = ry + 1 + sh - bh;
+                uint16_t c = idx == pos && wz.playing && !muted ? C_HOT : tile_col(v, muted);
+                if (!cur && c != C_HOT)
+                    c = mix565(c, C_BLACK, 110);
+                cv_rect(x + 1, top, 10, bh, c);
+                for (k = 1; k < rr; k++)   /* (a roll: notched) */
+                    cv_rect(x + 1, top + bh * k / rr, 10, 1, slot);
+                if (st->chance < 100)   /* (a chance: its top cut) */
+                    cv_rect(x + 1, top, 10, 1, slot);
             }
-            y += BH + 3;
+            if (idx == len - 1 && s < 15)   /* the end, inside the sixteen */
+                cv_rect(x + 11, ry + 1, 2, sh, C_ORANGE);
+            if (cur && idx == ui.step)
+                cv_rect(x + 1, ry + rh - 2, 10, 1, C_HOT);
         }
     }
 }
