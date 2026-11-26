@@ -157,6 +157,19 @@ static int user_load(int u, wz_song_t *s)
         return -1;
     if (s->magic != WZ_SONG_MAGIC)
         return -1;
+    if (s->ver < 1) {                  /* (saved before ATMOS's AIR became SOURCE: its noise, as it was; a lane on AIR
+                                        * let go) */
+        wz_track_t *a = &s->tr[T_ATMOS];
+        int k, i;
+        a->par[P_E5] = 0;
+        for (k = 0; k < WZ_NLOCK; k++)
+            if (a->lock_par[k] == P_E5) {
+                a->lock_par[k] = WZ_NOLOCK;
+                for (i = 0; i < WZ_STEPS; i++)
+                    a->lock[k][i] = WZ_NOLOCK;
+            }
+    }
+    s->ver = WZ_SONG_VER;
     {                                  /* (whatever the flash held: every value in its range) */
         int t, i, k;
         s->style %= WZ_NSTYLE;
@@ -1357,6 +1370,7 @@ static void save_song(void)
     for (i = 0; i < WZ_NTRACK; i++)    /* (the parts mid-move: each from where it plays) */
         song_io.tr[i] = trk(i)[0];
     song_io.bpm10 = (uint16_t)(wz.bpm * 10.0f + 0.5f);
+    song_io.ver = WZ_SONG_VER;
     for (i = 0; i < 12; i++)            /* (named for its slot: U1..U8) */
         song_io.name[i] = 0;
     song_io.name[0] = 'U';
@@ -2675,6 +2689,16 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         printf("cpu ticks %llu\n", (unsigned long long)all);   /* (the whole, to set songs against each other) */
         return 1;
     }
+    if (!strcmp(cmd, "oldsave")) {     /* oldsave U AIR: U's saved song as the build before SOURCE saved it (its form
+                                        * 0, ATMOS's E5 the AIR given) */
+        int u = a ? atoi(a) - 1 : 0;
+        if (u < 0 || u >= NUSER || user_load(u, &song_io) != 0)
+            return printf("oldsave: no song in U%d\n", u + 1), 1;
+        song_io.ver = 0;
+        song_io.tr[T_ATMOS].par[P_E5] = (uint8_t)(b ? atoi(b) : 30);
+        user_save(u, &song_io);
+        return 1;
+    }
     if (!strcmp(cmd, "splash")) {      /* the boot's screen, drawn now (the host boots without it) */
         app_splash();
         return 1;
@@ -2745,6 +2769,8 @@ int app_expect(const char *what, int *got)
         *got = (int)wz_st.bar;
     else if (!strcmp(what, "style"))      /* the song playing's style */
         *got = cur_song()->style;
+    else if (!strcmp(what, "source"))     /* the song playing's ATMOS SOURCE */
+        *got = cur_song()->tr[T_ATMOS].par[P_E5];
     else if (!strcmp(what, "song"))
         *got = wz_st.song_n;
     else if (!strcmp(what, "moving"))

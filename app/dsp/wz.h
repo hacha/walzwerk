@@ -52,13 +52,15 @@ typedef struct {
 enum { ST_HYPNOTIC, ST_DEEP, ST_GROOVE, ST_INDUSTRIAL, ST_ACID, ST_MINIMAL, WZ_NSTYLE };
 enum { SC_MINOR, SC_PHRYGIAN, SC_DORIAN, SC_HARMONIC, SC_PENTA, WZ_NSCALE };
 #define WZ_SONG_MAGIC 0x31575A57u      /* "WZW1" */
+#define WZ_SONG_VER 1                  /* 1: ATMOS's E5 is SOURCE (before, 0: AIR) */
 typedef struct {
     uint32_t magic;
     uint16_t bpm10;                    /* the tempo x10 */
     uint16_t seed;
     uint8_t style, root, scale, swing; /* root 0..11 (C..B); swing 0..100 */
     uint8_t number;                    /* the song's number in the set (0: not AUTO PLAY's) */
-    uint8_t rsv[3];
+    uint8_t ver;                       /* the form it was saved in (WZ_SONG_VER) */
+    uint8_t rsv[2];
     char name[12];
     wz_track_t tr[WZ_NTRACK];
 } wz_song_t;

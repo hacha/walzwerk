@@ -173,3 +173,26 @@ expect step 22
 tap OCT-
 expect page 2
 expect win 1
+# a song saved before ATMOS's AIR became SOURCE comes back with SOURCE 0 (its noise, as it sounded); one saved since keeps
+# its SOURCE
+wait 300
+turn K4 -1
+gen 0 7
+tapkey b10
+tap EDIT
+tap EDIT
+turn K2 60
+expect source 60
+tap SAVE
+wait 200
+turn PRESET -1
+wait 1200
+turn PRESET 1
+wait 1200
+expect source 60
+oldsave 1 40
+turn PRESET -1
+wait 1200
+turn PRESET 1
+wait 1200
+expect source 0
