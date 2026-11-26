@@ -147,9 +147,10 @@ Every song has one of six styles:
 - **HARD GROOVE.** Swung sixteenth hats, rolling toms and ghost kicks.
 - **INDUSTRIAL.** A driven kick and bass, metallic hits and loops of odd lengths.
 - **ACID.** A resonant line that squelches over a punchy kick and steady hats: its loud steps open further, some of its
-  notes slide into the next, and its tone turns slowly.
-- **MINIMAL.** Few and small sounds: short clicks and ticks looping at lengths of their own, a bass bouncing between
-  the kicks, now and then a short chord into the echo.
+  notes slide into the next, and its tone turns slowly. The bass plays where the line rests, or the line is the bass.
+- **MINIMAL.** Few and small sounds: short clicks and ticks looping at lengths of their own and moving from side to
+  side, a bass bouncing between the kicks, now and then a short chord into the echo. The small sounds sit a little
+  behind the kick, each by its own amount.
 
 ---
 

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# ACID and MINIMAL: PRESETS reaches their songs (after the four other styles'); ACID's line has a slide locked;
-# MINIMAL's ticks loop at a length of their own, its hats a tick on each offbeat with ghosts between
+# ACID and MINIMAL: PRESETS reaches their songs (after the four other styles'); ACID's line has two slides locked at
+# least; MINIMAL's ticks loop at a length of their own, its hats a tick on each offbeat with ghosts between
 wait 2500
 turn PRESET 64
 wait 1200
@@ -14,14 +14,14 @@ wait 1200
 expect style 3
 gen 4 11
 tapkey b8
-expect steps 21821
+expect steps 14175
 tap SEQ
 tap SEQ
 tap SEQ
 expect page 4
-expect lanelocks >0
+expect lanelocks >1
 gen 5 11
 tapkey b7
-expect len 7
+expect len 9
 tapkey b3
-expect steps 61132
+expect steps 25708
