@@ -67,8 +67,9 @@ Three ways to begin:
    recording, REC shows in place of the mode (see 8.4). For a moment after you do something, a short message takes the
    header's place.
 2. **The page.** What each page shows is described in its own section.
-3. **The page bar.** The name of the page, and small squares for the pages of that button, with the shown one lit. At the
-   right, the selected track.
+3. **The page bar.** The name of the page, and small squares for the pages of that button, with the shown one lit. On
+   SEQ's pages, the steps the window shows (1-16). While REC is waiting or recording, a square that blinks or stays lit
+   (see 8.4). At the right, the selected track.
 4. **The knobs.** The name and the value of K1 to K4. A value turns white while you turn it.
 
 The lanes of HOME are the heart of the screen: one lane for each of the eleven tracks, each with its steps from the
@@ -214,6 +215,9 @@ NEXT on HOME takes the next song of the set at once (see 6. HOME and the modes).
 ## 8. Writing a pattern
 
 The SEQ button has three pages: TRIG, STEP and LOCK. They work on the selected track (ALGORITHM or a black key picks it).
+They share the window, the sixteen steps the white keys work on, and the chosen step, which STEP and LOCK open on. While
+one song is blended into the next, a track that already plays the next song's part shows NEXT under its name (NEXT SONG
+on the sound pages).
 
 ### 8.1 TRIG
 
@@ -226,7 +230,7 @@ fills them in place, and an orange line marks the end. The window, the row the w
 long orange line beside it; the track's other rows are dim, with a short line.
 
 The white keys switch the steps of the window on and off. SELECT, or OCT- and OCT+, moves the window to the next
-16 steps when the track is longer than 16.
+16 steps when the track is longer than 16. A short white line under a step of the window marks the chosen step.
 
 - **K1 LENGTH.** How many steps the track has, 1 to 64.
 - **K2 ROTATE.** Turn it either way to shift the pattern by a step.

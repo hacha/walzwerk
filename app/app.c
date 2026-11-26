@@ -1504,6 +1504,14 @@ static void key_up(uint32_t key)
 }
 
 /* ------------------------------------------------------------ the buttons --- */
+static void page_to(int p)             /* (a new page: no value white from the last one's knobs) */
+{
+    int k;
+    ui.page = p;
+    for (k = 0; k < 4; k++)
+        ui.turned_at[k] = plat_ms() - 1000u;
+}
+
 static void goto_button(int b)
 {
     int p, first = -1, cur = ui.page;
@@ -1518,7 +1526,7 @@ static void goto_button(int b)
     if (first >= 0 && first != cur) {
         if (cur == PG_FX)              /* (leaving FX: the held effects let go; the kept ones stay) */
             wz.fx_held = 0, ui.unkept = 0;
-        ui.page = first;
+        page_to(first);
         if (ann_on())
             ann_say(PAGE_NAME[first], 0, ANN_NOW);
     }
@@ -1535,7 +1543,7 @@ static void page_step(int d)           /* OCT-/+: the steps' window on SEQ, else
     }
     for (p = ui.page + d; p >= 0 && p < NPAGE; p += d)
         if (PAGE_BTN[p] == PAGE_BTN[ui.page]) {
-            ui.page = p;
+            page_to(p);
             return;
         }
 }
@@ -1862,6 +1870,8 @@ static void draw_trig(uint32_t now)
     }
     cv_rect(0, BY - 3, 240, 1, C_FAINT);
     cv_text(5, BY + 1, &FONT_T, wz_track_name(ui.track), muted ? C_STEEL : C_HOT);
+    if (wz_src[ui.track] != wz_src[T_KICK])   /* (in a move, already the next song's part) */
+        cv_text(5, BY + 13, &FONT_T, "NEXT", C_LABEL);
     for (r = 0; r < 4; r++) {
         int ry = BY + r * rh, cur = r == win, sh = rh - 4;   /* (the slots' height) */
         if (cur)                       /* its sixteens: a short line each, the one being written long */
@@ -2136,7 +2146,7 @@ static void draw_step(void)
     t[0] = 0;
     int_cat(t, ui.step + 1);
     text_cat(t, "/");
-    int_cat(t, tr->len);
+    int_cat(t, len);
     cv_text(5, top + 12, &FONT_T, t, C_HOT);
 }
 
@@ -2155,7 +2165,7 @@ static void draw_lock(void)
             cv_rect(37, y, 2, 22, C_ORANGE);
         else
             cv_rect(37, by + 3, 2, 3, C_STEEL);
-        cv_text(44, y, &FONT_T, has ? wz_par_name(ui.track, lp) : "-", sel ? C_HOT : C_LABEL);
+        cv_text(44, y, &FONT_T, has ? wz_par_name(ui.track, lp) : "NONE", sel ? C_HOT : has ? C_LABEL : C_STEEL);
         t[0] = 0;
         if (sv != WZ_NOLOCK)
             int_cat(t, sv);
@@ -2164,10 +2174,16 @@ static void draw_lock(void)
         cv_text(236 - text_w(&FONT_T, t), y, &FONT_T, t, sel ? C_HOT : C_STEEL);
         for (s = 0; s < 16; s++) {
             int idx = win * 16 + s, x = 44 + s * 12, v;
-            if (idx >= len)
+            if (idx >= len) {          /* (a step it has not: an outline) */
+                uint16_t o = RGB(26, 28, 32);
+                cv_rect(x + 1, by, 10, 1, o), cv_rect(x + 1, by + bh - 1, 10, 1, o);
+                cv_rect(x + 1, by, 1, bh, o), cv_rect(x + 10, by, 1, bh, o);
                 continue;
+            }
             v = tr->lock[k][idx];
             cv_rect(x + 1, by, 10, bh, slot_col(ui.track, s, 0));
+            if (idx == len - 1)        /* the end */
+                cv_rect(x + 11, by, 2, bh, C_ORANGE);
             if (has && v != WZ_NOLOCK) {
                 int h = 1 + (bh - 1) * v / 100;
                 cv_rect(x + 1, by + bh - h, 10, h, sel ? mix565(RGB(78, 84, 92), RGB(198, 203, 210), 160) : C_STEEL);
@@ -2184,6 +2200,8 @@ static void draw_lock(void)
     cv_text(5, top, &FONT_T, "STEP", C_LABEL);
     t[0] = 0;
     int_cat(t, ui.step + 1);
+    text_cat(t, "/");
+    int_cat(t, len);
     cv_text(5, top + 12, &FONT_T, t, C_HOT);
 }
 
@@ -2421,7 +2439,7 @@ static void draw_knobs(uint32_t now)
         t[0] = 0;
         int_text(ui.win[ui.track] * 16 + 1, t);
         text_cat(t, "-");
-        int_cat(t, ui.win[ui.track] * 16 + 16);
+        int_cat(t, ui.win[ui.track] * 16 + 16 < part_len(sel_tr()) ? ui.win[ui.track] * 16 + 16 : part_len(sel_tr()));
         cv_rect(x + 8 + n * 9, 0, text_w(&FONT_T, t) + 6, 13, C_BLACK);
         cv_text(x + 11 + n * 9, 0, &FONT_T, t, C_LABEL);
     }
