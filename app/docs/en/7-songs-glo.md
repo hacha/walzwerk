@@ -1,0 +1,50 @@
+# Walzwerk — Songs and GLO
+
+[Contents](../MANUAL.md) · Previous: [ARP](6-arp.md) · [日本語](../ja/7-songs-glo.md)
+
+## Songs
+
+**PRESETS** chooses a song: U1 to U8 are your saved songs, then come 16 songs for each style (HYP-01 to HYP-16, and so
+on). Turn it, and a moment after you stop, the song is taken. While the music plays, the song comes in from the next
+phrase, a part at a time. While it is stopped, the song is loaded at once. The song you had is replaced, but not lost:
+turn PRESETS left of U1 to BACK and take it, and it comes back as you left it. BACK keeps only the last song replaced,
+and only until you switch off, so save what you want to keep.
+
+An empty U slot shows NEW SONG. Take it and you get an empty song with the sounds of the style that plays: only the kick,
+on every beat. Write your own from there.
+
+**SAVE** on any page but GLO saves the song as it plays into the U slot that PRESETS shows, and the song is then called
+by its slot (U1 to U8). If PRESETS shows a style song, it goes into the first empty U slot. If all eight are full, SAVE
+says so and saves nothing: choose the slot to write over with PRESETS, then press SAVE. SAVE on GLO keeps the settings
+(see GLO below).
+
+---
+
+## GLO
+
+![The GLO page: LOAD 0% and PEAK 0%, 2 CORES and 0 XRUN, the load of each track and of the bus, and the knobs Tempo 133.0, Swing 39 and Lights LOW](../img/screen-glo.png "GLO")
+
+- **K1 TEMPO.** The tempo, 80 to 180 beats per minute. In FLOW and AUTO, while one song blends into the next, the
+  tempo glides to the new song's.
+- **K2 SWING.** The swing of the song.
+- **K3 LIGHTS.** How brightly the buttons glow: OFF, LOW or HIGH.
+
+LOAD and PEAK show how hard the FM-1 is working to make the sound, in all and for each track. If they near 90%, the
+sound may break up. When it comes that close, a `!` shows in the header for a few seconds, on every page, and the
+bottom of this page counts the times (BLOCKS OVER 90%). XRUN counts the times the sound did break.
+
+SAVE on this page keeps the settings: the mode, the AUTO settings, the knobs of HOME and FX, the lights, and the song to
+start with (see Songs above).
+
+---
+
+## Licence
+
+Walzwerk is GPL-3.0-only. It is built on fm1-base and felucca-bsp, which come from Felucca by Leo Kuroshita, Hügelton
+Instruments, and it was started from fm1-base's template by Charles Vestal.
+
+M-VAVE and FM-1 are trademarks of their owners. Walzwerk is not affiliated with M-VAVE.
+
+---
+
+[Contents](../MANUAL.md) · Previous: [ARP](6-arp.md) · [日本語](../ja/7-songs-glo.md)

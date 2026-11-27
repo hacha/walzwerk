@@ -1,0 +1,131 @@
+# Walzwerk — Getting started
+
+[Contents](../MANUAL.md) · Next: [HOME](2-home.md) · [日本語](../ja/1-start.md)
+
+## Install
+
+This is a development build. Build it from the source and write it to the FM-1: connect the FM-1 by USB and run
+`./build.sh`, then `./install.sh`.
+
+Walzwerk keeps only its own settings and songs. It doesn't read what the stock firmware saved, and that may not be there
+when you go back to it, so back it up first.
+
+You install it at your own risk. To go back to the stock firmware, use M-VAVE's own firmware file through fm1-base's
+installer.
+
+---
+
+## Starting up
+
+Switch the FM-1 on, and press PLAY to start or stop the music.
+
+The first song is the first HYPNOTIC song (see Tracks and styles below), or the one you saved as the song to start with (see [GLO](7-songs-glo.md)).
+
+Three ways to begin:
+
+- **Listen.** Press PLAY. In FLOW, the mode it starts in (see [HOME and the modes](2-home.md)), the hands arrange the song as it plays. Turn PRESETS for
+  another song, or press the white key 4 (NEXT) on HOME for a new one like it.
+- **A set.** On HOME, turn K4 to AUTO and press PLAY. Songs follow one another until the set ends (see [AUTO PLAY](2-home.md)).
+- **Your own.** Turn PRESETS to an empty U slot (NEW SONG): only the kick plays. Pick a track with a black key, press
+  SEQ (see [Writing a pattern](3-seq.md)), and switch steps on with the white keys. Turn K4 on HOME to HAND if you want everything to play as you wrote
+  it. Press SAVE to keep the song.
+
+---
+
+## The screen
+
+1. **The header.** The name of the song: a style prefix (HYP-, DEEP-, GRV-, IND-, ACID-, MIN-) and the song's place
+   among that style's presets (HYP-09 is the ninth HYPNOTIC song in PRESETS), or, for a song NEXT or AUTO PLAY has
+   just made, N and how many such songs have been made since power-on (HYP-N3 is the third), or U1 to U8 for your own.
+   While one song is blended into the next, it also shows `>` and the next song's name in small type (see [AUTO PLAY](2-home.md)). At the right, the mode (see [HOME and the modes](2-home.md)) and the tempo in beats per minute. While REC is
+   recording, REC shows in place of the mode (see [REC](3-seq.md)). For a moment after you do something, a short message takes the
+   header's place.
+2. **The page.** What each page shows is described in its own section.
+3. **The page bar.** The name of the page, and small squares for the pages of that button, with the shown one lit. On
+   SEQ's pages and ARP's notes, the steps the window shows (1-16). While REC is waiting or recording, a square that blinks or stays lit
+   (see [REC](3-seq.md)). At the right, the selected track.
+4. **The knobs.** The name and the value of K1 to K4. A value turns white while you turn it.
+
+The lanes of HOME are the heart of the screen: one lane for each of the eleven tracks, each with its steps from the
+first, sixteen at a time. A track longer than sixteen shows the sixteen it is playing. A shorter one ends where its
+slots end, with a thin light line, and goes round on its own. Each step has a dark slot, the first of each beat a little
+lighter, and the one playing lighter still; a step that sounds is a tile on it, brighter as it is louder. A step glows
+white-hot in an orange ring as it sounds, and the one before it cools to ember. A track longer than sixteen has a short
+line for each sixteen between its name and its steps: the sixteen it shows has a long one. The selected track has
+a thin frame. A track that is out (you muted it, or the hands
+left it out of the arrangement) has its name dimmed and its tiles faint.
+
+![HOME during a break (see HOME and the modes): the names KICK and LOW are dimmed and their tiles faint, LOW is the selected track, and the other lanes go on](../img/screen-home_break.png "HOME, in a break")
+
+---
+
+## Controls
+
+**Every button opens what its print says.** Press it again, or press OCT- or OCT+, for the button's next page.
+The button is lit while one of its pages shows.
+
+| Button | Pages |
+| --- | --- |
+| HOME | HOME, AUTO |
+| SEQ | TRIG, STEP, LOCK |
+| EDIT | EDIT 1, EDIT 2 |
+| ENV | ENV |
+| LFO | LFO |
+| SEL | MIX |
+| FX | FX |
+| ARP | ARP |
+| GLO | GLO |
+
+| Control | What it does |
+| --- | --- |
+| MASTER | The volume. |
+| SELECT | Moves along the selected track: the step on STEP and LOCK, the window of 16 steps on TRIG and on ARP's notes. The window follows the step. |
+| ALGORITHM | Picks the track, on every page. |
+| PRESETS | Picks the song (see [Songs](7-songs-glo.md)). |
+| K1 to K4 | The four knobs of the page that is shown. |
+| OCT- · OCT+ | The next or the previous page of the button, on every page: on SEQ, TRIG, STEP and LOCK. They do nothing on a button with one page. |
+| White keys | Their job depends on the page (see the pages). |
+| Black keys | Pick the track: KICK to ATMOS, from left to right. On FX and MIX they mute and unmute the tracks instead (see [MIX](4-sound.md) and [FX](5-fx.md)); there, ALGORITHM picks the track. |
+| SAVE | Saves (see [Songs](7-songs-glo.md)). |
+| REC | Writes what you turn into a track (see [REC](3-seq.md)). |
+| PLAY | Plays or stops. |
+
+No button needs to be held with another.
+
+---
+
+## Tracks and styles
+
+Walzwerk has eleven tracks:
+
+| Track | What it plays |
+| --- | --- |
+| KICK | The kick. |
+| LOW | The bass. |
+| CLAP | The clap. |
+| HAT | The closed hat. |
+| OPEN | The open hat. On a step where it plays, the closed hat gives way. |
+| RIDE | The ride. |
+| TOM | The toms. |
+| METAL | Struck metal and FM percussion. |
+| LOOP | A hypnotic line of synth. |
+| STAB | Chords. |
+| ATMOS | A held sound, a different one from song to song: wind, a whistling wind, a dark drone, a drone with grit over it, a voice whose vowel turns, or a ringing. |
+
+Every track can be 1 to 64 steps long, so lines of different lengths slip against each other.
+
+Every song has one of six styles:
+
+- **HYPNOTIC.** A few notes repeating, slowly opening.
+- **DEEP.** Dub chords thrown into the echo, offbeat hats and a softer kick.
+- **HARD GROOVE.** Swung sixteenth hats, rolling toms and ghost kicks.
+- **INDUSTRIAL.** A driven kick and bass, metallic hits and loops of odd lengths.
+- **ACID.** A resonant line that squelches over a punchy kick and steady hats: its loud steps open further, some of its
+  notes slide into the next, and its tone turns slowly. The bass plays where the line rests, or the line is the bass.
+- **MINIMAL.** Few and small sounds: short clicks and ticks looping at lengths of their own and moving from side to
+  side, a bass bouncing between the kicks, now and then a short chord into the echo. The small sounds sit a little
+  behind the kick, each by its own amount.
+
+---
+
+[Contents](../MANUAL.md) · Next: [HOME](2-home.md) · [日本語](../ja/1-start.md)

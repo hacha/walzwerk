@@ -1,0 +1,59 @@
+# Walzwerk — 音を作る
+
+[目次](../MANUAL.ja.md) ・ 前: [SEQ](3-seq.md) ・ 次: [FX](5-fx.md) ・ [English](../en/4-sound.md)
+
+EDIT、ENV、LFO、MIX では、ノブは選んでいるトラックのものです。白鍵は、選んでいるトラックをそのスケール（[ARP](6-arp.md) を参照）で鳴らします。8番目の白鍵が基音です。
+ドラムのトラックでは、同じ音程の刻みで打音の高さが変わります。止まっているときも、何をしているか聞けます。
+
+## EDIT
+
+![EDIT 1 ページ。LOW トラックの8つの音の値が並び、左の明るい4つが WAVE 36、CUTOFF 46、RES 55、DRIVE 34、右の暗い4つが EDIT 2 の FM、SUB、DETUNE、GLIDE](../img/screen-edit1.png "EDIT 1")
+
+EDIT は4つのノブのページが2つあり、トラックごとに8つの音の値があります。画面にはその8つがすべて出ます。左に EDIT 1 の4つ、右に EDIT 2 の4つで、開いているページが明るく、もう一方は暗く表示されます。ノブで回せるのは明るい4つです。名前はトラックごとに違います。
+
+| トラック | EDIT 1 | EDIT 2 | ENV の K3、K4 |
+| --- | --- | --- | --- |
+| KICK | TUNE, DRIVE, CLICK, TONE | HOLD, RUMBLE, DUCK, GRIT | PUNCH, SWEEP |
+| LOW | WAVE, CUTOFF, RES, DRIVE | FM, SUB, DETUNE, GLIDE | ENV AMT, ENV TIME |
+| CLAP | TONE, SPREAD, BURSTS, DRIVE | SNARE, BODY, COLOR, ROOM | BEND, BEND TIME |
+| HAT, OPEN, RIDE | TONE, METAL, RES, PITCH | BELL, DRIVE, SPREAD, GRIT | SWEEP, SWP TIME |
+| TOM | TUNE, TONE, NOISE, DRIVE | LOWPASS, SPREAD, RING, GRIT | BEND, BEND TIME |
+| METAL | PITCH, RATIO, INDEX, NOISE | FILTER, RES, DRIVE, SPREAD | STRIKE, STRK TIME |
+| LOOP | WAVE, CUTOFF, RES, DRIVE | DETUNE, OCTAVE, ACCENT, GLIDE | ENV AMT, ENV TIME |
+| STAB | CHORD, CUTOFF, RES, DETUNE | VOICES, SPREAD, DRIVE, WAVE | ENV AMT, ENV TIME |
+| ATMOS | COLOR, MOTION, DRONE, RES | TUNE, SOURCE, DARK, GRIT | BLOOM, BLM TIME |
+
+ATMOS の SOURCE は、揺れる2つのフィルターに通すものです。左に回すとノイズで風に、右に回すとドローン自身の音で、声や響きになります。
+
+## ENV
+
+![ENV ページ。LOW トラック、上にエンベロープの形、下に Attack 0、Decay 17、Env Amt 51、Env Time 26 のノブ](../img/screen-env.png "ENV")
+
+音の形です。ATTACK と DECAY はどのトラックも同じです。残りの2つのノブは、トラックのピッチかフィルターを動かすエンベロープを決めます。どれだけ動くか、
+どれだけ時間をかけるかです。名前は上の表の右端の列にあります。
+
+## LFO
+
+![LFO ページ。HAT トラック、上に波形、下に Rate 8 BARS、Shape TRI、Dest TONE、Depth 10 のノブ](../img/screen-lfo.png "LFO")
+
+選んでいるトラックにかける、音楽に合ったゆっくりした動きです。
+
+- **K1 RATE。** 16分音符ひとつぶんから16小節まで。
+- **K2 SHAPE。** SINE、TRI、DOWN、UP、SQUARE、RANDOM。
+- **K3 DEST。** 行き先。TONE、DECAY、PITCH、LEVEL、PAN、ECHO、MOD、DRIVE。
+- **K4 DEPTH。** かかる深さ。
+
+## MIX
+
+![MIX ページ。11のチャンネルが並んでレベルとメーターが見え、HAT が選ばれている。下に Level 50、Pan R15、Echo 5、Reverb 10 のノブ](../img/screen-mix.png "MIX")
+
+11のチャンネルが、それぞれのメーターつきで並びます。ノブは選んでいるトラックのもので、トラックは ALGORITHM で選びます。黒鍵は FX と同じく、トラックのミュートと解除です。自分でミュートしたチャンネルは暗く、手がいま抜いているチャンネルは薄くなります。選んでいるトラックは上のオレンジの印で分かります。
+
+- **K1 LEVEL。** 音量。
+- **K2 PAN。** 定位。L、C、R。
+- **K3 ECHO。** エコーへ送る量。
+- **K4 REVERB。** リバーブへ送る量。
+
+---
+
+[目次](../MANUAL.ja.md) ・ 前: [SEQ](3-seq.md) ・ 次: [FX](5-fx.md) ・ [English](../en/4-sound.md)
