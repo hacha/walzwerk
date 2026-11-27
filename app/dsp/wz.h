@@ -142,6 +142,8 @@ void wz_gen_part(wz_track_t *out, int style, int scale, int t, uint32_t seed);  
 void wz_song_ready(void);
 void wz_song_unready(void);            /* the other slot about to be written again: no move to it yet */              /* the other slot holds the new song */
 int wz_free_slot(void);                /* the slot no track plays from (-1: both in use) */
+int wz_song_waiting(void);             /* a song in the other slot, its move not begun */
+int wz_phrase(int *len, int *at);      /* the phrase's bars and the one playing; 1: a song comes in at its end */
 void wz_move_to_other(int bars);       /* move to the song in the other slot, part by part, over about bars */
 
 /* the user's edits: what AUTO PLAY leaves alone for a while */

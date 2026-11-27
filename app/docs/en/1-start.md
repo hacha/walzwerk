@@ -37,9 +37,13 @@ Three ways to begin:
 1. **The header.** The name of the song: a style prefix (HYP-, DEEP-, GRV-, IND-, ACID-, MIN-) and the song's place
    among that style's presets (HYP-09 is the ninth HYPNOTIC song in PRESETS), or, for a song NEXT or AUTO PLAY has
    just made, N and how many such songs have been made since power-on (HYP-N3 is the third), or U1 to U8 for your own.
-   While one song is blended into the next, it also shows `>` and the next song's name in small type (see [AUTO PLAY](2-home.md)). At the right, the mode (see [HOME and the modes](2-home.md)) and the tempo in beats per minute. While REC is
-   recording, REC shows in place of the mode (see [REC](3-seq.md)). For a moment after you do something, a short message takes the
-   header's place.
+   While a next song is lined up, it also shows `>` and that song's name in small type: dim while it waits for the
+   phrase's end, bright once it is being blended in (see [AUTO PLAY](2-home.md) and [Songs](7-songs-glo.md)). At the
+   right, the mode (see [HOME and the modes](2-home.md)) and the tempo in beats per minute. While REC is recording,
+   REC shows in place of the mode (see [REC](3-seq.md)). For a moment after you do something, a short message takes
+   the header's place. While the music plays, the line under the header shows the phrase (see [HOME and the
+   modes](2-home.md)), a segment a bar: the bars gone by in ember, the one playing in orange. When the next song comes
+   in at the end of this phrase, a mark stands at the line's right end.
 2. **The page.** What each page shows is described in its own section.
 3. **The page bar.** The name of the page, and small squares for the pages of that button, with the shown one lit. On
    SEQ's pages and ARP's notes, the steps the window shows (1-16). While REC is waiting or recording, a square that blinks or stays lit

@@ -1312,6 +1312,19 @@ static void preset_name(int p, char *out)
     } else
         song_title(out, (p - NUSER) / NGEN, (p - NUSER) % NGEN + 1, 0);   /* (the name it loads with) */
 }
+/* the name PRESETS' song p loads with (12 bytes) */
+static void preset_title(int p, char *out)
+{
+    if (p == P_BACK)
+        text_cpy(out, song_back.name, 12);
+    else if (p < NUSER) {
+        out[0] = 'U';
+        int_text(p + 1, out + 1);
+    } else
+        song_title(out, (p - NUSER) / NGEN, (p - NUSER) % NGEN + 1, 0);
+}
+/* PRESETS' song chosen and not yet taken (a move under way: taken at its end) */
+static int preset_pending(uint32_t now) { return ui.preset_shown && now - ui.preset_at > 900u; }
 
 /* the song as it plays (each track from where it plays), kept for PRESETS' BACK */
 static void back_keep(void)
@@ -1752,15 +1765,25 @@ static void draw_header(uint32_t now)
         cv_text(x + 8, big ? 7 : 9, big ? &FONT_B : &FONT_XS, ui.msg[1], C_ORANGE);
     } else {
         wz_song_t *s = cur_song();
-        int32_t left;                  /* (where the left's names end) */
+        int32_t left, rx;              /* (where the left's names end, where the right's mode begins) */
+        int_text((int32_t)(wz_st.bpm_now + 0.5f), t);
+        rx = 232 - text_w(&FONT_B, t) - 6 - text_w(&FONT_T, rec.state ? "REC" : MODE_NAME[wz.mode]);
         x = cv_text(8, 7, &FONT_B, s->name[0] ? s->name : "WALZWERK", wz.playing ? C_ORANGE : C_LABEL);
         left = x;
-        if (wz_st.moving) {            /* a move: the next song's name, small */
+        if (wz_st.moving || wz_song_waiting()) {   /* the next song's name, small: coming in, or dim while it waits
+                                                    * for the phrase's end */
             const wz_song_t *o = &wz_song[1u - (wz_src[T_KICK] & 1u)];
             x = cv_text(x + 6, 11, &FONT_T, ">", C_LABEL);
-            left = cv_text(x + 4, 11, &FONT_T, o->name, C_HOT);
+            left = cv_text(x + 4, 11, &FONT_T, o->name, wz_st.moving ? C_HOT : mix565(C_STEEL, C_LABEL, 128));
+            if (wz_st.moving && preset_pending(now)) {   /* PRESETS' song, waiting for the move's end: dim after it */
+                char p[12];
+                preset_title(ui.preset, p);
+                if (left + 10 + text_w(&FONT_T, ">") + text_w(&FONT_T, p) <= rx - 8) {
+                    x = cv_text(left + 6, 11, &FONT_T, ">", C_LABEL);
+                    left = cv_text(x + 4, 11, &FONT_T, p, mix565(C_STEEL, C_LABEL, 128));
+                }
+            }
         }
-        int_text((int32_t)(wz_st.bpm_now + 0.5f), t);
         x = 232 - text_w(&FONT_B, t);
         cv_text(x, 7, &FONT_B, t, C_HOT);
         if (rec.state)                 /* REC: armed (blinking) or taking */
@@ -1798,7 +1821,17 @@ static void draw_header(uint32_t now)
                 cv_text(r - text_w(&FONT_T, k), 11, &FONT_T, k, C_ORANGE);
         }
     }
-    cv_rect(0, 30, 240, 1, C_FAINT);
+    if (wz.playing) {                  /* the line, the phrase: its bars gone by ember, the one playing orange; a song
+                                        * waiting to come in at its end, a mark there (white-hot in its last bar) */
+        int len, at, i, mark = wz_phrase(&len, &at);
+        int32_t w = 224 / len;
+        for (i = 0; i < len; i++)
+            cv_rect(8 + i * w, i == at ? 29 : 30, w - 2, i == at ? 2 : 1,
+                    i < at ? C_EMBER : i == at ? C_ORANGE : C_FAINT);
+        if (mark)
+            cv_rect(231, 24, 2, 7, at == len - 1 ? C_HOT : C_ORANGE);
+    } else
+        cv_rect(0, 30, 240, 1, C_FAINT);
     cv_blit(0, 0);
 }
 
@@ -2781,12 +2814,22 @@ int app_expect(const char *what, int *got)
         *got = (int)wz_st.bar;
     else if (!strcmp(what, "style"))      /* the song playing's style */
         *got = cur_song()->style;
-    else if (!strcmp(what, "named")) {    /* the song playing's name's number: HYP-09 9, HYP-N3 -3, U2 102 */
-        const char *n = cur_song()->name;
+    else if (!strcmp(what, "named") || !strcmp(what, "nextnamed")) {
+        /* the name's number of the song playing, or of the other slot's (waiting or coming in): HYP-09 9, HYP-N3 -3,
+         * U2 102 */
+        const char *n = what[0] == 'n' && what[1] == 'e' ? wz_song[1u - (wz_src[T_KICK] & 1u)].name : cur_song()->name;
         while (*n && *n != '-' && *n != 'U')
             n++;
         *got = *n == 'U' ? 100 + atoi(n + 1) : *n && n[1] == 'N' ? -atoi(n + 2) : *n ? atoi(n + 1) : 0;
-    } else if (!strcmp(what, "source"))   /* the song playing's ATMOS SOURCE */
+    } else if (!strcmp(what, "waiting"))  /* a song in the other slot, its move not begun */
+        *got = wz_song_waiting();
+    else if (!strcmp(what, "phrase") || !strcmp(what, "phrasemark")) {   /* the phrase's bar playing (0..), or 1 when
+                                                                         * a song comes in at its end */
+        int len, at, mark = wz_phrase(&len, &at);
+        *got = what[6] ? mark : at;
+    } else if (!strcmp(what, "pending"))  /* PRESETS' song chosen, not yet taken (a move under way) */
+        *got = preset_pending(plat_ms());
+    else if (!strcmp(what, "source"))   /* the song playing's ATMOS SOURCE */
         *got = cur_song()->tr[T_ATMOS].par[P_E5];
     else if (!strcmp(what, "song"))
         *got = wz_st.song_n;

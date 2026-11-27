@@ -73,6 +73,22 @@ void wz_song_ready(void)
     song_ready = 1;
     wz_want_song = 0;
 }
+int wz_song_waiting(void) { return song_ready && !H.moving; }
+
+/* the UI's phrase: its bars (eight, HAND's four), the one playing, and 1 when a song waits to come in at its end */
+int wz_phrase(int *len, int *at)
+{
+    int hand = wz.mode == MODE_HAND;
+    uint32_t l = hand ? 4u : 8u, n = hand ? H.bar : H.song_bar;   /* (both count the bar under way) */
+    *len = (int)l;
+    *at = (int)((n + l - 1u) % l);
+    if (!song_ready || H.moving)
+        return 0;
+    if (hand || !H.set_on)
+        return 1;
+    n = (n + l - 1u) / l * l;          /* (the next phrase's first bar: a set's own next song only near this one's end) */
+    return n + 48u >= H.song_len || H.cue_next || !H.asked;
+}
 
 /* the parts' entries per style (the energy each comes in at) */
 static const float THR[WZ_NSTYLE][WZ_NTRACK] = {
