@@ -46,3 +46,11 @@ tapkey b7
 expect len 9
 tapkey b3
 expect steps 25708
+# ATMOS: DEEP-03 a pad changing chord, i two bars, VII and iv a bar each (steps 0, 32 and 48, notes 0, -2 and 5; the
+# sum by hand)
+tap HOME
+preset DEEP-03
+wait 1200
+tapkey b10
+expect len 64
+expect patsum 298493
