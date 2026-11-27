@@ -52,8 +52,8 @@ one's style), the minutes played, and the set's shape: its rise and fall, the pa
 - **K1 LENGTH.** The set lasts 30, 60 or 90 minutes, or goes on without end. It counts from the next set you start.
 - **K2 SEED.** NEW plays a different set each time; while it plays, the knob shows its number (NEW 27, say). A number
   plays the same set again, if it starts from the same song. It counts from the next set you start.
-- **K3 HANDS.** How often the hands play effects in AUTO, 0 to 100 (default 50; at 0 they play none). In FLOW they play
-  them now and then, whatever it is set to. See [FX](5-fx.md).
+- **K3 HANDS.** How often the hands play effects in FLOW and AUTO, 0 to 100 (default 50; at 0 they play none). See
+  [FX](5-fx.md).
 - **K4 MODE.** As on HOME.
 
 The shape on the page is the set's arc: how its energy rises and falls over its length, lit where the set has already gone.

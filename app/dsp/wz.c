@@ -70,7 +70,7 @@ void wz_scale_notes(int scale, int8_t out[7])
     for (i = 0; i < 7; i++)
         out[i] = SCALE_NOTES[scale >= 0 && scale < WZ_NSCALE ? scale : 0][i];
 }
-static const char *const FXN[WZ_NFX] = {"1/4", "1/8", "1/16", "1/32", "LP", "HP", "BAND", "LOW CUT",
+static const char *const FXN[WZ_NFX] = {"1/4", "1/8", "1/16", "1/32", "LP", "HP", "FLANGER", "LOW CUT",
                                         "THROW", "WASH", "DUB", "FREEZE", "RISER", "ROLL", "GATE", "CRUSH"};
 const char *wz_fx_name(int i) { return i >= 0 && i < WZ_NFX ? FXN[i] : ""; }
 
@@ -206,6 +206,7 @@ static float send_add[WZ_NTRACK];      /* an echo thrown at a part leaving */
 static uint32_t amute;                 /* the arrangement's mutes */
 static uint32_t fx_auto;               /* the effects the hands hold */
 static int fill_on;                    /* the hands' fill: this beat */
+static int gate8;                      /* the hands' gate in eighths (the key's: sixteenths) */
 static uint32_t touched_at[WZ_NTRACK]; /* the bar the user last turned this track's values (wz_touched) */
 static uint32_t rng = 0x2545F491u;
 static AI uint32_t rnd(void)
@@ -379,12 +380,23 @@ static float lfo_value(int t, int shape, float ph, uint32_t cycle)
     }
 }
 
+static float frz_grab;                 /* FREEZE just pressed: the samples the reverb still takes the mix in (bus) */
+
 static void params(void)
 {
     int t, k;
     const uint32_t held = wz.fx_held | wz.fx_latch | fx_auto;
-    const float throw_ = held & (1u << FX_THROW) ? 0.7f : 0.0f, wash = held & (1u << FX_WASH) ? 0.9f : 0.0f,
-                dub = held & (1u << FX_DUB) ? 0.5f : 0.0f;
+    const float throw_ = held & (1u << FX_THROW) ? 0.7f : 0.0f,
+                wash = held & (1u << FX_WASH) ? 0.9f : 0.0f, dub = held & (1u << FX_DUB) ? 0.5f : 0.0f,
+                grab = frz_grab > 0.0f ? 0.9f : 0.0f;
+    {                                  /* FREEZE pressed: the reverb takes in the mix a moment, then holds it */
+        static uint32_t was;
+        if (held & ~was & (1u << FX_FREEZE))
+            frz_grab = sp16 * 2.0f;
+        else if (!(held & (1u << FX_FREEZE)))
+            frz_grab = 0.0f;
+        was = held;
+    }
     const float frac = sp16 > 0.0f ? clampf(pos16 / sp16, 0.0f, 0.999f) : 0.0f;   /* (pos16 can pass sp16 a little) */
     for (t = 0; t < WZ_NTRACK; t++) {
         wz_track_t *tr = TR(t);
@@ -426,7 +438,7 @@ static void params(void)
         e->gr = lv * (pan < 0.0f ? 1.0f + pan : 1.0f);
         e->ge = lv * clampf(raw[P_ECHO] * raw[P_ECHO] + (dest == LD_ECHO ? 0.5f * depth * (lfo + 1.0f) : 0.0f) +
                                 send_add[t] + throw_ + (t >= T_CLAP && t != T_HAT ? dub : 0.0f), 0.0f, 1.2f);
-        e->gv = lv * clampf(raw[P_REVERB] * raw[P_REVERB] + wash, 0.0f, 1.2f);
+        e->gv = lv * clampf(raw[P_REVERB] * raw[P_REVERB] + wash + grab, 0.0f, 1.2f);
         if (t <= T_LOW) {              /* (no throws and washes into the low end: the mud) */
             e->ge = lv * raw[P_ECHO] * raw[P_ECHO];
             e->gv = lv * raw[P_REVERB] * raw[P_REVERB];
@@ -472,8 +484,14 @@ static uint16_t ru_pos[2];
 static float ru_lp[2];
 static svf_t ru_f;
 
-static svf_t mf_lp[2], mf_hp[2], mf_bp[2];   /* the master's filters */
-static float mf_lpc = 1.0f, mf_hpc = 0.0f, fx_lp, fx_hp, fx_band;   /* 0..1 how far each has moved */
+static svf_t mf_lp[2], mf_hp[2];       /* the master's filters */
+static float mf_lpc = 1.0f, mf_hpc = 0.0f, fx_lp, fx_hp;   /* 0..1 how far each has moved */
+static float thr_tail, dub_tail;       /* THROW, DUB: 1 held, then down over a bar (the echoes ring on, louder) */
+static float echo_ret = 1.0f;          /* the echo's return (more in a throw) */
+#define FL_N 256u                      /* the flanger's lines: 5.8 ms */
+static PLAT_POOL float fl_buf[2][FL_N];
+static uint32_t fl_w;
+static float fl_amt, fl_ph, fl_d[2];   /* how far in, its sweep (two bars), the lines' delays now */
 static float riser, riser_lvl, gate_g = 1.0f, crush_h[2];
 static uint32_t crush_n, riser_z = 12345u;
 static float kick_g;                   /* the kick's level (glided) */
@@ -492,24 +510,34 @@ static void bus(float *l, float *r, uint32_t n)
     float elp = 0.35f, drv = (float)wz.macro[2] * 0.01f, space = 0.4f + 1.2f * (float)wz.macro[1] * 0.01f;
     const float kg = (ke->gl + ke->gr) * 0.5f, duckd = 0.8f * EF[T_KICK].p[6];
     const float rum = EF[T_KICK].p[5] * (float)wz.fxk[3] * 0.01f, kecho = ke->ge, krev = ke->gv;
-    float lpc, hpc, bpc = 0.0f, rin = 1.0f;
-    svfc_t clp, chp, cbp, cru;
+    float lpc, hpc, rin = 1.0f, em = 0.0f, rm = 0.0f, fld[2] = {0.0f, 0.0f}, flstep[2] = {0.0f, 0.0f};
+    svfc_t clp, chp, cru;
+    const float bar_n = (float)n / (sp16 * 16.0f);
     if (want_dly > (float)(ECHO_N - 2u))
         want_dly = (float)(ECHO_N - 2u);
-    if (held & (1u << FX_THROW))
-        fb = fb < 0.6f ? 0.6f : fb;
-    if (held & (1u << FX_DUB))
-        fb = 0.9f, elp = 0.12f;
+    /* THROW and DUB: the echo louder while held, and ringing on a bar after (the feedback kept, the return down);
+     * DUB's darker, its time swaying as a tape's */
+    thr_tail = held & (1u << FX_THROW) ? 1.0f : fm_maxf(thr_tail - bar_n, 0.0f);
+    dub_tail = held & (1u << FX_DUB) ? 1.0f : fm_maxf(dub_tail - bar_n, 0.0f);
+    if (thr_tail > 0.0f)
+        fb = fm_maxf(fb, 0.6f);
+    if (dub_tail > 0.0f) {
+        const float bp = ((float)((s16 - 1u) & 15u) + pos16 / sp16) * (1.0f / 16.0f);
+        fb = fm_maxf(fb, 0.9f), elp = 0.12f;
+        want_dly *= 1.0f + 0.01f * dub_tail * tsin01(bp);
+    }
+    echo_ret += 0.3f * (1.0f + fm_maxf(3.0f * thr_tail, 4.0f * dub_tail) - echo_ret);
     if (held & (1u << FX_WASH))
         rfb = 0.47f;
-    if (held & (1u << FX_FREEZE))
-        rfb = 0.499f, rin = 0.0f, rdamp = 0.9f;
-    {                                  /* the master's filters: HOME's FILTER, the held LP / HP / BAND / LOW CUT */
+    if (held & (1u << FX_FREEZE)) {    /* (just pressed: the mix in a moment, params' grab; then held) */
+        rfb = 0.499f, rin = frz_grab > 0.0f ? 1.0f : 0.0f, rdamp = 0.9f;
+        frz_grab = fm_maxf(frz_grab - (float)n, 0.0f);
+    }
+    {                                  /* the master's filters: HOME's FILTER, the held LP / HP / LOW CUT */
         const float m = (float)wz.macro[0];
         const float rate = (float)n / (sp16 * 16.0f);   /* a bar to close */
         fx_lp = clampf(fx_lp + (held & (1u << FX_LP) ? rate : -4.0f * rate), 0.0f, 1.0f);
         fx_hp = clampf(fx_hp + (held & (1u << FX_HP) ? rate : -4.0f * rate), 0.0f, 1.0f);
-        fx_band = clampf(fx_band + (held & (1u << FX_BAND) ? rate * 0.5f : -4.0f * rate), 0.0f, 1.0f);
         lpc = m < 45.0f ? (45.0f - m) / 45.0f : 0.0f;
         hpc = m > 55.0f ? (m - 55.0f) / 45.0f : 0.0f;
         lpc = fm_maxf(lpc, fx_lp * 0.92f);
@@ -520,12 +548,36 @@ static void bus(float *l, float *r, uint32_t n)
         mf_hpc += 0.3f * (hpc - mf_hpc);
         svf_set(&clp, 18000.0f * fm_exp2f(-6.9f * mf_lpc), 0.9f + 1.2f * mf_lpc);
         svf_set(&chp, 20.0f * fm_exp2f(7.0f * mf_hpc), 0.8f + 0.6f * mf_hpc);
-        if (fx_band > 0.0f) {
-            bpc = fx_band;
-            svf_set(&cbp, 300.0f * fm_exp2f(3.5f * fx_band), 3.0f);
-        }
     }
     svf_set(&cru, 85.0f, 0.8f);
+    {                                  /* the flanger: two short lines swept over two bars, from long to short and
+                                        * back, fed back (the jet); each press from the start */
+        static uint32_t was;
+        if (held & ~was & (1u << FX_FLANGER)) {
+            uint32_t q;
+            for (q = 0; q < FL_N; q++)
+                fl_buf[0][q] = fl_buf[1][q] = 0.0f;
+            fl_ph = 0.0f;
+        }
+        was = held;
+        fl_amt = held & (1u << FX_FLANGER) ? fm_minf(fl_amt + bar_n * 8.0f, 1.0f)
+                                           : fm_maxf(fl_amt - bar_n * 8.0f, 0.0f);
+        if (fl_amt > 0.0f) {
+            const float dmin = 0.25f * 0.001f * WZ_SR, oct = fm_log2f(5.0f * 0.001f * WZ_SR / dmin);
+            fl_ph += bar_n * 0.5f;
+            if (fl_ph >= 1.0f)
+                fl_ph -= 1.0f;
+            for (j = 0; j < 2u; j++) {
+                float ph = fl_ph + (j ? 0.04f : 0.0f), tri;
+                ph -= (float)(int)ph;
+                tri = ph < 0.5f ? 1.0f - 2.0f * ph : 2.0f * ph - 1.0f;
+                fld[j] = fl_d[j] > 0.0f ? fl_d[j] : dmin * fm_exp2f(oct * tri);
+                fl_d[j] = dmin * fm_exp2f(oct * tri);
+                flstep[j] = (fl_d[j] - fld[j]) / (float)n;
+            }
+        } else
+            fl_d[0] = fl_d[1] = 0.0f;
+    }
     riser_lvl = (held & (1u << FX_RISER)) ? fm_minf(riser_lvl + (float)n / (sp16 * 32.0f), 1.0f)
                                          : fm_maxf(riser_lvl - (float)n / (sp16 * 2.0f), 0.0f);
     for (i = 0; i < n; i++) {
@@ -536,8 +588,11 @@ static void bus(float *l, float *r, uint32_t n)
             duck_s += (d > duck_s ? 0.6f : 0.08f) * (d - duck_s);
             kick_g += 0.2f * (kg - kick_g);
             echo_dly += 0.05f * (want_dly - echo_dly);
-            if ((held & (1u << FX_GATE))) {   /* the gate: each sixteenth's first part open */
+            if ((held & (1u << FX_GATE))) {   /* the gate: each sixteenth's first part open (the hands': maybe each
+                                                * eighth's) */
                 float ph = (pos16 + (float)i) / sp16;
+                if (gate8)
+                    ph = ((float)((s16 - 1u) & 1u) + ph) * 0.5f;
                 gate_g += 0.5f * ((ph - (float)(int)ph < 0.55f ? 1.0f : 0.0f) - gate_g);
             } else
                 gate_g += 0.5f * (1.0f - gate_g);
@@ -566,8 +621,11 @@ static void bus(float *l, float *r, uint32_t n)
             echo_buf[0][echo_w] = (int16_t)(clampf(e + fb * echo_lp[1], -1.99f, 1.99f) * 16384.0f);
             echo_buf[1][echo_w] = (int16_t)(clampf(fb * echo_lp[0], -1.99f, 1.99f) * 16384.0f);
             echo_w = (echo_w + 1u) & (ECHO_N - 1u);
-            ol += space * 0.6f * echo_lp[0] * (0.5f + 0.5f * duck);
-            or_ += space * 0.6f * echo_lp[1] * (0.5f + 0.5f * duck);
+            yl = space * 0.6f * echo_ret * (0.5f + 0.5f * duck);
+            ol += yl * echo_lp[0];
+            or_ += yl * echo_lp[1];
+            if ((i & (CR - 1u)) == 0u)    /* (the meters: a sample in sixteen is enough) */
+                em = fm_maxf(em, yl * fm_maxf(fm_fabsf(echo_lp[0]), fm_fabsf(echo_lp[1])));
         }
         {                              /* the reverb: two all-passes, then four lines mixed (Hadamard), damped */
             float x = rv * rin, y[RV_N], m[RV_N];
@@ -594,8 +652,13 @@ static void bus(float *l, float *r, uint32_t n)
                     rv_pos[j] = 0;
                 off += RV_LEN[j];
             }
-            ol += space * 0.45f * (y[0] + y[2]) * (0.6f + 0.4f * duck);
-            or_ += space * 0.45f * (y[1] + y[3]) * (0.6f + 0.4f * duck);
+            {
+                const float g = space * 0.45f * (0.6f + 0.4f * duck);
+                ol += g * (y[0] + y[2]);
+                or_ += g * (y[1] + y[3]);
+                if ((i & (CR - 1u)) == 0u)
+                    rm = fm_maxf(rm, g * fm_maxf(fm_fabsf(y[0] + y[2]), fm_fabsf(y[1] + y[3])));
+            }
         }
         if (rum > 0.0f) {              /* the rumble: the kick into two dark lines, low-passed, ducked */
             float y0 = ru_buf[ru_pos[0]], y1 = ru_buf[RU_A + ru_pos[1]], u, v3, v1, v2;
@@ -616,6 +679,8 @@ static void bus(float *l, float *r, uint32_t n)
             u = v2 * (1.0f - 0.9f * duck_s * 1.25f);
             ol += 0.55f * u;
             or_ += 0.55f * u;
+            if ((i & (CR - 1u)) == 0u)
+                rm = fm_maxf(rm, 0.55f * fm_fabsf(u));
         }
         if (riser_lvl > 0.0f) {        /* the riser: noise, its high-pass climbing as it is held */
             float x = nz(&riser_z) * riser_lvl * riser_lvl * 0.25f;
@@ -623,7 +688,7 @@ static void bus(float *l, float *r, uint32_t n)
             ol += x - riser;
             or_ += x - riser;
         }
-        if (mf_lpc > 0.002f || mf_hpc > 0.002f || bpc > 0.0f) {
+        if (mf_lpc > 0.002f || mf_hpc > 0.002f) {
             float xs[2] = {ol, or_};
             for (j = 0; j < 2u; j++) {
                 float x = xs[j], v3, v1, v2;
@@ -643,16 +708,28 @@ static void bus(float *l, float *r, uint32_t n)
                     mf_hp[j].s2 = 2.0f * v2 - mf_hp[j].s2;
                     x = x - chp.k * v1 - v2;
                 }
-                if (bpc > 0.0f) {      /* the band: its sweep's peak, more of it as it is held */
-                    v3 = x - mf_bp[j].s2;
-                    v1 = cbp.a1 * mf_bp[j].s1 + cbp.a2 * v3;
-                    v2 = mf_bp[j].s2 + cbp.a2 * mf_bp[j].s1 + cbp.a3 * v3;
-                    mf_bp[j].s1 = 2.0f * v1 - mf_bp[j].s1;
-                    mf_bp[j].s2 = 2.0f * v2 - mf_bp[j].s2;
-                    x = x * (1.0f - 0.9f * bpc) + 1.6f * bpc * cbp.k * v1;
-                }
                 xs[j] = x;
             }
+            ol = xs[0];
+            or_ = xs[1];
+        }
+        if (fl_amt > 0.0f) {           /* the flanger */
+            float xs[2] = {ol, or_};
+            for (j = 0; j < 2u; j++) {
+                float rd = (float)fl_w - fld[j], fr, y;
+                uint32_t r0, r1;
+                fld[j] += flstep[j];
+                if (rd < 0.0f)
+                    rd += (float)FL_N;
+                r0 = (uint32_t)rd;
+                fr = rd - (float)r0;
+                r0 &= FL_N - 1u;
+                r1 = (r0 + 1u) & (FL_N - 1u);
+                y = fl_buf[j][r0] + fr * (fl_buf[j][r1] - fl_buf[j][r0]);
+                fl_buf[j][fl_w] = clampf(xs[j] + 0.55f * y, -4.0f, 4.0f);
+                xs[j] = xs[j] * (1.0f - 0.4f * fl_amt) + 0.36f * fl_amt * y;
+            }
+            fl_w = (fl_w + 1u) & (FL_N - 1u);
             ol = xs[0];
             or_ = xs[1];
         }
@@ -675,7 +752,15 @@ static void bus(float *l, float *r, uint32_t n)
     for (i = 0; i < 2u; i++) {
         mf_lp[i].s1 = flushf(mf_lp[i].s1), mf_lp[i].s2 = flushf(mf_lp[i].s2);
         mf_hp[i].s1 = flushf(mf_hp[i].s1), mf_hp[i].s2 = flushf(mf_hp[i].s2);
-        mf_bp[i].s1 = flushf(mf_bp[i].s1), mf_bp[i].s2 = flushf(mf_bp[i].s2);
+    }
+    {                                  /* the echo's and the reverb's returns for FX's meters: 48 dB, held a while */
+        const float pk[2] = {em, rm};
+        volatile uint8_t *const m[2] = {&wz_st.echo_m, &wz_st.rev_m};
+        for (i = 0; i < 2u; i++) {
+            float db = pk[i] > 1e-6f ? 6.0206f * fm_log2f(pk[i]) : -120.0f;
+            uint32_t v = db <= -48.0f ? 0u : db >= 0.0f ? 255u : (uint32_t)((db + 48.0f) * (255.0f / 48.0f));
+            *m[i] = (uint8_t)(v > *m[i] ? v : *m[i] - (*m[i] + 15u) / 16u);
+        }
     }
 }
 
@@ -794,6 +879,7 @@ void wz_render(float *l, float *r, uint32_t n)
                 rep_on = 0;            /* (a REPEAT held over STOP starts again from the first sixteenth) */
                 hands_stop();
                 wz.fx_latch = 0;       /* (the kept effects off: a latched FREEZE or DUB would ring on) */
+                thr_tail = dub_tail = 0.0f, gate8 = 0;
                 if (!set_ended) {      /* the parts still sounding fade out (see stop_fade) */
                     int t;
                     for (t = 0; t < WZ_NTRACK; t++)

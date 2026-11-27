@@ -419,15 +419,19 @@ static void set_begin(void)
     wz_st.set_total = H.set_total;
 }
 
-/* the effects the hands play now and then (AUTO PLAY's auto_fx: how often; FLOW: seldom) */
+static void hand_fx_off(void);
+
+/* the effects the hands play now and then (AUTO's HANDS, auto_fx: how often, in FLOW too) */
 static void hand_fx(void)
 {
-    int often = wz.mode == MODE_AUTO ? wz.auto_fx : 15;
+    int often = wz.auto_fx;
     uint32_t inbar = H.song_bar % 16u;
     int brk_end = H.in_break && !H.cue_break && H.brk_at >= 0 && (H.song_bar % 8u) == 6u &&
                   (int)(H.song_bar / 8u) + 1 == H.brk_at + H.brk_len;
     int brk_start = H.in_break && !H.cue_break && H.brk_at >= 0 && H.song_bar == (uint32_t)H.brk_at * 8u;
     int deep = SG(T_KICK)->style == ST_DEEP || SG(T_KICK)->style == ST_MINIMAL;   /* (their throws: dub) */
+    if (H.fx_hold_until && H.fx_hold_until <= (int)s16 + 1)   /* (one to its bar's end: off now, as hands_step would) */
+        hand_fx_off();
     if (H.fx_hold_until)
         return;
     if (brk_start && often > 0 && rnd() % 100u < 60u) {   /* a break's first bar: the space washed (the kick's gap
@@ -467,13 +471,22 @@ static void hand_fx(void)
         H.fx_hold_until = (int)(s16 + 16u);
         if (k == 3)                    /* (the repeat: the bar's last beat only) */
             H.fx_from = (int)(s16 + 12u);
-    } else if (inbar == 7u && rnd() % 4u == 0u) {
-        H.fx_bits = 1u << FX_GATE;
-        H.fx_hold_until = (int)(s16 + 8u);
+    } else if (inbar == 7u) {          /* the gate: a beat, two, or the bar's second half into the phrase; in
+                                        * sixteenths or eighths (one draw, as before: the hands' chances kept) */
+        uint32_t g = rnd();
+        if (g % 4u == 0u) {
+            uint32_t len = (g >> 3) % 3u;
+            H.fx_bits = 1u << FX_GATE;
+            H.fx_from = (int)s16 + (len == 2u ? 9 : 1);   /* (+1: hands_step sets it a sixteenth ahead) */
+            H.fx_hold_until = (int)s16 + (len == 0u ? 5 : len == 1u ? 9 : 17);
+            gate8 = (int)((g >> 2) & 1u);
+        }
     }
 }
 static void hand_fx_off(void)
 {
+    if (H.fx_bits & (1u << FX_GATE))
+        gate8 = 0;
     fx_auto &= ~H.fx_bits;
     H.fx_hold_until = 0;
     H.fx_bits = 0;

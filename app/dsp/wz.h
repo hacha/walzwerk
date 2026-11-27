@@ -75,7 +75,7 @@ enum { MODE_HAND, MODE_FLOW, MODE_AUTO, WZ_NMODE };
 /* the performance's sixteen (FX's white keys), held: bit i */
 enum {
     FX_R4, FX_R8, FX_R16, FX_R32,      /* REPEAT: the sequencer loops the last 1/4, 1/8, 1/16 beat (1/32: ratchets) */
-    FX_LP, FX_HP, FX_BAND, FX_LOWCUT,  /* FILTER */
+    FX_LP, FX_HP, FX_FLANGER, FX_LOWCUT,   /* FILTER */
     FX_THROW, FX_WASH, FX_DUB, FX_FREEZE,   /* SPACE */
     FX_RISER, FX_ROLL, FX_GATE, FX_CRUSH,   /* TENSION */
     WZ_NFX
@@ -114,6 +114,8 @@ typedef struct {
     volatile uint8_t meter[WZ_NTRACK]; /* each track's level, 0..255 (held a while) */
     volatile uint32_t amute;           /* the hands' mutes (the arrangement), 1 << T_* */
     volatile uint32_t fx_auto;         /* the effects the hands play now (bit FX_*) */
+    volatile uint8_t echo_m, rev_m;    /* what comes back from the echo, and the reverb with the rumble: 0..255 (held a
+                                        * while; FX shows them) */
     volatile uint8_t xf[WZ_NTRACK];    /* 0..255: each track's high-pass, the hands playing it thin (coming back
                                         * into the arrangement, or in a move) */
     volatile uint8_t section;          /* SEC_* */

@@ -12,7 +12,7 @@
  *                     K2 Space (the echo's and the reverb's return), K3 Drive, K4 Mode (HAND, FLOW, AUTO). White keys
  *                     1..4: FILL, BREAK, DROP, NEXT (the next song)
  *            2 AUTO   AUTO PLAY's set: K1 Length (30, 60, 90 min, endless), K2 Seed (0: a new one each time), K3 Hands
- *                     (how often it plays the effects), K4 Mode
+ *                     (how often the hands play the effects, in FLOW too), K4 Mode
  *   SEQ      1 TRIG   white keys: the selected track's sixteen steps on and off (SELECT the next sixteen);
  *                     K1 Length, K2 Rotate, K3 Late, K4 Swing. Above, every track small; below, the track whole,
  *                     its sixteens in rows
@@ -24,8 +24,9 @@
  *   LFO               Rate (a sixteenth to sixteen bars), Shape, Dest (where it goes), Depth
  *   SEL      MIX      the eleven side by side: the selected one's Level, Pan, Echo, Reverb; black keys: the tracks muted
  *                     and back
- *   FX                K1..K4 Echo time, Feedback, Reverb size, Rumble. White keys: sixteen effects while held
- *                     (REPEAT 1/4 1/8 1/16 1/32, FILTER LP HP BAND LOW CUT, SPACE THROW WASH DUB FREEZE, TENSION
+ *   FX                K1..K4 Echo time, Feedback, Reverb size, Rumble (above them ECHO and REVERB, what comes back
+ *                     from each now). White keys: sixteen effects while held
+ *                     (REPEAT 1/4 1/8 1/16 1/32, FILTER LP HP FLANGER LOW CUT, SPACE THROW WASH DUB FREEZE, TENSION
  *                     RISER ROLL GATE CRUSH); with the FX button held, a key keeps its effect on (again: off; the
  *                     key alone: held now). The kept ones stay on other pages (an FX mark in the header) until STOP.
  *                     Black keys: the tracks muted and back
@@ -2247,6 +2248,14 @@ static void draw_fx(void)
         cv_rect(x, 121, 19, 1, mu ? C_DARK : mix565(C_LANE, TEMPER[GROUP[t]], out ? 50 : 120));
         cv_text(x + 3, 107, &FONT_T, SHORT[t], mu ? C_FAINT : out ? C_STEEL : m > 140 ? C_HOT : C_LABEL);
     }
+    for (r = 0; r < 2; r++) {          /* above the knobs: K1 K2 the echo's, K3 K4 the reverb's (and the rumble), each
+                                        * with what comes back from it now (nothing sent to it: nothing to hear) */
+        static const char *const GRP[2] = {"ECHO", "REVERB"};
+        int x = 6 + r * 118, m = r ? wz_st.rev_m : wz_st.echo_m, x0 = x + text_w(&FONT_T, GRP[r]) + 6, w = x + 106 - x0;
+        cv_text(x, 129, &FONT_T, GRP[r], C_LABEL);
+        cv_rect(x0, 133, w, 4, C_LANE);
+        cv_rect(x0, 133, w * m / 255, 4, heat(90 + m / 2));
+    }
 }
 
 /* STEP, LOCK and ARP's notes, above: the selected track whole, small, as on TRIG (four rows of sixteen, the steps it
@@ -2675,7 +2684,7 @@ static void draw_knobs(uint32_t now)
     }
     if (rec.state)
         cv_rect(150, 2, 8, 8, rec.state == 2 || (now / 250u) & 1u ? C_ORANGE : C_EMBER);
-    if (ui.page != PG_AUTO && ui.page != PG_GLO) {   /* (the track, where the page is about one) */
+    if (ui.page != PG_AUTO && ui.page != PG_GLO && ui.page != PG_FX) {   /* (the track, where the page is about one) */
         cv_rect(228 - text_w(&FONT_T, wz_track_name(ui.track)), 0, text_w(&FONT_T, wz_track_name(ui.track)) + 12, 13,
                 C_BLACK);
         cv_text(232 - text_w(&FONT_T, wz_track_name(ui.track)), 0, &FONT_T, wz_track_name(ui.track), C_HOT);
