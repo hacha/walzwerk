@@ -1,44 +1,45 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# PRESETS' list: on the page while PRESETS turns and 1.5 s after, each row's ATMOS kind found from the song (HYP-02
-# ringing, HYP-04 voice, HYP-06 whistling wind, DEEP-01 grit, BACK the song replaced: HYP-01's drone); gone after
-# its time even while a choice waits for a move's end; a saved song's row read from it, and again once saved over
+# PRESETS' list: on the page while PRESETS turns and 1.5 s after, each row's key found from the song (HYP-02 D MINOR,
+# HYP-04 E MINOR, HYP-06 F PHRYGIAN, DEEP-01 A MINOR, BACK the song replaced: HYP-01's A MINOR); gone after its time
+# even while a choice waits for a move's end; a saved song's row read from it, and again once saved over
 wait 2500
 expect list 0
 turn PRESET 1
 wait 400
 expect list 1
-expect rowkind 5
+expect rowroot 2
 expect rowscale 0
 shot list_hyp02.png
 turn PRESET 2
 wait 400
-expect rowkind 4
+expect rowroot 4
 turn PRESET 2
 wait 400
-expect rowkind 1
+expect rowroot 5
+expect rowscale 1
 wait 1600
 expect list 0
 expect named 6
 turn PRESET 11
 wait 400
-expect rowkind 3
+expect rowroot 9
 turn PRESET -40
 wait 400
-expect rowkind 2
+expect rowroot 9
 shot list_back.png
 wait 1600
 expect list 0
 expect named 1
-# a saved song's row: read from it (HYP-01's drone, saved as U1: orange, playing), and read again once saved over
-# (HYP-02's ringing)
+# a saved song's row: read from it (HYP-01's A, saved as U1: orange, playing), and read again once saved over
+# (HYP-02's D)
 tap SAVE
 wait 300
 expect named 101
 turn PRESET 1
 turn PRESET -1
 wait 400
-expect rowkind 2
+expect rowroot 9
 shot list_user.png
 wait 1600
 turn PRESET 9
@@ -51,7 +52,7 @@ wait 300
 turn PRESET 1
 turn PRESET -1
 wait 400
-expect rowkind 5
+expect rowroot 2
 shot list_user2.png
 wait 1600
 expect named 101

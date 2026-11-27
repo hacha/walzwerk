@@ -227,10 +227,10 @@ static int user_save(int u, const wz_song_t *s)
         return -1;
     return plat_store_save((uint32_t)(OBJ_SONG0 + 2 * u + 1), p + HALF, (uint32_t)sizeof(wz_song_t) - HALF);
 }
-/* PRESETS' list: each song's key, tempo and ATMOS's kind, found once (a preset made, a saved song read, into song_io)
- * and kept; ok 1 found, 2 nothing to find (U1-U8 empty or unreadable) */
+/* PRESETS' list: each song's key and tempo, found once (a preset made, a saved song read, into song_io) and kept;
+ * ok 1 found, 2 nothing to find (U1-U8 empty or unreadable) */
 static struct {
-    uint8_t ok, root, scale, kind;
+    uint8_t ok, root, scale;
     uint16_t bpm10;
 } rinfo[NPRESET];
 static void user_scan(void)
@@ -1336,21 +1336,6 @@ static int preset_pending(uint32_t now) { return ui.preset_shown && now - ui.pre
 /* PRESETS' list, on the page while PRESETS turns and a moment after (not while a choice waits for a move's end) */
 #define LIST_MS 1500u
 static int list_shown(uint32_t now) { return now < ui.list_until; }
-/* ATMOS's kind, from its values (gen.c's atmos_kind: each kind's ranges apart): wind, whistling wind, drone, drone
- * with grit, voice, ringing. An edited sound: the kind it is nearest */
-enum { AK_WIND, AK_WHISTLE, AK_DRONE, AK_GRIT, AK_VOICE, AK_RING, NAK };
-static const char *const AK_NAME[NAK] = {"WIND", "WHISTLE", "DRONE", "GRIT", "VOICE", "RING"};
-static int atmos_kind_of(const wz_track_t *a)
-{
-    const uint8_t *v = a->par;
-    if (v[P_E7])                       /* GRIT */
-        return AK_GRIT;
-    if (v[P_E5] >= 85)                 /* SOURCE: the saws through the band-passes, RES ringing or not */
-        return v[P_E3] >= 70 ? AK_RING : AK_VOICE;
-    if (v[P_E2] >= 60)                 /* DRONE */
-        return AK_DRONE;
-    return v[P_E3] >= 65 ? AK_WHISTLE : AK_WIND;
-}
 /* the list's row p found (a preset made or a saved song read: one a frame). 1 work done */
 static int rinfo_fill(int p)
 {
@@ -1366,7 +1351,6 @@ static int rinfo_fill(int p)
     rinfo[p].root = (uint8_t)(s->root % 12u);
     rinfo[p].scale = s->scale;
     rinfo[p].bpm10 = s->bpm10;
-    rinfo[p].kind = (uint8_t)atmos_kind_of(&s->tr[T_ATMOS]);
     rinfo[p].ok = 1;
     return 1;
 }
@@ -2485,14 +2469,14 @@ static void draw_glo(void)
     }
 }
 
-/* PRESETS' list: seven songs around the one chosen (on an ember band, a mark at its left), each its name, key, tempo
- * and ATMOS's kind; the song playing's name orange; at the right, where the seven are in the whole list */
+/* PRESETS' list: seven songs around the one chosen (on an ember band, a mark at its left), each its name, key and
+ * tempo; the song playing's name orange; at the right, where the seven are in the whole list */
 static void draw_presets(void)
 {
     int lo = back_has ? P_BACK : 0, n = NPRESET - lo, top = clampi(ui.preset - 3, lo, NPRESET - 7), i;
     const char *playing = cur_song()->name;
     for (i = 0; i < 7; i++) {
-        int p = top + i, y = 2 + i * 20, sel = p == ui.preset, root = 0, scale = 0, bpm10 = 0, kind = -1, k;
+        int p = top + i, y = 2 + i * 20, sel = p == ui.preset, root = 0, scale = 0, bpm10 = 0, known = 0, k;
         char nm[16], t[24];
         uint16_t dim = sel ? C_LABEL : mix565(C_STEEL, C_LABEL, 128);
         int32_t x;
@@ -2511,22 +2495,20 @@ static void draw_presets(void)
         if (p >= 0 && p < NUSER && user_has[p])   /* (a saved song's style, its name being its slot) */
             cv_text(x + 5, y + 4, &FONT_XS, STYLE_ABBR[user_style[p]], dim);
         if (p == P_BACK) {
-            root = song_back.root % 12u, scale = song_back.scale, bpm10 = song_back.bpm10;
-            kind = atmos_kind_of(&song_back.tr[T_ATMOS]);
+            root = song_back.root % 12u, scale = song_back.scale, bpm10 = song_back.bpm10, known = 1;
         } else if (p < NUSER && !user_has[p]) {
             cv_text(76, y + 4, &FONT_XS, "NEW SONG", dim);
             continue;
         } else if (rinfo[p].ok == 1)
-            root = rinfo[p].root, scale = rinfo[p].scale, bpm10 = rinfo[p].bpm10, kind = rinfo[p].kind;
-        if (kind < 0)                  /* (not yet found: a frame or two) */
+            root = rinfo[p].root, scale = rinfo[p].scale, bpm10 = rinfo[p].bpm10, known = 1;
+        if (!known)                    /* (not yet found: a frame or two) */
             continue;
         text_cpy(t, NOTE_NAME[root], 24);
         text_cat(t, " ");
         text_cat(t, wz_scale_name(scale));
         cv_text(76, y + 4, &FONT_XS, t, dim);
         int_text((bpm10 + 5) / 10, t);
-        cv_text(170 - text_w(&FONT_XS, t), y + 4, &FONT_XS, t, dim);
-        cv_text(178, y + 4, &FONT_XS, AK_NAME[kind], dim);
+        cv_text(226 - text_w(&FONT_XS, t), y + 4, &FONT_XS, t, dim);
     }
     {                                  /* where the seven are among them all */
         int h = 140 * 7 / n < 6 ? 6 : 140 * 7 / n;
@@ -2825,14 +2807,14 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         dump_song(cur_song());
         return 1;
     }
-    if (!strcmp(cmd, "presetrows")) {  /* PRESETS' list as it would show, every preset: name, key, tempo, kind */
+    if (!strcmp(cmd, "presetrows")) {  /* PRESETS' list as it would show, every preset: name, key, tempo */
         int p;
         for (p = NUSER; p < NPRESET; p++) {
             char nm[16];
             rinfo_fill(p);
             preset_title(p, nm);
-            printf("row %s %s %s %d %s\n", nm, NOTE_NAME[rinfo[p].root], wz_scale_name(rinfo[p].scale),
-                   rinfo[p].bpm10 / 10, AK_NAME[rinfo[p].kind]);
+            printf("row %s %s %s %d\n", nm, NOTE_NAME[rinfo[p].root], wz_scale_name(rinfo[p].scale),
+                   rinfo[p].bpm10 / 10);
         }
         return 1;
     }
@@ -2952,13 +2934,13 @@ int app_expect(const char *what, int *got)
         *got = what[6] ? mark : at;
     } else if (!strcmp(what, "list"))     /* PRESETS' list on the page */
         *got = list_shown(plat_ms());
-    else if (!strcmp(what, "rowkind") || !strcmp(what, "rowscale")) {   /* the list's chosen row: its ATMOS's kind
-                                                                       * (AK_*) or scale; -1 not found yet */
-        int p = ui.preset;
+    else if (!strcmp(what, "rowroot") || !strcmp(what, "rowscale")) {   /* the list's chosen row: its root (0..11)
+                                                                       * or scale; -1 not found yet */
+        int p = ui.preset, r = what[3] == 'r';
         if (p == P_BACK)
-            *got = what[3] == 'k' ? atmos_kind_of(&song_back.tr[T_ATMOS]) : song_back.scale;
+            *got = r ? song_back.root % 12u : song_back.scale;
         else
-            *got = p < 0 || rinfo[p].ok != 1 ? -1 : what[3] == 'k' ? rinfo[p].kind : rinfo[p].scale;
+            *got = p < 0 || rinfo[p].ok != 1 ? -1 : r ? rinfo[p].root : rinfo[p].scale;
     } else if (!strcmp(what, "pending"))  /* PRESETS' song chosen, not yet taken (a move under way) */
         *got = preset_pending(plat_ms());
     else if (!strcmp(what, "source"))   /* the song playing's ATMOS SOURCE */
