@@ -154,13 +154,41 @@ static void song_title(char *out, int style, int n, int born)
     int_cat(out, n);
 }
 
-static void gen_preset(wz_song_t *s, int p)
+/* PRESETS' order, the quiet first: the styles MINIMAL, DEEP, HYPNOTIC, ACID, HARD GROOVE, INDUSTRIAL, and in each its
+ * sixteen songs from the quietest to the busiest. A style's song k (0..15) is the same whatever its place (its seed, its
+ * root, its tempo below); its name is its place (MIN-01 the first). PRESET_K: the k at each place, a style each (by
+ * ST_*), from tools/calm_order.py (each song's hits a sixteen steps, ATMOS aside, louder ones counting more, and its
+ * tracks' DRIVE: the fewest first, ties by k); after a change to the songs, run it again (--check tells) */
+static const uint8_t PRESET_STYLE[WZ_NSTYLE] = {ST_MINIMAL, ST_DEEP, ST_HYPNOTIC, ST_ACID, ST_GROOVE, ST_INDUSTRIAL};
+static const uint8_t PRESET_K[WZ_NSTYLE][NGEN] = {
+    {14, 15, 2, 6, 5, 13, 12, 8, 10, 9, 1, 4, 7, 11, 0, 3},   /* HYPNOTIC */
+    {3, 7, 2, 8, 12, 13, 9, 6, 15, 4, 11, 0, 10, 14, 1, 5},   /* DEEP */
+    {10, 2, 0, 3, 8, 5, 6, 1, 9, 15, 14, 7, 13, 4, 11, 12},   /* HARD GROOVE */
+    {0, 13, 12, 1, 9, 11, 3, 4, 14, 8, 7, 15, 6, 5, 2, 10},   /* INDUSTRIAL */
+    {5, 13, 14, 4, 0, 1, 7, 11, 15, 8, 6, 12, 10, 2, 3, 9},   /* ACID */
+    {6, 14, 7, 15, 8, 0, 2, 10, 12, 9, 3, 5, 4, 1, 11, 13},   /* MINIMAL */
+};
+/* preset p (NUSER..): its style, its song k in the style, its place (1..16) */
+static void preset_at(int p, int *st, int *k, int *n)
+{
+    int j = (p - NUSER) % NGEN;
+    *st = PRESET_STYLE[(p - NUSER) / NGEN % WZ_NSTYLE];
+    *k = PRESET_K[*st][j];
+    *n = j + 1;
+}
+/* a style's song k, as PRESETS has it */
+static void gen_style_k(wz_song_t *s, int st, int k)
 {
     static const uint8_t ROOTS[8] = {9, 2, 7, 4, 0, 5, 10, 1};
     static const uint16_t BPM10[WZ_NSTYLE] = {1300, 1260, 1340, 1380, 1350, 1250};
-    int st = (p - NUSER) / NGEN, k = (p - NUSER) % NGEN;
     wz_gen(s, st, ROOTS[k & 7], BPM10[st] + (k % 3) * 10 - 10, (uint32_t)(st * 1000 + k * 37 + 11));
-    song_title(s->name, st, k + 1, 0);
+}
+static void gen_preset(wz_song_t *s, int p)
+{
+    int st, k, n;
+    preset_at(p, &st, &k, &n);
+    gen_style_k(s, st, k);
+    song_title(s->name, st, n, 0);
 }
 static int user_load(int u, wz_song_t *s)
 {
@@ -1328,8 +1356,11 @@ static void preset_name(int p, char *out)
         int_text(p + 1, out + 1);
         text_cat(out, " ");
         text_cat(out, user_has[p] ? STYLE_NAME[user_style[p]] : "NEW SONG");
-    } else
-        song_title(out, (p - NUSER) / NGEN, (p - NUSER) % NGEN + 1, 0);   /* (the name it loads with) */
+    } else {
+        int st, k, n;
+        preset_at(p, &st, &k, &n);
+        song_title(out, st, n, 0);     /* (the name it loads with) */
+    }
 }
 /* the name PRESETS' song p loads with (12 bytes) */
 static void preset_title(int p, char *out)
@@ -1339,8 +1370,11 @@ static void preset_title(int p, char *out)
     else if (p < NUSER) {
         out[0] = 'U';
         int_text(p + 1, out + 1);
-    } else
-        song_title(out, (p - NUSER) / NGEN, (p - NUSER) % NGEN + 1, 0);
+    } else {
+        int st, k, n;
+        preset_at(p, &st, &k, &n);
+        song_title(out, st, n, 0);
+    }
 }
 /* PRESETS' song chosen and not yet taken (a move under way: taken at its end) */
 static int preset_pending(uint32_t now) { return ui.preset_shown && now - ui.preset_at > 900u; }
@@ -1348,6 +1382,17 @@ static int preset_pending(uint32_t now) { return ui.preset_shown && now - ui.pre
 /* PRESETS' list, on the page while PRESETS turns and a moment after (not while a choice waits for a move's end) */
 #define LIST_MS 1500u
 static int list_shown(uint32_t now) { return now < ui.list_until; }
+/* PRESETS turned to song p: its name said, the list shown, taken a moment after it is left */
+static void preset_turn(int p, uint32_t now)
+{
+    char t[24];
+    ui.preset = p;
+    ui.preset_at = now;
+    ui.preset_shown = 1;
+    ui.list_until = now + LIST_MS;
+    preset_name(p, t);
+    app_say("SONG", t);
+}
 /* the list's row p found (a preset made or a saved song read: one a frame). 1 work done */
 static int rinfo_fill(int p)
 {
@@ -1746,15 +1791,8 @@ static void input(void)
         } else if (ui.page == PG_TRIG || (ui.page == PG_ARP && pitched(ui.track)))   /* (the step along) */
             win_step((int)e);
     }
-    if ((e = plat_enc(EN_PRESET)) != 0) {
-        char t[24];
-        ui.preset = clampi(ui.preset + (int)e, back_has ? P_BACK : 0, NPRESET - 1);
-        ui.preset_at = now;
-        ui.preset_shown = 1;
-        ui.list_until = now + LIST_MS;
-        preset_name(ui.preset, t);
-        app_say("SONG", t);
-    }
+    if ((e = plat_enc(EN_PRESET)) != 0)
+        preset_turn(clampi(ui.preset + (int)e, back_has ? P_BACK : 0, NPRESET - 1), now);
     if (ui.preset_shown && now - ui.preset_at > 900u) {   /* PRESETS left a moment: taken */
         int r = preset_take(ui.preset);
         if (r >= 0)
@@ -2825,6 +2863,31 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     if (!strcmp(cmd, "dump")) {
         dump_song(cur_song());
         return 1;
+    }
+    if (!strcmp(cmd, "presetdump")) {  /* every style's songs by k, as PRESETS makes them (tools/calm_order.py) */
+        int st, k;
+        for (st = 0; st < WZ_NSTYLE; st++)
+            for (k = 0; k < NGEN; k++) {
+                gen_style_k(&song_io, st, k);
+                printf("preset %d %d\n", st, k);
+                dump_song(&song_io);
+            }
+        return 1;
+    }
+    if (!strcmp(cmd, "preset") && a) {   /* PRESETS turned to the song named a (HYP-15, U2, BACK) and left there */
+        int p;
+        for (p = P_BACK; p < NPRESET; p++) {
+            char nm[16];
+            if (p == P_BACK)
+                text_cpy(nm, "BACK", 16);
+            else
+                preset_title(p, nm);
+            if (!strcmp(nm, a)) {
+                preset_turn(p, plat_ms());
+                return 1;
+            }
+        }
+        return 0;
     }
     if (!strcmp(cmd, "presetrows")) {  /* PRESETS' list as it would show, every preset: name, key, tempo */
         int p;

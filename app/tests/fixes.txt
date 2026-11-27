@@ -3,6 +3,7 @@
 # The night's review fixes, kept fixed: a break takes out a kick edited lately; the STEP knobs count as an edit (a
 # track the hands keep out comes in); on STEP a key toggles only a step a key chose there; LOCK VALUE from none makes
 # no lock turning down; CLEAR's notches count for one lane; SCALE through PENTA and back gives the notes back
+preset HYP-15
 wait 2500
 expect mode 1
 tap PLAY

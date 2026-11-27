@@ -1,21 +1,37 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# ACID and MINIMAL: PRESETS reaches their songs (after the four other styles'), each named by its place there
-# (HYP-01 at boot, IND-16 the last INDUSTRIAL); ACID's line has two slides locked at least; MINIMAL's ticks loop at a
+# PRESETS' order, the quiet first: MINIMAL (MIN-01 at boot), DEEP, HYPNOTIC, ACID, HARD GROOVE, INDUSTRIAL (IND-16 the
+# last), each song named by its place there. ACID's line has two slides locked at least; MINIMAL's ticks loop at a
 # length of their own, its hats a tick on each offbeat with ghosts between
 wait 2500
+expect style 5
 expect named 1
-turn PRESET 64
+turn PRESET 16
+wait 1200
+expect style 1
+expect named 1
+turn PRESET 16
+wait 1200
+expect style 0
+expect named 1
+turn PRESET 16
 wait 1200
 expect style 4
 expect named 1
 turn PRESET 16
 wait 1200
-expect style 5
+expect style 2
 expect named 1
-turn PRESET -17
+turn PRESET 16
 wait 1200
 expect style 3
+expect named 1
+turn PRESET 15
+wait 1200
+expect style 3
+expect named 16
+turn PRESET 1
+wait 1200
 expect named 16
 gen 4 11
 tapkey b8

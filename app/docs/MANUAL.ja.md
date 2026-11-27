@@ -7,7 +7,7 @@ Walzwerk は、M-VAVE FM-1 のためのテクノのグルーヴボックスで�
 アレンジさせることもできます。AUTO PLAY を始めれば、曲がひとつずつ次の曲へ溶け合いながら、セットまるごとが流れます。
 曲の響きは、まばらなミニマルや深く催眠的なものから、アシッド、硬くインダストリアルなものまで、6つのスタイルが決めます。
 
-![鳴っている HOME ページ。ヘッダーに曲名 GRV-01、モード HAND、テンポ 133。KICK から ATMOS までの11本のレーンで KICK が選ばれ、いくつかのステップがオレンジに光り、下に Filter OPEN、Space 50、Drive 30、Mode HAND の4つのノブ](img/screen-home.png "再生中の HOME")
+![鳴っている HOME ページ。ヘッダーに曲名 GRV-03、モード HAND、テンポ 133。KICK から ATMOS までの11本のレーンで KICK が選ばれ、いくつかのステップがオレンジに光り、下に Filter OPEN、Space 50、Drive 30、Mode HAND の4つのノブ](img/screen-home.png "再生中の HOME")
 
 ---
 

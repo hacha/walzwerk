@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# each track alone (the others muted on FX), 8 s each: tools/levels.py on solo_*.wav
+# each track alone (the others muted on FX), 8 s each: tools/levels.py on solo_*.wav (HYP-15, once HYP-01)
+preset HYP-15
 wait 2500
 tap PLAY
 tap FX

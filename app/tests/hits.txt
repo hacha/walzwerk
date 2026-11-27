@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# one hit of each track (stopped, the key at the root on EDIT), in each style's first song: hit_STYLE_TRACK.wav (tools/hit.py)
+# one hit of each track (stopped, the key at the root on EDIT), in each style's song k 0 (HYP-15,
+# DEEP-12, GRV-03, IND-01): hit_STYLE_TRACK.wav (tools/hit.py)
+preset HYP-15
 wait 2500
 wait 1200
 tap EDIT
@@ -70,7 +72,7 @@ wav hit_0_atmos.wav
 tapkey w7
 wait 2500
 wavstop
-turn PRESET 16
+preset DEEP-12
 wait 1200
 tap EDIT
 tapkey b0
@@ -139,7 +141,7 @@ wav hit_1_atmos.wav
 tapkey w7
 wait 2500
 wavstop
-turn PRESET 16
+preset GRV-03
 wait 1200
 tap EDIT
 tapkey b0
@@ -208,7 +210,7 @@ wav hit_2_atmos.wav
 tapkey w7
 wait 2500
 wavstop
-turn PRESET 16
+preset IND-01
 wait 1200
 tap EDIT
 tapkey b0

@@ -3,7 +3,9 @@
 # The phrase on the header's line (FLOW's eight bars from the song's start, HAND's four from PLAY) and a song waiting
 # for its end: PRESETS' song waits (its name dim after a >, a mark at the line's end) and its move begins on the
 # phrase's first bar; PRESETS turned again replaces the one waiting; one chosen during a move waits for its end, then
-# for the phrase. HYP-01 at 130 BPM: a bar 1.85 s, PLAY at 2.5 s
+# for the phrase. HYP-15 at 129 BPM: a bar 1.86 s, PLAY at 2.5 s; then HYP-11, HYP-03 in its place, HYP-16 during the
+# move, and in HAND HYP-12
+preset HYP-15
 wait 2500
 expect mode 1
 tap PLAY
@@ -13,13 +15,13 @@ expect waiting 0
 expect phrasemark 0
 wait 2000
 expect phrase 1
-turn PRESET 1
+preset HYP-11
 wait 1200
 expect waiting 1
 expect phrasemark 1
-expect nextnamed 2
-expect named 1
-turn PRESET 1
+expect nextnamed 11
+expect named 15
+preset HYP-03
 wait 1200
 expect waiting 1
 expect nextnamed 3
@@ -32,7 +34,7 @@ expect phrase 0
 expect moving 1
 expect waiting 0
 expect phrasemark 0
-turn PRESET 1
+preset HYP-16
 wait 1500
 expect pending 1
 shot phrase_pending.png
@@ -41,7 +43,7 @@ expect moving 0
 expect pending 0
 expect named 3
 expect waiting 1
-expect nextnamed 4
+expect nextnamed 16
 expect phrasemark 1
 wait 15000
 expect moving 1
@@ -55,7 +57,7 @@ tap HOME
 tap PLAY
 wait 2500
 expect phrase 1
-turn PRESET 1
+preset HYP-12
 wait 1200
 expect waiting 1
 expect phrasemark 1

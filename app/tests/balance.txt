@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# each track alone, in two songs of each style (PRESETS while stopped), 8 s each: tools/balance.py reads them
+# each track alone, in two songs of each style (PRESETS while stopped), 8 s each: tools/balance.py reads them. bal_sSkK:
+# style S's song k K (HYPNOTIC's 0 and 1 HYP-15 and HYP-11, DEEP-12 and DEEP-15, GRV-03 and GRV-08, IND-01 and IND-04)
+preset HYP-15
 wait 2500
 tap HOME
 turn K4 -1
@@ -91,7 +93,7 @@ wait 8000
 wavstop
 tap PLAY
 wait 300
-turn PRESET 1
+preset HYP-11
 wait 1200
 tap PLAY
 tap FX
@@ -178,7 +180,7 @@ wait 8000
 wavstop
 tap PLAY
 wait 300
-turn PRESET 15
+preset DEEP-12
 wait 1200
 tap PLAY
 tap FX
@@ -265,7 +267,7 @@ wait 8000
 wavstop
 tap PLAY
 wait 300
-turn PRESET 1
+preset DEEP-15
 wait 1200
 tap PLAY
 tap FX
@@ -352,7 +354,7 @@ wait 8000
 wavstop
 tap PLAY
 wait 300
-turn PRESET 15
+preset GRV-03
 wait 1200
 tap PLAY
 tap FX
@@ -439,7 +441,7 @@ wait 8000
 wavstop
 tap PLAY
 wait 300
-turn PRESET 1
+preset GRV-08
 wait 1200
 tap PLAY
 tap FX
@@ -526,7 +528,7 @@ wait 8000
 wavstop
 tap PLAY
 wait 300
-turn PRESET 15
+preset IND-01
 wait 1200
 tap PLAY
 tap FX
@@ -613,7 +615,7 @@ wait 8000
 wavstop
 tap PLAY
 wait 300
-turn PRESET 1
+preset IND-04
 wait 1200
 tap PLAY
 tap FX

@@ -7,7 +7,7 @@ sixteenth steps: a kick, a bass, percussion, a hypnotic line, chords and a held 
 yourself, let "the hands" (see [HOME and the modes](en/2-home.md)) arrange the song as it plays, or start AUTO PLAY and let a whole set of songs play out, one
 blended into the next. Six styles, from sparse minimal and deep hypnotic to acid, hard and industrial, set what the songs sound like.
 
-![The HOME page while it plays: the song GRV-01, the mode HAND and the tempo 133 in the header, eleven lanes of steps from KICK to ATMOS with the KICK lane selected, a few steps glowing orange, and the four knobs Filter OPEN, Space 50, Drive 30 and Mode HAND](img/screen-home.png "HOME, playing")
+![The HOME page while it plays: the song GRV-03, the mode HAND and the tempo 133 in the header, eleven lanes of steps from KICK to ATMOS with the KICK lane selected, a few steps glowing orange, and the four knobs Filter OPEN, Space 50, Drive 30 and Mode HAND](img/screen-home.png "HOME, playing")
 
 ---
 

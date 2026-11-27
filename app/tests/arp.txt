@@ -3,6 +3,7 @@
 # ARP on a drum: each knob turned back gives the part as it was (NEW, DENSITY, ACCENT, VARY), each track keeping its
 # own; an edit elsewhere makes the part as it is its own; DENSITY puts the kick's ghosts in before the offbeats; a
 # clap only on the backbeat has nothing for ACCENT to shape; NEW on a part a style leaves out still gives hits
+preset HYP-15
 wait 2500
 tap ARP
 expect page 11

@@ -1,65 +1,68 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# PRESETS' list: on the page while PRESETS turns and 1.5 s after, each row's key found from the song (HYP-02 D MINOR,
-# HYP-04 E MINOR, HYP-06 F PHRYGIAN, DEEP-01 A MINOR, BACK the song replaced: HYP-01's A MINOR); gone after its time
-# even while a choice waits for a move's end; a saved song's row read from it, and again once saved over
+# PRESETS' list: on the page while PRESETS turns and 1.5 s after, each row's key found from the song (from MIN-01 at
+# boot: MIN-02 A# DORIAN, MIN-04 C# MINOR, MIN-06 A MINOR, past MINIMAL's sixteen DEEP-01 E DORIAN, BACK the song
+# replaced: MIN-01's A#); gone after its time even while a choice waits for a move's end; a saved song's row read from
+# it, and again once saved over
 wait 2500
+expect named 1
 expect list 0
 turn PRESET 1
 wait 400
 expect list 1
-expect rowroot 2
+expect rowroot 10
+expect rowscale 2
+shot list_min02.png
+turn PRESET 2
+wait 400
+expect rowroot 1
+turn PRESET 2
+wait 400
+expect rowroot 9
 expect rowscale 0
-shot list_hyp02.png
-turn PRESET 2
-wait 400
-expect rowroot 4
-turn PRESET 2
-wait 400
-expect rowroot 5
-expect rowscale 1
 wait 1600
 expect list 0
 expect named 6
 turn PRESET 11
 wait 400
-expect rowroot 9
+expect rowroot 4
+expect rowscale 2
 turn PRESET -40
 wait 400
-expect rowroot 9
+expect rowroot 10
 shot list_back.png
 wait 1600
 expect list 0
 expect named 1
-# a saved song's row: read from it (HYP-01's A, saved as U1: orange, playing), and read again once saved over
-# (HYP-02's D)
+# a saved song's row: read from it (MIN-01's A#, saved as U1: orange, playing), and read again once saved over
+# (MIN-03's C#)
 tap SAVE
 wait 300
 expect named 101
 turn PRESET 1
 turn PRESET -1
 wait 400
-expect rowroot 9
+expect rowroot 10
 shot list_user.png
 wait 1600
-turn PRESET 9
+turn PRESET 10
 wait 1600
-expect named 2
-turn PRESET -9
+expect named 3
+turn PRESET -10
 wait 300
 tap SAVE
 wait 300
 turn PRESET 1
 turn PRESET -1
 wait 400
-expect rowroot 2
+expect rowroot 1
 shot list_user2.png
 wait 1600
 expect named 101
 # a choice during a move: the list goes after its time, the choice still waiting
 tap PLAY
 wait 2000
-turn PRESET 10
+turn PRESET 11
 wait 1200
 expect waiting 1
 wait 12500

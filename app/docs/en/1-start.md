@@ -19,7 +19,7 @@ installer.
 
 Switch the FM-1 on, and press PLAY to start or stop the music.
 
-The first song is the first HYPNOTIC song (see Tracks and styles below), or the one you saved as the song to start with (see [GLO](7-songs-glo.md)).
+The first song is the first MINIMAL song, the quietest of them all (see Tracks and styles below), or the one you saved as the song to start with (see [GLO](7-songs-glo.md)).
 
 Three ways to begin:
 
