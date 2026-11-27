@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
 # The header's names through a move: the song left, > the song gone to, all the way, the bar between the kick's going
-# over and the move's end too (they were turned round there: HYP-02 > HYP-01); after it, the new song alone.
+# over and the move's end too (they were turned round there: HYP-02 > HYP-01); after it, the new song alone. The > and
+# the next song steady while it waits, blinking with the beat in the move (out one beat, lit the next).
 # HYP-01 at 129 BPM in FLOW, HYP-02 taken at 5.7 s, its move from bar 8, the kick over at about 54.2 s, the end 56 s
 wait 2500
 tap PLAY
@@ -11,12 +12,18 @@ wait 1200
 expect waiting 1
 expect headname 1
 expect headnext 2
-wait 46300
+expect headlit 1
+wait 230
+expect headlit 1
+wait 46070
 expect moving 1
 expect named 1
 expect headname 1
 expect headnext 2
-wait 3000
+expect headlit 0
+wait 465
+expect headlit 1
+wait 2535
 expect moving 1
 expect named 2
 expect headname 1

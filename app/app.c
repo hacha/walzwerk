@@ -350,6 +350,9 @@ static void head_songs(const wz_song_t **now, const wz_song_t **next)
     *now = &wz_song[k];
     *next = wz_st.moving || wz_song_waiting() ? &wz_song[1u - k] : (const wz_song_t *)0;
 }
+/* the header's > and next song lit: in a move it blinks with the beat (lit one beat, out the next), so a move is told
+ * from a song waiting (dim and steady) */
+static int head_next_lit(void) { return !wz_st.moving || !(wz_st.s16 / 4u & 1u); }
 static int pitched(int t) { return t == T_LOW || t == T_LOOP || t == T_STAB || t == T_ATMOS; }
 static int noted(int t) { return pitched(t) || t == T_TOM || t == T_METAL; }
 
@@ -1820,10 +1823,16 @@ static void draw_header(uint32_t now)
         rx = 232 - text_w(&FONT_B, t) - 6 - text_w(&FONT_T, rec.state ? "REC" : MODE_NAME[wz.mode]);
         x = cv_text(8, 7, &FONT_B, s->name[0] ? s->name : "WALZWERK", wz.playing ? C_ORANGE : C_LABEL);
         left = x;
-        if (o) {                       /* the next song's name, small: coming in, or dim while it waits for the phrase's
-                                        * end */
-            x = cv_text(x + 6, 11, &FONT_T, ">", C_LABEL);
-            left = cv_text(x + 4, 11, &FONT_T, o->name, wz_st.moving ? C_HOT : mix565(C_STEEL, C_LABEL, 128));
+        if (o) {                       /* the next song's name, small: coming in (blinking), or dim while it waits for
+                                        * the phrase's end; where it goes kept while it is out */
+            int lit = head_next_lit();
+            x += 6;
+            if (lit)
+                cv_text(x, 11, &FONT_T, ">", C_LABEL);
+            x += text_w(&FONT_T, ">") + 4;
+            if (lit)
+                cv_text(x, 11, &FONT_T, o->name, wz_st.moving ? C_HOT : mix565(C_STEEL, C_LABEL, 128));
+            left = x + text_w(&FONT_T, o->name);
             if (wz_st.moving && preset_pending(now)) {   /* PRESETS' song, waiting for the move's end: dim after it */
                 char p[12];
                 preset_title(ui.preset, p);
@@ -2944,6 +2953,10 @@ int app_expect(const char *what, int *got)
         while (*n && *n != '-' && *n != 'U')
             n++;
         *got = *n == 'U' ? 100 + atoi(n + 1) : *n && n[1] == 'N' ? -atoi(n + 2) : *n ? atoi(n + 1) : 0;
+    } else if (!strcmp(what, "headlit")) {   /* the header's > and next song drawn now (in a move: blinking) */
+        const wz_song_t *hs, *ho;
+        head_songs(&hs, &ho);
+        *got = ho && head_next_lit();
     } else if (!strcmp(what, "waiting"))  /* a song in the other slot, its move not begun */
         *got = wz_song_waiting();
     else if (!strcmp(what, "phrase") || !strcmp(what, "phrasemark")) {   /* the phrase's bar playing (0..), or 1 when
