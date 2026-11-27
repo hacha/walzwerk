@@ -33,11 +33,18 @@ again: it swells on from where it is, so a chord changes under it without a gap.
 
 ## ENV
 
-![The ENV page: the track LOW, the shape of its envelope above, and the knobs Attack 0, Decay 17, Env Amt 51 and Env Time 26](../img/screen-env.png "ENV")
+![The ENV page: the track LOW, the shape of its sound over an eighth with its cutoff's line over it, above the knobs 0 MS, 194 MS and 1.7 16THS, +2.6 OCT and CUTOFF, 100 MS and 0.9 16THS, and the knobs Attack 0, Decay 17, Env Amt 51 and Env Time 26](../img/screen-env.png "ENV")
 
-The shape of the sound. ATTACK and DECAY are the same for every track. The other two knobs set the envelope that moves
-the track's pitch or its filter: how far it moves and how long it takes. Their names are in the last column of the table
-above.
+The shape of the sound as the track plays it, over a stretch of the music: from a sixteenth to sixteen bars, as long as
+the sound needs, with its sixteenths, beats or bars marked and its length at the top right. ATTACK and DECAY are the
+same for every track. The other two knobs set the envelope that moves the track's pitch or its filter: how far it moves
+and how long it takes. It is the light line over the shape, and what it moves is named beside the track's name. The
+orange mark under the shape is where the sound has died away, and a bright line runs across it each time the track
+sounds.
+
+Above each knob is what it means: for ATTACK, DECAY and the last knob how long, in milliseconds or seconds and in
+sixteenths, beats or bars at the tempo now (DECAY's is how long the sound lasts); for the third how far the line moves
+(in octaves) and what it moves. The knobs' names are in the last column of the table above.
 
 ## LFO
 

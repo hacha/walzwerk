@@ -965,6 +965,7 @@ void wz_render(float *l, float *r, uint32_t n)
             float m = V[t].amp * (EF[t].gl + EF[t].gr) * 0.5f / TRACK_GAIN[t] * 220.0f;
             uint32_t mv = m > 255.0f ? 255u : (uint32_t)m;
             wz_st.meter[t] = (uint8_t)(mv > wz_st.meter[t] ? mv : wz_st.meter[t] * 7u / 8u);
+            wz_st.vt[t] = V[t].t;
         }
     }
     wz_st.s16 = s16;

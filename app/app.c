@@ -2161,23 +2161,108 @@ static void draw_gauges(uint32_t now, int y0)
     }
 }
 
-static void draw_env(void)
+/* a time in ms, or seconds from one */
+static void time_text(float s, char *out)
 {
+    out[0] = 0;
+    if (s < 0.9995f)
+        int_cat(out, (int32_t)(s * 1000.0f + 0.5f)), text_cat(out, " MS");
+    else if (s < 9.95f) {
+        int32_t d = (int32_t)(s * 10.0f + 0.5f);
+        int_cat(out, d / 10), text_cat(out, "."), int_cat(out, d % 10), text_cat(out, " S");
+    } else
+        int_cat(out, (int32_t)(s + 0.5f)), text_cat(out, " S");
+}
+
+/* a time in the music at the tempo now: sixteenths, beats or bars, a decimal ("" under a tenth of a sixteenth) */
+static void beat_text(float s, char *out)
+{
+    float n = s * wz_st.bpm_now * (4.0f / 60.0f), u = 1.0f;
+    const char *nm = " 16THS";
+    int32_t d;
+    out[0] = 0;
+    if (n < 0.05f)
+        return;
+    if (n >= 16.0f)
+        u = 16.0f, nm = " BARS";
+    else if (n >= 4.0f)
+        u = 4.0f, nm = " BEATS";
+    d = (int32_t)(n / u * 10.0f + 0.5f);
+    int_cat(out, d / 10), text_cat(out, "."), int_cat(out, d % 10), text_cat(out, nm);
+}
+
+/* ENV: the envelope as the voice plays it, over a window of the music (a sixteenth .. sixteen bars, its grid), the
+ * second envelope a line over it with what it moves; the line where the track sounds now; above the knobs what each
+ * is in time (ms and the music) and how far the second goes */
+static void draw_env(uint32_t now)
+{
+    enum { X0 = 8, W = 224, Y0 = 26, YB = 106, H = YB - Y0 };
     const wz_track_t *tr = sel_tr();
-    int i, a = tr->par[P_ATK], d = tr->par[P_DEC], m = tr->par[P_MOD], mt = tr->par[P_MTIME];
-    int ax = 4 + a * 30 / 100;
-    for (i = 0; i < 200; i++) {        /* the envelope's shape, roughly, and the modulation's under it */
-        int y, ym;
-        if (i < ax)
-            y = 36 * i / ax;
-        else
-            y = (int)(36.0f * fm_expf(-(float)(i - ax) / (4.0f + (float)d * 1.2f)));
-        ym = (int)((float)m * 0.14f * fm_expf(-(float)i / (2.0f + (float)mt * 0.8f)));
-        cv_rect(20 + i, 66 - y, 1, y + 1, heat(70 + y * 4));
-        if (ym > 0)
-            cv_rect(20 + i, 66 - ym, 1, 1, C_LABEL);
+    wz_env_t e, full;
+    uint8_t p100[WZ_NPAR];
+    float len, mlen, sp16 = 15.0f / (wz_st.bpm_now > 1.0f ? wz_st.bpm_now : 120.0f), win, mmax, vt;
+    int i, w, unit, prev = -1;
+    char t[24];
+    wz_env(ui.track, tr->par, &e);
+    for (i = 0; i < WZ_NPAR; i++)
+        p100[i] = tr->par[i];
+    p100[P_MOD] = 100;
+    wz_env(ui.track, p100, &full);
+    mmax = fm_fabsf(full.mod) > 0.0f ? fm_fabsf(full.mod) : 1.0f;
+    len = wz_env_len(&e);
+    mlen = 3.454f * e.mod_tau;         /* (the second envelope 30 dB on its way: settled) */
+    for (w = 0; w < 8 && (float)(1 << w) * sp16 < 1.15f * fm_maxf(len, e.mod != 0.0f ? mlen : 0.0f); w++)
+        ;
+    win = (float)(1 << w) * sp16;
+    for (unit = 1; unit < 64 && W * unit < 4 << w; unit *= 4)   /* (the grid: 16ths, beats, bars, four bars, 4 px apart) */
+        ;
+    for (i = 0; i <= (1 << w); i += unit) {
+        int x = X0 + i * (W - 1) / (1 << w);
+        cv_rect(x, Y0, 1, H, i % (unit * 4) == 0 || i % 16 == 0 ? mix565(C_LANE, C_STEEL, 90) : C_LANE);
     }
-    cv_rect(20, 67, 200, 1, C_STEEL);
+    for (i = 0; i < W; i++) {          /* the level */
+        float s = ((float)i + 0.5f) * win / (float)W;
+        int y = (int)((float)H * wz_env_amp(&e, s) + 0.5f);
+        if (y > 0)
+            cv_rect(X0 + i, YB - y, 1, y, heat(70 + y * 160 / H));
+    }
+    if (e.mod != 0.0f)                 /* the second envelope: a line */
+        for (i = 0; i < W; i++) {
+            float s = ((float)i + 0.5f) * win / (float)W;
+            int y = (int)((float)(H - 4) * fm_fabsf(e.mod) / mmax * fm_expf(-s / e.mod_tau) + 0.5f), y0 = prev < 0 ? y : prev;
+            cv_rect(X0 + i, YB - (y > y0 ? y : y0) - 1, 1, (y > y0 ? y - y0 : y0 - y) + 2, C_LABEL);
+            prev = y;
+        }
+    cv_rect(X0, YB, W, 1, C_STEEL);
+    cv_rect(X0 + (int)(fm_minf(len / win, 1.0f) * (float)(W - 2)), YB + 1, 2, 4, C_ORANGE);   /* its length */
+    {                                  /* (the line's key, right of the track's name) */
+        const int kx = X0 + W - text_w(&FONT_T, e.target);
+        cv_rect(kx - 14, 13, 10, 2, e.mod != 0.0f ? C_LABEL : C_STEEL);
+        cv_text(kx, 8, &FONT_T, e.target, e.mod != 0.0f ? C_LABEL : C_STEEL);
+    }
+    cv_text(X0 + W - text_w(&FONT_T, RATE_NAME[w]), Y0, &FONT_T, RATE_NAME[w], C_STEEL);
+    vt = wz_st.vt[ui.track];
+    if (vt >= 0.0f && vt < win && !track_next(ui.track))   /* (the next song's values shown: not its line) */
+        cv_rect(X0 + (int)(vt / win * (float)W), Y0, 1, H, C_HOT);
+    for (i = 0; i < 4; i++) {          /* above each knob: what it is in time, or how far and what */
+        int x = 6 + i * 59, hot = now - ui.turned_at[i] < 600u;
+        char u[24];
+        if (i == 2) {
+            int32_t d = (int32_t)(fm_fabsf(e.mod) * 10.0f + 0.5f);
+            t[0] = 0;
+            text_cat(t, e.mod < 0.0f ? "-" : "+"), int_cat(t, d / 10), text_cat(t, "."), int_cat(t, d % 10);
+            if (e.unit[0])
+                text_cat(t, " "), text_cat(t, e.unit);
+            u[0] = 0;
+            text_cat(u, e.target);
+        } else {
+            float s = i == 0 ? e.atk : i == 1 ? len : mlen;
+            time_text(s, t);
+            beat_text(s, u);
+        }
+        cv_text(x, 114, &FONT_T, t, hot ? C_HOT : C_ORANGE);
+        cv_text(x, 127, &FONT_T, u, hot ? C_HOT : C_LABEL);
+    }
 }
 
 static void draw_lfo(void)
@@ -2609,7 +2694,7 @@ static void draw_main(uint32_t now)
     case PG_STEP: draw_step(); break;
     case PG_LOCK: draw_lock(); break;
     case PG_EDIT1: case PG_EDIT2: draw_edit(now); break;
-    case PG_ENV: draw_track_title(); draw_env(); draw_gauges(now, 72); break;
+    case PG_ENV: draw_track_title(); draw_env(now); break;
     case PG_LFO: draw_track_title(); draw_lfo(); draw_gauges(now, 72); break;
     case PG_MIX: draw_mix(); break;
     case PG_FX: draw_fx(); break;
