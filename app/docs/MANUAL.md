@@ -7,7 +7,7 @@ sixteenth steps: a kick, a bass, percussion, a hypnotic line, chords and a held 
 yourself, let "the hands" (see 6. HOME and the modes) arrange the song as it plays, or start AUTO PLAY and let a whole set of songs play out, one
 blended into the next. Six styles, from sparse minimal and deep hypnotic to acid, hard and industrial, set what the songs sound like.
 
-![The HOME page while it plays: the song GRV-011, the mode HAND and the tempo 133 in the header, eleven lanes of steps from KICK to ATMOS with the KICK lane selected, a few steps glowing orange, and the four knobs Filter OPEN, Space 50, Drive 30 and Mode HAND](img/screen-home.png "HOME, playing")
+![The HOME page while it plays: the song GRV-01, the mode HAND and the tempo 133 in the header, eleven lanes of steps from KICK to ATMOS with the KICK lane selected, a few steps glowing orange, and the four knobs Filter OPEN, Space 50, Drive 30 and Mode HAND](img/screen-home.png "HOME, playing")
 
 ---
 
@@ -62,8 +62,11 @@ Three ways to begin:
 
 ## 3. The screen
 
-1. **The header.** The name of the song: a style prefix and a number (HYP-, DEEP-, GRV-, IND-, ACID-, MIN-), or U1 to U8 for your own. While one song is blended into the next, it also shows `>` and the next song's name in small type (see
-   7. AUTO PLAY). At the right, the mode (see 6. HOME and the modes) and the tempo in beats per minute. While REC is
+1. **The header.** The name of the song: a style prefix (HYP-, DEEP-, GRV-, IND-, ACID-, MIN-) and the song's place
+   among that style's presets (HYP-09 is the ninth HYPNOTIC song in PRESETS), or, for a song NEXT or AUTO PLAY has
+   just made, N and how many such songs have been made since power-on (HYP-N3 is the third), or U1 to U8 for your own.
+   While one song is blended into the next, it also shows `>` and the next song's name in small type (see 7. AUTO
+   PLAY). At the right, the mode (see 6. HOME and the modes) and the tempo in beats per minute. While REC is
    recording, REC shows in place of the mode (see 8.4). For a moment after you do something, a short message takes the
    header's place.
 2. **The page.** What each page shows is described in its own section.
@@ -466,11 +469,11 @@ start with (see 13. Songs).
 
 ## 13. Songs
 
-**PRESETS** chooses a song: U1 to U8 are your saved songs, then come 16 songs for each style. Turn it, and a moment after
-you stop, the song is taken. While the music plays, the song comes in from the next phrase, a part at a time. While it is
-stopped, the song is loaded at once. The song you had is replaced, but not lost: turn PRESETS left of U1 to BACK and
-take it, and it comes back as you left it. BACK keeps only the last song replaced, and only until you switch off, so
-save what you want to keep.
+**PRESETS** chooses a song: U1 to U8 are your saved songs, then come 16 songs for each style (HYP-01 to HYP-16, and so
+on). Turn it, and a moment after you stop, the song is taken. While the music plays, the song comes in from the next
+phrase, a part at a time. While it is stopped, the song is loaded at once. The song you had is replaced, but not lost:
+turn PRESETS left of U1 to BACK and take it, and it comes back as you left it. BACK keeps only the last song replaced,
+and only until you switch off, so save what you want to keep.
 
 An empty U slot shows NEW SONG. Take it and you get an empty song with the sounds of the style that plays: only the kick,
 on every beat. Write your own from there.

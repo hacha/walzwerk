@@ -139,6 +139,20 @@ static PLAT_POOL wz_song_t song_back;    /* the song the last one taken replaced
 static uint8_t back_has;
 static uint8_t song_gen[2];             /* each slot's loads, counted (ARP's turns hold only within one) */
 #define P_BACK (-1)                      /* PRESETS' BACK, left of U1 */
+static uint16_t songs_born;              /* the songs NEXT and AUTO made since power-on */
+
+static void text_cat(char *d, const char *s);
+static void int_cat(char *d, int32_t v);
+/* a song's name (at most 11 letters): its style's letters, then its place in PRESETS (HYP-09, the ninth HYPNOTIC
+ * there), or N and its count among the songs NEXT and AUTO made since power-on (HYP-N3, the third); one saved is U1-U8 */
+static void song_title(char *out, int style, int n, int born)
+{
+    static const char *const ABBR[WZ_NSTYLE] = {"HYP", "DEEP", "GRV", "IND", "ACID", "MIN"};
+    out[0] = 0;
+    text_cat(out, ABBR[style >= 0 && style < WZ_NSTYLE ? style : 0]);
+    text_cat(out, born ? "-N" : n < 10 ? "-0" : "-");
+    int_cat(out, n);
+}
 
 static void gen_preset(wz_song_t *s, int p)
 {
@@ -146,6 +160,7 @@ static void gen_preset(wz_song_t *s, int p)
     static const uint16_t BPM10[WZ_NSTYLE] = {1300, 1260, 1340, 1380, 1350, 1250};
     int st = (p - NUSER) / NGEN, k = (p - NUSER) % NGEN;
     wz_gen(s, st, ROOTS[k & 7], BPM10[st] + (k % 3) * 10 - 10, (uint32_t)(st * 1000 + k * 37 + 11));
+    song_title(s->name, st, k + 1, 0);
 }
 static int user_load(int u, wz_song_t *s)
 {
@@ -1294,13 +1309,8 @@ static void preset_name(int p, char *out)
         int_text(p + 1, out + 1);
         text_cat(out, " ");
         text_cat(out, user_has[p] ? STYLE_NAME[user_style[p]] : "NEW SONG");
-    } else {
-        static const char *const PRE[WZ_NSTYLE] = {"HYPNOTIC ", "DEEP ", "HARD GROOVE ", "INDUSTRIAL ", "ACID ",
-                                                   "MINIMAL "};
-        int st = (p - NUSER) / NGEN, k = (p - NUSER) % NGEN + 1;
-        text_cat(out, PRE[st]);
-        int_cat(out, k);
-    }
+    } else
+        song_title(out, (p - NUSER) / NGEN, (p - NUSER) % NGEN + 1, 0);   /* (the name it loads with) */
 }
 
 /* the song as it plays (each track from where it plays), kept for PRESETS' BACK */
@@ -2582,6 +2592,8 @@ static void songs_frame(void)
                 back_keep();
             song_gen[slot]++;
             wz_gen(&wz_song[slot], wz_want_style, wz_want_root, wz_want_bpm10, wz_want_seed);
+            songs_born = (uint16_t)(songs_born % 9999u + 1u);
+            song_title(wz_song[slot].name, wz_song[slot].style, songs_born, 1);
             wz_song_ready();
         }
     }
@@ -2769,7 +2781,12 @@ int app_expect(const char *what, int *got)
         *got = (int)wz_st.bar;
     else if (!strcmp(what, "style"))      /* the song playing's style */
         *got = cur_song()->style;
-    else if (!strcmp(what, "source"))     /* the song playing's ATMOS SOURCE */
+    else if (!strcmp(what, "named")) {    /* the song playing's name's number: HYP-09 9, HYP-N3 -3, U2 102 */
+        const char *n = cur_song()->name;
+        while (*n && *n != '-' && *n != 'U')
+            n++;
+        *got = *n == 'U' ? 100 + atoi(n + 1) : *n && n[1] == 'N' ? -atoi(n + 2) : *n ? atoi(n + 1) : 0;
+    } else if (!strcmp(what, "source"))   /* the song playing's ATMOS SOURCE */
         *got = cur_song()->tr[T_ATMOS].par[P_E5];
     else if (!strcmp(what, "song"))
         *got = wz_st.song_n;

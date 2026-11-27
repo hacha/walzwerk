@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
 # A move's order of parts (FLOW, PRESETS' song over 16 bars: the hats at 4, the clap at 8, the loop at 12, the kick and
-# the bass at 20). Between two songs with a bass the line goes before the low end; with ACID 2 (ACID-048, a song whose
+# the bass at 20). Between two songs with a bass the line goes before the low end; with ACID 2 (ACID-02, a song whose
 # line is its bass: no LOW) the line goes over with the kick and the bass, both ways, so the other song's bass is
 # neither under the line nor before the kick. slots: a bit a track playing from the second slot (KICK 1, LOW 2,
 # LOOP 256; all 2047)
