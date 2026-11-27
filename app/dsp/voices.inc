@@ -70,6 +70,30 @@ static AI float wrap1(float p)         /* back into 0..1 however far it went (a 
 /* the envelopes' times from 0..1 */
 static AI float att_s(float a, float scale) { return (0.0005f + 0.25f * a * a) * scale; }
 static AI float tau_s(float d, float lo, float hi) { return lo * fm_exp2f(d * fm_log2f(hi / lo)); }
+
+/* each voice's envelopes (the voices and ENV's picture, wz_env): the attack's scale (att_s), the decay's time
+ * constant (tau_s lo..hi, s), the second envelope's (mlo..mhi) and how far it goes at 100 (amt: octaves; KICK's
+ * PUNCH a ratio 1 + amt * MOD^2, CLAP's BEND 1 + amt * MOD, METAL's STRIKE the FM index) */
+static const struct { float atk, dlo, dhi, mlo, mhi, amt; } ENV[WZ_NTRACK] = {
+    {0.02f, 0.04f, 0.9f, 0.004f, 0.12f, 14.0f},    /* KICK: the pitch */
+    {0.2f, 0.03f, 1.2f, 0.01f, 0.6f, 5.0f},        /* LOW: the cutoff */
+    {0.05f, 0.04f, 0.8f, 0.005f, 0.08f, 2.0f},     /* CLAP: the body's pitch */
+    {0.05f, 0.008f, 0.35f, 0.005f, 0.2f, 1.5f},    /* HAT: the tone */
+    {0.05f, 0.05f, 1.5f, 0.005f, 0.2f, 1.5f},      /* OPEN */
+    {0.05f, 0.15f, 3.0f, 0.005f, 0.2f, 1.5f},      /* RIDE */
+    {0.05f, 0.04f, 1.0f, 0.005f, 0.15f, 2.5f},     /* TOM: the pitch */
+    {0.05f, 0.02f, 1.2f, 0.003f, 0.3f, 8.0f},      /* METAL: the FM index */
+    {0.2f, 0.02f, 1.5f, 0.01f, 0.8f, 5.0f},        /* LOOP: the cutoff */
+    {0.5f, 0.03f, 2.0f, 0.01f, 1.0f, 4.5f},        /* STAB: the cutoff */
+    {16.0f, 0.2f, 8.0f, 0.3f, 16.0f, 2.5f},        /* ATMOS: COLOR, dark at the start (BLOOM) */
+};
+#define KICK_HOLD 0.12f                /* KICK's HOLD at 100, s */
+#define CLAP_BURST_FALL 220.0f         /* CLAP: each burst's fall (1/s), its room's level and time (+ ROOM x) */
+#define CLAP_ROOM_G 0.35f
+#define CLAP_ROOM_T0 0.15f
+#define CLAP_ROOM_T1 0.6f
+#define CLAP_SPREAD0 0.004f            /* CLAP: a burst's length (+ SPREAD x) */
+#define CLAP_SPREAD1 0.016f
 static AI float vel_gain(int v) { float x = (float)v * (1.0f / 127.0f); return x * x; }
 static AI float drive(float x, float d)   /* 0..1: clean .. hard, about the same loudness */
 {
@@ -86,9 +110,10 @@ static void k_kick(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
     float ph0 = v->ph[0], ph1 = v->ph[1], amp = v->amp, t = v->t, vg = v->vel, base = v->note;
     const float tune = (38.0f + 32.0f * e->p[0]) * v->pmul, drv = e->p[1], click = e->p[2],
                 tone = 1.6f * e->p[3] * e->p[3];   /* (the tune times the LFO's pitch) */
-    const float hold = 0.12f * e->p[4], grit = e->p[7], atk = att_s(e->atk, 0.02f);
-    const float rdec = 1.0f / tau_s(e->dec, 0.04f, 0.9f), depth = 1.0f + 14.0f * e->mod * e->mod,
-                rpt = 1.0f / tau_s(e->mtime, 0.004f, 0.12f);
+    const float hold = KICK_HOLD * e->p[4], grit = e->p[7], atk = att_s(e->atk, ENV[T_KICK].atk);
+    const float rdec = 1.0f / tau_s(e->dec, ENV[T_KICK].dlo, ENV[T_KICK].dhi),
+                depth = 1.0f + ENV[T_KICK].amt * e->mod * e->mod,
+                rpt = 1.0f / tau_s(e->mtime, ENV[T_KICK].mlo, ENV[T_KICK].mhi);
     uint32_t s, i, z = v->nz;
     for (s = 0; s < n / CR; s++) {
         float f0, f1, a1, i0, i1, df, da, di, f, a, idx, te;
@@ -151,8 +176,9 @@ static void k_low(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const 
     const float wave = e->p[0], cut = 40.0f * fm_exp2f(e->p[1] * 7.0f), q = 0.6f + 7.0f * e->p[2] * e->p[2],
                 drv = e->p[3], fmi = 3.0f * e->p[4] * e->p[4], sub = e->p[5], det = 1.0f + 0.012f * e->p[6],
                 glide = e->p[7] > 0.01f ? 1.0f - fm_expf(-(float)CR * DT / (0.003f + 0.15f * e->p[7])) : 1.0f;
-    const float atk = att_s(e->atk, 0.2f), rdec = 1.0f / tau_s(e->dec, 0.03f, 1.2f),
-                envo = 5.0f * e->mod, rmt = 1.0f / tau_s(e->mtime, 0.01f, 0.6f), pmul = v->pmul;
+    const float atk = att_s(e->atk, ENV[T_LOW].atk), rdec = 1.0f / tau_s(e->dec, ENV[T_LOW].dlo, ENV[T_LOW].dhi),
+                envo = ENV[T_LOW].amt * e->mod, rmt = 1.0f / tau_s(e->mtime, ENV[T_LOW].mlo, ENV[T_LOW].mhi),
+                pmul = v->pmul;
     uint32_t s, i;
     STRIP_DECL(v, e, ac, 0, n);
     for (s = 0; s < n / CR; s++) {
@@ -207,11 +233,12 @@ static void k_clap(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
 {
     float amp = v->amp, t = v->t, vg = v->vel, f1s = v->f.s1, f2s = v->f.s2, ph0 = v->ph[0], body = v->ph[1],
           pmul = v->note;
-    const float tone = 600.0f * fm_exp2f(2.3f * e->p[0]), spread = 0.004f + 0.016f * e->p[1],
+    const float tone = 600.0f * fm_exp2f(2.3f * e->p[0]), spread = CLAP_SPREAD0 + CLAP_SPREAD1 * e->p[1],
                 drv = e->p[3], snare = e->p[4], bhz = 120.0f + 200.0f * e->p[5], color = e->p[6], room = e->p[7];
     const int bursts = 1 + (int)(e->p[2] * 4.99f);
-    const float atk = att_s(e->atk, 0.05f), rdec = 1.0f / tau_s(e->dec, 0.04f, 0.8f), rroom = 1.0f / (0.15f + 0.6f * room),
-                bend = 1.0f + 2.0f * e->mod, rmt = 1.0f / tau_s(e->mtime, 0.005f, 0.08f);
+    const float atk = att_s(e->atk, ENV[T_CLAP].atk), rdec = 1.0f / tau_s(e->dec, ENV[T_CLAP].dlo, ENV[T_CLAP].dhi),
+                rroom = 1.0f / (CLAP_ROOM_T0 + CLAP_ROOM_T1 * room), bend = 1.0f + ENV[T_CLAP].amt * e->mod,
+                rmt = 1.0f / tau_s(e->mtime, ENV[T_CLAP].mlo, ENV[T_CLAP].mhi);
     const float burst_end = spread * (float)bursts;
     uint32_t s, i, z = v->nz;
     svfc_t c;
@@ -230,9 +257,9 @@ static void k_clap(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
         te = t + CR * DT;
         if (te < burst_end) {          /* the bursts: each a quick fall, the next starting over */
             float k = te - spread * (float)(int)(te / spread);
-            a1 = fm_expf(-k * 220.0f);
+            a1 = fm_expf(-k * CLAP_BURST_FALL);
         } else {
-            a1 = fm_expf(-(te - burst_end) * rdec) + room * 0.35f * fm_expf(-(te - burst_end) * rroom);
+            a1 = fm_expf(-(te - burst_end) * rdec) + room * CLAP_ROOM_G * fm_expf(-(te - burst_end) * rroom);
         }
         if (te < atk)
             a1 *= te / atk;
@@ -281,8 +308,9 @@ static void k_metal(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
     uint32_t q[6], z = v->nz, gc = v->gc;
     const float tone = 2500.0f * fm_exp2f(2.4f * e->p[0]), metal = e->p[1], q0 = 0.7f + 4.0f * e->p[2] * e->p[2],
                 pitch = 0.7f + 0.7f * e->p[3], bell = e->p[4], drv = e->p[5], grit = e->p[7];
-    const float atk = att_s(e->atk, 0.05f), rdec = 1.0f / tau_s(e->dec, dlo, dhi), sweep = 1.5f * e->mod,
-                rmt = 1.0f / tau_s(e->mtime, 0.005f, 0.2f);
+    const float atk = att_s(e->atk, ENV[T_HAT + set].atk), rdec = 1.0f / tau_s(e->dec, dlo, dhi),
+                sweep = ENV[T_HAT + set].amt * e->mod,
+                rmt = 1.0f / tau_s(e->mtime, ENV[T_HAT + set].mlo, ENV[T_HAT + set].mhi);
     const float topk = 1.0f - fm_expf(-6.2831853f * clampf(2.0f * tone, 7000.0f, 14000.0f) * DT);
     const uint32_t hold_n = grit > 0.02f ? 1u + (uint32_t)(grit * 7.0f) : 1u;
     int k;
@@ -350,8 +378,9 @@ static void k_tom(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const 
           f2s = v->f.s2;
     const float tune = 60.0f * fm_exp2f(2.3f * e->p[0]), fmi = 2.0f * e->p[1] * e->p[1], noise = e->p[2],
                 drv = e->p[3], lpf = 150.0f * fm_exp2f(5.8f * e->p[4]), ring = e->p[6], grit = e->p[7];
-    const float atk = att_s(e->atk, 0.05f), rdec = 1.0f / tau_s(e->dec, 0.04f, 1.0f), bend = 2.5f * e->mod,
-                rmt = 1.0f / tau_s(e->mtime, 0.005f, 0.15f), pmul = v->pmul;
+    const float atk = att_s(e->atk, ENV[T_TOM].atk), rdec = 1.0f / tau_s(e->dec, ENV[T_TOM].dlo, ENV[T_TOM].dhi),
+                bend = ENV[T_TOM].amt * e->mod, rmt = 1.0f / tau_s(e->mtime, ENV[T_TOM].mlo, ENV[T_TOM].mhi),
+                pmul = v->pmul;
     uint32_t s, i, z = v->nz;
     svfc_t c;
     STRIP_DECL(v, e, ac, 1, n);
@@ -413,8 +442,9 @@ static void k_fm3(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const 
                 drv = e->p[6];
     const int ri = (int)rx;
     const float r1 = RATIOS[ri] + (rx - (float)ri) * (RATIOS[ri + 1] - RATIOS[ri]), r2 = r1 * 1.53f;
-    const float atk = att_s(e->atk, 0.05f), rdec = 1.0f / tau_s(e->dec, 0.02f, 1.2f), imod = 8.0f * e->mod,
-                rmt = 1.0f / tau_s(e->mtime, 0.003f, 0.3f), pmul = v->pmul;
+    const float atk = att_s(e->atk, ENV[T_METAL].atk), rdec = 1.0f / tau_s(e->dec, ENV[T_METAL].dlo, ENV[T_METAL].dhi),
+                imod = ENV[T_METAL].amt * e->mod, rmt = 1.0f / tau_s(e->mtime, ENV[T_METAL].mlo, ENV[T_METAL].mhi),
+                pmul = v->pmul;
     uint32_t s, i, z = v->nz;
     svfc_t c;
     STRIP_DECL(v, e, ac, 1, n);
@@ -473,8 +503,9 @@ static void k_loop(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
                 drv = e->p[3], det = 1.0f + 0.015f * e->p[4], oct = fm_exp2f((float)((int)(e->p[5] * 3.99f) - 1)),
                 accent = e->p[6],
                 glide = e->p[7] > 0.01f ? 1.0f - fm_expf(-(float)CR * DT / (0.003f + 0.12f * e->p[7])) : 1.0f;
-    const float atk = att_s(e->atk, 0.2f), rdec = 1.0f / tau_s(e->dec, 0.02f, 1.5f), envo = 5.0f * e->mod,
-                rmt = 1.0f / tau_s(e->mtime, 0.01f, 0.8f), pmul = v->pmul;
+    const float atk = att_s(e->atk, ENV[T_LOOP].atk), rdec = 1.0f / tau_s(e->dec, ENV[T_LOOP].dlo, ENV[T_LOOP].dhi),
+                envo = ENV[T_LOOP].amt * e->mod, rmt = 1.0f / tau_s(e->mtime, ENV[T_LOOP].mlo, ENV[T_LOOP].mhi),
+                pmul = v->pmul;
     uint32_t s, i;
     STRIP_DECL(v, e, ac, 0, n);
     for (s = 0; s < n / CR; s++) {
@@ -532,8 +563,9 @@ static void k_stab(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
     const int ch = (int)(e->p[0] * 7.99f), m = 2 * (1 + (int)(e->p[4] * 3.99f));
     const float cut = 100.0f * fm_exp2f(e->p[1] * 6.5f), q0 = 0.6f + 6.0f * e->p[2] * e->p[2],
                 det = 1.0f + 0.02f * e->p[3], drv = e->p[6], wave = e->p[7];
-    const float atk = att_s(e->atk, 0.5f), rdec = 1.0f / tau_s(e->dec, 0.03f, 2.0f), envo = 4.5f * e->mod,
-                rmt = 1.0f / tau_s(e->mtime, 0.01f, 1.0f), pmul = v->pmul, norm = 1.0f / (float)m;
+    const float atk = att_s(e->atk, ENV[T_STAB].atk), rdec = 1.0f / tau_s(e->dec, ENV[T_STAB].dlo, ENV[T_STAB].dhi),
+                envo = ENV[T_STAB].amt * e->mod, rmt = 1.0f / tau_s(e->mtime, ENV[T_STAB].mlo, ENV[T_STAB].mhi),
+                pmul = v->pmul, norm = 1.0f / (float)m;
     uint32_t s, i;
     int k;
     STRIP_DECL(v, e, ac, 0, n);
@@ -616,8 +648,9 @@ static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
                 wgb = fm_sqrtf(g) * GLASS_BP, wgd = fm_sqrtf(g) * GLASS_DR;   /* (the pad as loud as the saws: three a
                                                 * note, apart; the pad and glass blended at an even power) */
     const int noise = m < 1.0f || grit > 0.0f, saws = g < 1.0f, side = u > 0.0f && saws, glass = g > 0.0f;
-    const float atk = att_s(e->atk, 16.0f), rdec = 1.0f / tau_s(e->dec, 0.2f, 8.0f), pmul = v->pmul,
-                bloom = 2.5f * e->mod, rbl = 1.0f / tau_s(e->mtime, 0.3f, 16.0f);   /* BLOOM: dark at the start, opening */
+    const float atk = att_s(e->atk, ENV[T_ATMOS].atk), rdec = 1.0f / tau_s(e->dec, ENV[T_ATMOS].dlo, ENV[T_ATMOS].dhi),
+                pmul = v->pmul, bloom = ENV[T_ATMOS].amt * e->mod,   /* BLOOM: dark at the start, opening */
+                rbl = 1.0f / tau_s(e->mtime, ENV[T_ATMOS].mlo, ENV[T_ATMOS].mhi);
     float inc = note_hz(root) * pmul * DT, inc2 = note_hz(root + iv) * pmul * DT, r1 = 1.0f / inc, r2 = 1.0f / inc2;
     uint32_t s, i, k, z = v->nz;
     svfc_t cd;

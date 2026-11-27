@@ -160,5 +160,16 @@ const char *wz_style_name(int s);
 const char *wz_scale_name(int s);
 const char *wz_fx_name(int i);
 int wz_tone_par(int t);                /* the parameter LD_TONE moves (the track's filter or brightness) */
+
+/* a track's envelopes as its voice plays them (ENV's picture): from its values (0..100) */
+typedef struct {
+    float atk, hold, tau;              /* s: the attack, KICK's hold, the decay's time constant */
+    float burst, spread, room, room_tau;   /* CLAP: its bursts' end and each burst (s), its room's level and time */
+    float mod, mod_tau;                /* the second envelope: how far at its start, its time constant (s) */
+    const char *target, *unit;         /* what it moves (PITCH, CUTOFF, TONE, INDEX, COLOR); "OCT", or "" (METAL) */
+} wz_env_t;
+void wz_env(int t, const uint8_t *par, wz_env_t *o);
+float wz_env_amp(const wz_env_t *o, float s);   /* the level s seconds in, 0..1 */
+float wz_env_len(const wz_env_t *o);   /* s until it is 30 dB down */
 void wz_defaults(wz_track_t *tr, int t);
 void wz_scale_notes(int scale, int8_t out[7]);

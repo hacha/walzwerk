@@ -196,6 +196,57 @@ static uint8_t trig[WZ_NTRACK][NSEG], trv[WZ_NTRACK][NSEG];   /* this block's hi
 
 #include "voices.inc"
 
+void wz_env(int t, const uint8_t *par, wz_env_t *o)
+{
+    static const char *const TARGET[WZ_NTRACK] = {"PITCH", "CUTOFF", "PITCH", "TONE", "TONE", "TONE", "PITCH",
+                                                  "INDEX", "CUTOFF", "CUTOFF", "COLOR"};
+    const float a = (float)par[P_ATK] * 0.01f, d = (float)par[P_DEC] * 0.01f, m = (float)par[P_MOD] * 0.01f,
+                mt = (float)par[P_MTIME] * 0.01f;
+    t = clamp(t, 0, WZ_NTRACK - 1);
+    o->atk = att_s(a, ENV[t].atk);
+    o->tau = tau_s(d, ENV[t].dlo, ENV[t].dhi);
+    o->hold = t == T_KICK ? KICK_HOLD * (float)par[P_E4] * 0.01f : 0.0f;
+    o->spread = CLAP_SPREAD0 + CLAP_SPREAD1 * (float)par[P_E1] * 0.01f;
+    o->burst = t == T_CLAP ? o->spread * (float)(1 + (int)((float)par[P_E2] * 0.01f * 4.99f)) : 0.0f;   /* (k_clap) */
+    o->room = t == T_CLAP ? CLAP_ROOM_G * (float)par[P_E7] * 0.01f : 0.0f;
+    o->room_tau = CLAP_ROOM_T0 + CLAP_ROOM_T1 * (float)par[P_E7] * 0.01f;
+    o->mod_tau = tau_s(mt, ENV[t].mlo, ENV[t].mhi);
+    o->mod = t == T_KICK ? fm_log2f(1.0f + ENV[t].amt * m * m) : t == T_CLAP ? fm_log2f(1.0f + ENV[t].amt * m)
+           : t == T_ATMOS ? -ENV[t].amt * m : ENV[t].amt * m;
+    o->target = TARGET[t];
+    o->unit = t == T_METAL ? "" : "OCT";
+}
+
+float wz_env_amp(const wz_env_t *o, float s)
+{
+    float a;
+    if (s < 0.0f)
+        return 0.0f;
+    if (o->burst > 0.0f && s < o->burst) {   /* CLAP's bursts */
+        a = fm_expf(-(s - o->spread * (float)(int)(s / o->spread)) * CLAP_BURST_FALL);
+    } else if (o->burst > 0.0f)
+        a = fm_expf(-(s - o->burst) / o->tau) + o->room * fm_expf(-(s - o->burst) / o->room_tau);
+    else
+        a = s < o->atk ? 1.0f : s < o->atk + o->hold ? 1.0f : fm_expf(-(s - o->atk - o->hold) / o->tau);
+    if (s < o->atk)
+        a *= s / o->atk;
+    return a;
+}
+
+float wz_env_len(const wz_env_t *o)
+{
+    float lo = o->atk + o->hold + o->burst, hi = lo + 60.0f;
+    int i;
+    for (i = 0; i < 40; i++) {
+        const float mid = 0.5f * (lo + hi);
+        if (wz_env_amp(o, mid) > 0.0316f)
+            lo = mid;
+        else
+            hi = mid;
+    }
+    return hi;
+}
+
 /* ------------------------------------------------------------- the hands --- */
 /* what the hands (hands.inc) set, the engine reads */
 static float xg[WZ_NTRACK], xg_t[WZ_NTRACK];   /* a track's gain in a move (now, target) */
@@ -780,9 +831,9 @@ static void voices(int core, uint32_t n)
         case T_KICK: k_kick(&V[t], e, trig[t], trv[t], n); break;
         case T_LOW: k_low(&V[t], e, trig[t], trv[t], n, a); break;
         case T_CLAP: k_clap(&V[t], e, trig[t], trv[t], n, a); break;
-        case T_HAT: k_metal(&V[t], e, trig[t], trv[t], n, a, 0, 0.008f, 0.35f, 0); break;
-        case T_OPEN: k_metal(&V[t], e, trig[t], trv[t], n, a, 1, 0.05f, 1.5f, 0); break;
-        case T_RIDE: k_metal(&V[t], e, trig[t], trv[t], n, a, 2, 0.15f, 3.0f, 1); break;
+        case T_HAT: k_metal(&V[t], e, trig[t], trv[t], n, a, 0, ENV[T_HAT].dlo, ENV[T_HAT].dhi, 0); break;
+        case T_OPEN: k_metal(&V[t], e, trig[t], trv[t], n, a, 1, ENV[T_OPEN].dlo, ENV[T_OPEN].dhi, 0); break;
+        case T_RIDE: k_metal(&V[t], e, trig[t], trv[t], n, a, 2, ENV[T_RIDE].dlo, ENV[T_RIDE].dhi, 1); break;
         case T_TOM: k_tom(&V[t], e, trig[t], trv[t], n, a); break;
         case T_METAL: k_fm3(&V[t], e, trig[t], trv[t], n, a); break;
         case T_LOOP: k_loop(&V[t], e, trig[t], trv[t], n, a); break;
