@@ -2,7 +2,7 @@
 # Copyright (C) 2026 hacha
 # PRESETS' list: on the page while PRESETS turns and 1.5 s after, each row's ATMOS kind found from the song (HYP-02
 # ringing, HYP-04 voice, HYP-06 whistling wind, DEEP-01 grit, BACK the song replaced: HYP-01's drone); gone after
-# its time even while a choice waits for a move's end
+# its time even while a choice waits for a move's end; a saved song's row read from it, and again once saved over
 wait 2500
 expect list 0
 turn PRESET 1
@@ -30,6 +30,31 @@ shot list_back.png
 wait 1600
 expect list 0
 expect named 1
+# a saved song's row: read from it (HYP-01's drone, saved as U1: orange, playing), and read again once saved over
+# (HYP-02's ringing)
+tap SAVE
+wait 300
+expect named 101
+turn PRESET 1
+turn PRESET -1
+wait 400
+expect rowkind 2
+shot list_user.png
+wait 1600
+turn PRESET 9
+wait 1600
+expect named 2
+turn PRESET -9
+wait 300
+tap SAVE
+wait 300
+turn PRESET 1
+turn PRESET -1
+wait 400
+expect rowkind 5
+shot list_user2.png
+wait 1600
+expect named 101
 # a choice during a move: the list goes after its time, the choice still waiting
 tap PLAY
 wait 2000
