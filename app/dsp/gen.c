@@ -789,7 +789,9 @@ static void atmos_prog(wz_track_t *tr, const int8_t sc[7], int iv)
  * band-passes), a howl (the band-passes resonant, sweeping slowly), a dark drone (the two saws at an interval, through
  * the band-passes too), a drone with a crackle over it (GRIT's few clicks a second), a voice (the saws through the
  * band-passes: a vowel that turns), a ringing (the saws through them resonant: one harmonic after another) or a pad
- * (the saws spread three a note, open, changing chord). The style keeps only its level. Only wind and the howl are
+ * (the saws spread three a note, open, changing chord); then some of the drones, voices, ringings and pads are glass
+ * instead (SOURCE's sines, their partials ringing in the band-passes), chosen by a hash of the song's seed, so the
+ * others keep their kind and values as before glass came. The style keeps only its level. Only wind and the howl are
  * noise: the others feed their band-passes a tone, a little noise at most (noise through a band-pass that sways is
  * wind, under whatever else plays). SOURCE: 0 noise, 50 the saws, 75 the pad, 100 glass. From a stream of its own: the
  * rest of the song as it was */
@@ -798,7 +800,7 @@ static void atmos_kind(wz_track_t *tr, int style, const int8_t sc[7])
     static const uint8_t PROG[WZ_NSTYLE] = {60, 70, 50, 30, 50, 50};   /* (the songs that change chord, %: HYPNOTIC,
                                                                         * DEEP, HARD GROOVE, INDUSTRIAL, ACID, MINIMAL) */
     static const int8_t IV[5] = {7, 12, 5, 10, 3};
-    static const uint8_t GAIN[7] = {91, 78, 98, 107, 140, 169, 93};   /* (each kind level with the others) */
+    static const uint8_t GAIN[8] = {91, 78, 98, 107, 140, 169, 93, 122};   /* (each kind level with the others) */
     static const uint8_t SHARE[WZ_NSTYLE][7] = {
         /* wind howl drone crackle voice ringing pad, % */
         {8, 10, 22, 8, 17, 15, 20},    /* HYPNOTIC */
@@ -808,8 +810,11 @@ static void atmos_kind(wz_track_t *tr, int style, const int8_t sc[7])
         {10, 8, 25, 12, 15, 10, 20},   /* ACID */
         {5, 5, 15, 10, 25, 25, 15},    /* MINIMAL: small and clear, a voice or a ringing */
     };
-    uint32_t keep = g_rng;
+    static const uint8_t GLASS[WZ_NSTYLE] = {25, 25, 15, 15, 20, 25};   /* (of the drones, voices, ringings and pads,
+                                                                         * % glass: about 14 songs in 96) */
+    uint32_t keep = g_rng, h = keep * 0x85EBCA6Bu;
     int kind, lv = tr->par[P_LEVEL], r;
+    h ^= h >> 13, h *= 0xC2B2AE35u, h ^= h >> 16;
     g_rng = keep * 0x9E3779B1u ^ 0x5BD1E995u;
     if (!g_rng)
         g_rng = 1;
@@ -817,6 +822,8 @@ static void atmos_kind(wz_track_t *tr, int style, const int8_t sc[7])
     r = (int)((rr() >> 16) % 100u);
     for (kind = 0; kind < 6 && r >= SHARE[style][kind]; kind++)
         r -= SHARE[style][kind];
+    if (kind >= 2 && kind != 3 && h % 100u < GLASS[style])
+        kind = 7;
     set(tr, P_E5, 0), set(tr, P_E7, 0);
     switch (kind) {
     case 0:
@@ -850,6 +857,11 @@ static void atmos_kind(wz_track_t *tr, int style, const int8_t sc[7])
                                         * chord where the scale lets it */
         jit(tr, P_E0, 40, 70), jit(tr, P_E2, 70, 90), jit(tr, P_E3, 10, 25), set(tr, P_E5, 66 + tr->par[P_E0] % 10);
         jit(tr, P_E6, 62, 80), jit(tr, P_MOD, 40, 70), jit(tr, P_MTIME, 50, 80);
+        break;
+    case 7:                            /* glass (SOURCE 90..100, some of the pad under it at the low end): the
+                                        * band-passes about its upper partials, ringing a little; the drone its body */
+        jit(tr, P_E0, 35, 70), jit(tr, P_E2, 35, 65), jit(tr, P_E3, 25, 55), jit(tr, P_E5, 90, 100);
+        jit(tr, P_E6, 45, 70), jit(tr, P_MOD, 20, 50);
         break;
     }
     {
