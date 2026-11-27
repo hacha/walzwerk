@@ -52,7 +52,8 @@ typedef struct {
 enum { ST_HYPNOTIC, ST_DEEP, ST_GROOVE, ST_INDUSTRIAL, ST_ACID, ST_MINIMAL, WZ_NSTYLE };
 enum { SC_MINOR, SC_PHRYGIAN, SC_DORIAN, SC_HARMONIC, SC_PENTA, WZ_NSCALE };
 #define WZ_SONG_MAGIC 0x31575A57u      /* "WZW1" */
-#define WZ_SONG_VER 1                  /* 1: ATMOS's E5 is SOURCE (before, 0: AIR) */
+#define WZ_SONG_VER 2                  /* 2: ATMOS's SOURCE on past the saws, to the pad and glass (1: 0..100
+                                        * noise .. saws; 0: AIR) */
 typedef struct {
     uint32_t magic;
     uint16_t bpm10;                    /* the tempo x10 */

@@ -26,8 +26,9 @@ names differ from track to track.
 | STAB | CHORD, CUTOFF, RES, DETUNE | VOICES, SPREAD, DRIVE, WAVE | ENV AMT, ENV TIME |
 | ATMOS | COLOR, MOTION, DRONE, RES | TUNE, SOURCE, DARK, GRIT | BLOOM, BLM TIME |
 
-ATMOS's SOURCE is what goes through its two swaying filters: to the left noise, a wind; to the right the drone's own
-tone, a voice or a ringing. A step that comes while ATMOS still sounds changes its note without starting the sound
+ATMOS's SOURCE is what goes through its two swaying filters: at 0 noise, a wind; at 50 the drone's own two saws, a voice
+or a ringing; at 75 each saw spread into three, a pad; at 100 glass, a tone like a bell. Between two of them it blends.
+From 50 up the drone is made of the same tone. A step that comes while ATMOS still sounds changes its note without starting the sound
 again: it swells on from where it is, so a chord changes under it without a gap.
 
 ## ENV

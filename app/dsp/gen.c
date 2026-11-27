@@ -789,9 +789,10 @@ static void atmos_prog(wz_track_t *tr, const int8_t sc[7], int iv)
  * band-passes), a howl (the band-passes resonant, sweeping slowly), a dark drone (the two saws at an interval, through
  * the band-passes too), a drone with a crackle over it (GRIT's few clicks a second), a voice (the saws through the
  * band-passes: a vowel that turns), a ringing (the saws through them resonant: one harmonic after another) or a pad
- * (the saws open, changing chord); the style keeps only its level. Only wind and the howl are noise: the others feed
- * their band-passes the saws, a little noise at most (noise through a band-pass that sways is wind, under whatever
- * else plays). From a stream of its own: the rest of the song as it was */
+ * (the saws spread three a note, open, changing chord). The style keeps only its level. Only wind and the howl are
+ * noise: the others feed their band-passes a tone, a little noise at most (noise through a band-pass that sways is
+ * wind, under whatever else plays). SOURCE: 0 noise, 50 the saws, 75 the pad, 100 glass. From a stream of its own: the
+ * rest of the song as it was */
 static void atmos_kind(wz_track_t *tr, int style, const int8_t sc[7])
 {
     static const uint8_t PROG[WZ_NSTYLE] = {60, 70, 50, 30, 50, 50};   /* (the songs that change chord, %: HYPNOTIC,
@@ -828,23 +829,26 @@ static void atmos_kind(wz_track_t *tr, int style, const int8_t sc[7])
         break;
     case 2:
         jit(tr, P_E0, 20, 45), jit(tr, P_E1, 10, 30), jit(tr, P_E2, 75, 95), jit(tr, P_E3, 20, 40);
-        jit(tr, P_E5, 92, 100), jit(tr, P_E6, 30, 60), jit(tr, P_MOD, 30, 60);
+        set(tr, P_E5, (rn(92, 100) + 1) / 2), jit(tr, P_E6, 30, 60), jit(tr, P_MOD, 30, 60);   /* (SOURCE 46..50: as
+                                                * 92..100 was before glass came, its draw the same) */
         break;
     case 3:                            /* (GRIT 18..32: a click in 256 samples, about 190 a second) */
         jit(tr, P_E0, 50, 85), jit(tr, P_E1, 10, 30), jit(tr, P_E2, 65, 85), jit(tr, P_E3, 15, 35);
-        jit(tr, P_E5, 85, 95), jit(tr, P_E6, 25, 50), jit(tr, P_E7, 18, 32), jit(tr, P_MOD, 20, 40);
+        set(tr, P_E5, (rn(85, 95) + 1) / 2), jit(tr, P_E6, 25, 50), jit(tr, P_E7, 18, 32), jit(tr, P_MOD, 20, 40);
         break;
     case 4:                            /* (the band-passes where a voice's first two formants are; MOTION turns it) */
         jit(tr, P_E0, 15, 45), jit(tr, P_E1, 25, 50), jit(tr, P_E2, 5, 20), jit(tr, P_E3, 35, 60);
-        jit(tr, P_E5, 92, 100), jit(tr, P_E6, 30, 55), jit(tr, P_MOD, 30, 60);
+        set(tr, P_E5, (rn(92, 100) + 1) / 2), jit(tr, P_E6, 30, 55), jit(tr, P_MOD, 30, 60);
         break;
     case 5:
         jit(tr, P_E0, 40, 75), jit(tr, P_E1, 10, 30), jit(tr, P_E2, 5, 20), jit(tr, P_E3, 80, 100);
-        jit(tr, P_E5, 96, 100), jit(tr, P_E6, 25, 45), jit(tr, P_MOD, 20, 50);   /* (resonant: noise at all whistles) */
+        set(tr, P_E5, (rn(96, 100) + 1) / 2), jit(tr, P_E6, 25, 45), jit(tr, P_MOD, 20, 50);   /* (resonant: noise at
+                                                * all whistles) */
         break;
-    case 6:                            /* a pad: the two saws low-passed open (DARK), the band-passes broad, opening
-                                        * slowly (BLOOM); it always changes chord where the scale lets it */
-        jit(tr, P_E0, 40, 70), jit(tr, P_E2, 70, 90), jit(tr, P_E3, 10, 25), set(tr, P_E5, 100);
+    case 6:                            /* a pad: the saws spread (SOURCE 66..75, from COLOR: no draw more) low-passed
+                                        * open (DARK), the band-passes broad, opening slowly (BLOOM); it always changes
+                                        * chord where the scale lets it */
+        jit(tr, P_E0, 40, 70), jit(tr, P_E2, 70, 90), jit(tr, P_E3, 10, 25), set(tr, P_E5, 66 + tr->par[P_E0] % 10);
         jit(tr, P_E6, 62, 80), jit(tr, P_MOD, 40, 70), jit(tr, P_MTIME, 50, 80);
         break;
     }

@@ -728,8 +728,10 @@ void wz_init(void)
         wz_src[t] = 0;
     }
     V[T_LOOP].ph[2] = 0.5f;
-    for (k = 0; k < 8; k++)
+    for (k = 0; k < 8; k++) {
         V[T_STAB].ph8[k] = (float)k * 0.137f;
+        V[T_ATMOS].ph8[k] = (float)((k * 29 + 13) % 100) * 0.01f;   /* (the pad's saws apart from the first two) */
+    }
     for (t = 0; t < SINT_N + 2; t++)
         SINT[t] = fm_sin_turns((float)t / (float)SINT_N);
     wz.playing = 0;

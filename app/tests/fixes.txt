@@ -198,3 +198,10 @@ wait 1200
 turn PRESET 1
 wait 1200
 expect source 0
+# one saved before SOURCE went on to the pad and glass comes back with its noise .. saws on the left half (93 -> 47)
+oldsave 1 93 1
+turn PRESET -1
+wait 1200
+turn PRESET 1
+wait 1200
+expect source 47

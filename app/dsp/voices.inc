@@ -584,31 +584,49 @@ static void k_stab(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
 }
 
 /* ------------------------------------------------------------------ atmos --- */
-/* the air: noise, or the drone's two saws (SOURCE), through two resonant band-passes that sway (MOTION) - wind, or a
- * voice whose vowel turns, or ringing - and a drone of the two saws (a fifth, or TUNE's interval) low-passed (DARK);
- * swells as its steps strike, with long envelopes. A breath of air over the noise, less as the drone grows. A step
- * while it still sounds moves the note and swells on from the level it is at (legato: a chord changing under it, no
- * dip; BLOOM's opening kept, timed from the sound's start) */
+/* the air: what SOURCE gives - noise (left), the two saws (the middle: the root and a fifth, or TUNE's interval), each
+ * saw a spread three (a pad, at three quarters) or glass (right: each note a sine an octave up, phase-modulated at seven
+ * times that, its brightness swaying with MOTION), the neighbours blended between - through two resonant band-passes
+ * that sway (MOTION): wind, or a voice whose vowel turns, or ringing; and a drone of the same tone low-passed (DARK);
+ * swells as its steps strike, with long envelopes. A breath of air over the noise, less as the drone grows. Only what
+ * SOURCE blends is computed (the noise for GRIT's clicks too). A step while it still sounds moves the note and swells
+ * on from the level it is at (legato: a chord changing under it, no dip; BLOOM's opening kept, timed from the sound's
+ * start) */
 static const float INTERVALS[6] = {7.0f, 12.0f, 5.0f, 10.0f, 3.0f, 0.0f};
+#define PAD_UP 1.0057929f              /* (the pad's spread: a tenth of a semitone either way) */
+#define PAD_DN 0.9942404f
+#define GLASS_BP 0.3f                  /* (glass beside the saws: into the band-passes less, its partials strong where
+                                        * a saw's are weak) */
+#define GLASS_DR 0.8f
 static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const uint8_t *tv, uint32_t n,
                     acc_t *restrict ac)
 {
     float ph0 = v->ph[0], ph1 = v->ph[1], lt = v->ph[2], amp = v->amp, t = v->t, vg = v->vel, root = v->note,
-          a1s = v->f.s1, a2s = v->f.s2, b1s = v->f2.s1, b2s = v->f2.s2, d1s = v->f3.s1, d2s = v->f3.s2, tb = v->ph[3];
+          a1s = v->f.s1, a2s = v->f.s2, b1s = v->f2.s1, b2s = v->f2.s2, d1s = v->f3.s1, d2s = v->f3.s2, tb = v->ph[3],
+          q[8];
     const float color = 400.0f * fm_exp2f(3.0f * e->p[0]), motion = 0.02f + 0.5f * e->p[1] * e->p[1],
-                drone = e->p[2], q0 = 1.0f + 10.0f * e->p[3], iv = INTERVALS[(int)(e->p[4] * 5.99f)],
-                src = e->p[5], dark = 150.0f * fm_exp2f(5.0f * e->p[6]), grit = e->p[7],
-                sg = 0.7f * src * fm_exp2f(-0.5f * fm_log2f(q0)), hiss = 0.03f * (1.0f - drone) * (1.0f - src);   /* (the saws
-                                                * by the band-passes' Q: a harmonic on a centre is Q times louder) */
+                drone = e->p[2], q0 = 1.0f + 10.0f * e->p[3], iv = INTERVALS[(int)(e->p[4] * 5.99f)], sr = e->p[5],
+                m = sr < 0.5f ? 2.0f * sr : 1.0f,                                  /* noise .. the tone */
+                u = sr <= 0.5f ? 0.0f : sr >= 0.75f ? 1.0f : 4.0f * (sr - 0.5f),   /* the saws .. the pad */
+                g = sr <= 0.75f ? 0.0f : 4.0f * (sr - 0.75f),                      /* the pad .. glass */
+                dark = 150.0f * fm_exp2f(5.0f * e->p[6]), grit = e->p[7],
+                sg = 0.7f * m * fm_exp2f(-0.5f * fm_log2f(q0)), hiss = 0.03f * (1.0f - drone) * (1.0f - m);   /* (the
+                                                * tone by the band-passes' Q: a harmonic on a centre is Q times louder) */
+    const float wsaw = fm_sqrtf(1.0f - g) * fm_exp2f(-0.5f * fm_log2f(1.0f + 2.0f * u * u)), wside = wsaw * u,
+                wgb = fm_sqrtf(g) * GLASS_BP, wgd = fm_sqrtf(g) * GLASS_DR;   /* (the pad as loud as the saws: three a
+                                                * note, apart; the pad and glass blended at an even power) */
+    const int noise = m < 1.0f || grit > 0.0f, saws = g < 1.0f, side = u > 0.0f && saws, glass = g > 0.0f;
     const float atk = att_s(e->atk, 16.0f), rdec = 1.0f / tau_s(e->dec, 0.2f, 8.0f), pmul = v->pmul,
                 bloom = 2.5f * e->mod, rbl = 1.0f / tau_s(e->mtime, 0.3f, 16.0f);   /* BLOOM: dark at the start, opening */
     float inc = note_hz(root) * pmul * DT, inc2 = note_hz(root + iv) * pmul * DT, r1 = 1.0f / inc, r2 = 1.0f / inc2;
-    uint32_t s, i, z = v->nz;
+    uint32_t s, i, k, z = v->nz;
     svfc_t cd;
     STRIP_DECL(v, e, ac, 0, n);
+    for (k = 0; k < 8; k++)
+        q[k] = v->ph8[k];              /* (the pad's four saws more; glass's two sines and their modulators) */
     svf_set(&cd, dark, 0.8f);
     for (s = 0; s < n / CR; s++) {
-        float lfo, a1, da, a, te;
+        float lfo, a1, da, a, te, gi, iu1, id1, iu2, id2, ru1, rd1, ru2, rd2;
         svfc_t c1, c2;
         STRIP_SEG(s);
         if (tg[s]) {
@@ -636,14 +654,33 @@ static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
             svf_set(&c1, cb * (1.0f + 0.5f * lfo), q0);
             svf_set(&c2, cb * 2.6f * (1.0f - 0.35f * lfo), q0);
         }
+        iu1 = inc * PAD_UP, id1 = inc * PAD_DN, iu2 = inc2 * PAD_UP, id2 = inc2 * PAD_DN;
+        ru1 = r1 * (1.0f / PAD_UP), rd1 = r1 * (1.0f / PAD_DN), ru2 = r2 * (1.0f / PAD_UP), rd2 = r2 * (1.0f / PAD_DN);
+        gi = 1.3f * 0.159155f * (1.0f + 0.4f * lfo);   /* (glass's index, radians to turns) */
         da = (a1 - amp) * (1.0f / CR);
         a = amp;
         for (i = 0; i < CR; i++) {
-            float x = nz(&z), sw = saw(&ph0, inc, r1) + saw(&ph1, inc2, r2), xin = (1.0f - src) * x + sg * sw, bb1,
-                  bb2, bd, l1, l2, dl, y;
+            float x = noise ? nz(&z) : 0.0f, sw = 0.0f, sd, xin, bb1, bb2, bd, l1, l2, dl, y;
+            if (saws) {
+                sw = saw(&ph0, inc, r1) + saw(&ph1, inc2, r2);
+                if (side)
+                    sw = wsaw * sw + wside * (saw(&q[0], iu1, ru1) + saw(&q[1], id1, rd1) + saw(&q[2], iu2, ru2) +
+                                              saw(&q[3], id2, rd2));
+            }
+            sd = sw;
+            if (glass) {
+                float gl = tsin(q[4] + gi * tsin01(q[6])) + tsin(q[5] + gi * tsin01(q[7]));
+                sw += wgb * gl;
+                sd += wgd * gl;
+                q[4] += 2.0f * inc, q[5] += 2.0f * inc2, q[6] += 14.0f * inc, q[7] += 14.0f * inc2;
+                for (k = 4; k < 8; k++)
+                    if (q[k] >= 1.0f)
+                        q[k] -= (float)(int32_t)q[k];
+            }
+            xin = (1.0f - m) * x + sg * sw;
             SVF_RUN(c1, a1s, a2s, xin, bb1, l1);
             SVF_RUN(c2, b1s, b2s, xin, bb2, l2);
-            SVF_RUN(cd, d1s, d2s, sw, bd, dl);
+            SVF_RUN(cd, d1s, d2s, sd, bd, dl);
             y = (1.0f - 0.6f * drone) * 0.5f * (bb1 + bb2) + drone * 0.4f * dl + hiss * (x - l2);
             if (grit > 0.0f && (z >> 24) < (uint32_t)(grit * 6.0f))
                 y += 0.3f * grit * x;
@@ -658,6 +695,8 @@ static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
             t = -1.0f, amp = 0.0f;
     }
     STRIP_END(v, e);
+    for (k = 0; k < 8; k++)
+        v->ph8[k] = q[k];
     v->ph[0] = ph0, v->ph[1] = ph1, v->ph[2] = lt, v->ph[3] = tb, v->amp = amp, v->t = t, v->vel = vg, v->note = root, v->nz = z;
     v->f.s1 = flushf(a1s), v->f.s2 = flushf(a2s), v->f2.s1 = flushf(b1s), v->f2.s2 = flushf(b2s),
     v->f3.s1 = flushf(d1s), v->f3.s2 = flushf(d2s);

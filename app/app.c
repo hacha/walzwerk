@@ -212,6 +212,17 @@ static int user_load(int u, wz_song_t *s)
                     a->lock[k][i] = WZ_NOLOCK;
             }
     }
+    if (s->ver < 2) {                  /* (saved before SOURCE went on past the saws to the pad and glass: its noise ..
+                                        * saws as they were, now 0..50; a lane on it the same) */
+        wz_track_t *a = &s->tr[T_ATMOS];
+        int k, i;
+        a->par[P_E5] = (uint8_t)((clampi(a->par[P_E5], 0, 100) + 1) / 2);
+        for (k = 0; k < WZ_NLOCK; k++)
+            if (a->lock_par[k] == P_E5)
+                for (i = 0; i < WZ_STEPS; i++)
+                    if (a->lock[k][i] != WZ_NOLOCK)
+                        a->lock[k][i] = (uint8_t)((clampi(a->lock[k][i], 0, 100) + 1) / 2);
+    }
     s->ver = WZ_SONG_VER;
     {                                  /* (whatever the flash held: every value in its range) */
         int t, i, k;
@@ -2921,12 +2932,13 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         printf("cpu ticks %llu\n", (unsigned long long)all);   /* (the whole, to set songs against each other) */
         return 1;
     }
-    if (!strcmp(cmd, "oldsave")) {     /* oldsave U AIR: U's saved song as the build before SOURCE saved it (its form
-                                        * 0, ATMOS's E5 the AIR given) */
+    if (!strcmp(cmd, "oldsave")) {     /* oldsave U E5 [FORM]: U's saved song as an older build saved it: its form
+                                        * FORM (0: before SOURCE, E5 the AIR; 1: before the pad and glass, E5 SOURCE's
+                                        * old 0..100) */
         int u = a ? atoi(a) - 1 : 0;
         if (u < 0 || u >= NUSER || user_load(u, &song_io) != 0)
             return printf("oldsave: no song in U%d\n", u + 1), 1;
-        song_io.ver = 0;
+        song_io.ver = (uint8_t)(c ? atoi(c) : 0);
         song_io.tr[T_ATMOS].par[P_E5] = (uint8_t)(b ? atoi(b) : 30);
         user_save(u, &song_io);
         return 1;
