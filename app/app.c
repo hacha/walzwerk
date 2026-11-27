@@ -341,6 +341,15 @@ static wz_track_t *trk(int t) { return &wz_song[wz_src[t] & 1u].tr[t]; }
 static wz_track_t *sel_tr(void) { return trk(ui.track); }
 static wz_song_t *sel_song(void) { return &wz_song[wz_src[ui.track] & 1u]; }
 static wz_song_t *cur_song(void) { return &wz_song[wz_src[T_KICK] & 1u]; }
+/* the songs the header names: the one playing (in a move, the one it leaves, whichever the kick plays: not the two
+ * turned round in the bar between the kick's going over and the move's end), and after its > the next (in a move, the
+ * one it goes to; else one waiting in the other slot; NULL none) */
+static void head_songs(const wz_song_t **now, const wz_song_t **next)
+{
+    unsigned k = wz_st.moving ? 1u - (wz_st.move_dst & 1u) : wz_src[T_KICK] & 1u;
+    *now = &wz_song[k];
+    *next = wz_st.moving || wz_song_waiting() ? &wz_song[1u - k] : (const wz_song_t *)0;
+}
 static int pitched(int t) { return t == T_LOW || t == T_LOOP || t == T_STAB || t == T_ATMOS; }
 static int noted(int t) { return pitched(t) || t == T_TOM || t == T_METAL; }
 
@@ -1804,15 +1813,15 @@ static void draw_header(uint32_t now)
         x = cv_text(8, big ? 7 : 9, big ? &FONT_B : &FONT_XS, ui.msg[0], C_HOT);
         cv_text(x + 8, big ? 7 : 9, big ? &FONT_B : &FONT_XS, ui.msg[1], C_ORANGE);
     } else {
-        wz_song_t *s = cur_song();
+        const wz_song_t *s, *o;
         int32_t left, rx;              /* (where the left's names end, where the right's mode begins) */
+        head_songs(&s, &o);
         int_text((int32_t)(wz_st.bpm_now + 0.5f), t);
         rx = 232 - text_w(&FONT_B, t) - 6 - text_w(&FONT_T, rec.state ? "REC" : MODE_NAME[wz.mode]);
         x = cv_text(8, 7, &FONT_B, s->name[0] ? s->name : "WALZWERK", wz.playing ? C_ORANGE : C_LABEL);
         left = x;
-        if (wz_st.moving || wz_song_waiting()) {   /* the next song's name, small: coming in, or dim while it waits
-                                                    * for the phrase's end */
-            const wz_song_t *o = &wz_song[1u - (wz_src[T_KICK] & 1u)];
+        if (o) {                       /* the next song's name, small: coming in, or dim while it waits for the phrase's
+                                        * end */
             x = cv_text(x + 6, 11, &FONT_T, ">", C_LABEL);
             left = cv_text(x + 4, 11, &FONT_T, o->name, wz_st.moving ? C_HOT : mix565(C_STEEL, C_LABEL, 128));
             if (wz_st.moving && preset_pending(now)) {   /* PRESETS' song, waiting for the move's end: dim after it */
@@ -1924,7 +1933,8 @@ static void draw_lanes(uint32_t now, int y0, int h)
             cv_rect(44, y, 194, 1, f), cv_rect(44, y + h - 2, 194, 1, f);
             cv_rect(44, y, 1, h - 1, f), cv_rect(237, y, 1, h - 1, f);
         }
-        if (wz_st.xf[t] > 8)           /* in a move: how far the part has gone over */
+        if (wz_st.xf[t] > 8)           /* the hands playing it thin (its high-pass: coming back into the arrangement,
+                                        * or in a move), the longer the thinner */
             cv_rect(45, y + h - 2, 192 * wz_st.xf[t] / 255, 1, C_EMBER);
         for (s = 0; s < 16; s++) {
             int idx = win * 16 + s, x = 44 + s * 12, here = idx == pos, before = idx == (pos + len - 1) % len;
@@ -2919,10 +2929,18 @@ int app_expect(const char *what, int *got)
         *got = (int)wz_st.bar;
     else if (!strcmp(what, "style"))      /* the song playing's style */
         *got = cur_song()->style;
-    else if (!strcmp(what, "named") || !strcmp(what, "nextnamed")) {
-        /* the name's number of the song playing, or of the other slot's (waiting or coming in): HYP-09 9, HYP-N3 -3,
-         * U2 102 */
-        const char *n = what[0] == 'n' && what[1] == 'e' ? wz_song[1u - (wz_src[T_KICK] & 1u)].name : cur_song()->name;
+    else if (!strcmp(what, "named") || !strcmp(what, "nextnamed") || !strcmp(what, "headname") ||
+             !strcmp(what, "headnext")) {
+        /* the name's number (HYP-09 9, HYP-N3 -3, U2 102) of the song playing (the kick's), the other slot's (waiting
+         * or coming in), or the header's two (head_songs: 0 none after the >) */
+        const wz_song_t *hs, *ho;
+        const char *n;
+        head_songs(&hs, &ho);
+        n = what[0] == 'n' && what[1] == 'e' ? wz_song[1u - (wz_src[T_KICK] & 1u)].name
+            : what[0] == 'n'                 ? cur_song()->name
+            : what[4] == 'n' && what[5] == 'a' ? hs->name
+            : ho                             ? ho->name
+                                             : "";
         while (*n && *n != '-' && *n != 'U')
             n++;
         *got = *n == 'U' ? 100 + atoi(n + 1) : *n && n[1] == 'N' ? -atoi(n + 2) : *n ? atoi(n + 1) : 0;

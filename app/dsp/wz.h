@@ -113,7 +113,8 @@ typedef struct {
     volatile uint8_t meter[WZ_NTRACK]; /* each track's level, 0..255 (held a while) */
     volatile uint32_t amute;           /* the hands' mutes (the arrangement), 1 << T_* */
     volatile uint32_t fx_auto;         /* the effects the hands play now (bit FX_*) */
-    volatile uint8_t xf[WZ_NTRACK];    /* 0..255: how far each track is into its move to the other song */
+    volatile uint8_t xf[WZ_NTRACK];    /* 0..255: each track's high-pass, the hands playing it thin (coming back
+                                        * into the arrangement, or in a move) */
     volatile uint8_t section;          /* SEC_* */
     volatile uint8_t song_n;           /* AUTO PLAY: the song number in the set (1..) */
     volatile uint32_t set_bars;        /* AUTO PLAY: bars since it began */

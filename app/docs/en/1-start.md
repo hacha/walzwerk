@@ -58,6 +58,10 @@ white-hot in an orange ring as it sounds, and the one before it cools to ember. 
 line for each sixteen between its name and its steps: the sixteen it shows has a long one. The selected track has
 a thin frame. A track that is out (you muted it, or the hands
 left it out of the arrangement) has its name dimmed and its tiles faint.
+A thin ember line along the bottom of a lane means the track is playing thin, its low end cut away: the longer the
+line, the thinner, and it shrinks as the track opens up again. It shows when the hands bring a part back into the
+arrangement, and while the next song is blended in: a part about to go thins out first, and the new one comes in thin
+and opens. The kick and the bass change straight over, so they have no line then.
 
 ![HOME during a break (see HOME and the modes): the names KICK and LOW are dimmed and their tiles faint, LOW is the selected track, and the other lanes go on](../img/screen-home_break.png "HOME, in a break")
 
