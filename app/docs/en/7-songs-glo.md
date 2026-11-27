@@ -5,12 +5,16 @@
 ## Songs
 
 **PRESETS** chooses a song: U1 to U8 are your saved songs, then come 16 songs for each style (HYP-01 to HYP-16, and so
-on). Turn it, and a moment after you stop, the song is taken. While the music plays, the song comes in from the next
-phrase, a part at a time. Until it begins, its name shows dim after a `>` in the header; turn PRESETS again meanwhile
-and your new choice takes its place. A song chosen while another is coming in waits for that one to finish, then for
-the next phrase (until then, dim as a third name in the header). While the music is stopped, the song is loaded at
-once. The song you had is replaced, but not lost: turn PRESETS left of U1 to BACK and take it, and it comes back as
-you left it. BACK keeps only the last song replaced, and only until you switch off, so save what you want to keep.
+on). Turn it, and a moment after you stop, the song is taken. While you turn it, the page lists your choice and the
+songs either side of it, each with its key, its tempo and its ATMOS's kind (WIND, WHISTLE for a whistling wind, DRONE,
+GRIT for a drone with grit over it, VOICE and RING for a ringing: see the tracks in [Getting started](1-start.md)).
+The song playing is orange, and the mark at the right shows where you are in the whole list. While the music plays,
+the song comes in from the next phrase, a part at a time. Until it begins, its name shows dim after a `>` in the
+header; turn PRESETS again meanwhile and your new choice takes its place. A song chosen while another is coming in
+waits for that one to finish, then for the next phrase (until then, dim as a third name in the header). While the
+music is stopped, the song is loaded at once. The song you had is replaced, but not lost: turn PRESETS left of U1 to
+BACK and take it, and it comes back as you left it. BACK keeps only the last song replaced, and only until you switch
+off, so save what you want to keep.
 
 An empty U slot shows NEW SONG. Take it and you get an empty song with the sounds of the style that plays: only the kick,
 on every beat. Write your own from there.
