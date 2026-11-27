@@ -118,7 +118,7 @@ Walzwerk has eleven tracks:
 | METAL | Struck metal and FM percussion. |
 | LOOP | A hypnotic line of synth. |
 | STAB | Chords. |
-| ATMOS | A held sound, a different one from song to song: wind, a whistling wind, a dark drone, a drone with grit over it, a voice whose vowel turns, or a ringing. |
+| ATMOS | A held sound, a different one from song to song: wind, a whistling wind, a dark drone, a drone with grit over it, a voice whose vowel turns, or a ringing. All but the winds often move to another chord every two bars, their filters swaying in time with the bars. |
 
 Every track can be 1 to 64 steps long, so lines of different lengths slip against each other.
 

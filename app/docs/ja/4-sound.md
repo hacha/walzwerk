@@ -23,7 +23,7 @@ EDIT は4つのノブのページが2つあり、トラックごとに8つの音
 | STAB | CHORD, CUTOFF, RES, DETUNE | VOICES, SPREAD, DRIVE, WAVE | ENV AMT, ENV TIME |
 | ATMOS | COLOR, MOTION, DRONE, RES | TUNE, SOURCE, DARK, GRIT | BLOOM, BLM TIME |
 
-ATMOS の SOURCE は、揺れる2つのフィルターに通すものです。左に回すとノイズで風に、右に回すとドローン自身の音で、声や響きになります。
+ATMOS の SOURCE は、揺れる2つのフィルターに通すものです。左に回すとノイズで風に、右に回すとドローン自身の音で、声や響きになります。ATMOS が鳴っている間に次のステップが来ると、音を始め直さずに音程だけが変わり、今の大きさのままふくらみ続けます。そのため、和音は途切れずに移ります。
 
 ## ENV
 

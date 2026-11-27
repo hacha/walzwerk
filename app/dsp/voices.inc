@@ -586,13 +586,15 @@ static void k_stab(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
 /* ------------------------------------------------------------------ atmos --- */
 /* the air: noise, or the drone's two saws (SOURCE), through two resonant band-passes that sway (MOTION) - wind, or a
  * voice whose vowel turns, or ringing - and a drone of the two saws (a fifth, or TUNE's interval) low-passed (DARK);
- * swells as its steps strike, with long envelopes. A breath of air over the noise, less as the drone grows */
+ * swells as its steps strike, with long envelopes. A breath of air over the noise, less as the drone grows. A step
+ * while it still sounds moves the note and swells on from the level it is at (legato: a chord changing under it, no
+ * dip; BLOOM's opening kept, timed from the sound's start) */
 static const float INTERVALS[6] = {7.0f, 12.0f, 5.0f, 10.0f, 3.0f, 0.0f};
 static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const uint8_t *tv, uint32_t n,
                     acc_t *restrict ac)
 {
     float ph0 = v->ph[0], ph1 = v->ph[1], lt = v->ph[2], amp = v->amp, t = v->t, vg = v->vel, root = v->note,
-          a1s = v->f.s1, a2s = v->f.s2, b1s = v->f2.s1, b2s = v->f2.s2, d1s = v->f3.s1, d2s = v->f3.s2;
+          a1s = v->f.s1, a2s = v->f.s2, b1s = v->f2.s1, b2s = v->f2.s2, d1s = v->f3.s1, d2s = v->f3.s2, tb = v->ph[3];
     const float color = 400.0f * fm_exp2f(3.0f * e->p[0]), motion = 0.02f + 0.5f * e->p[1] * e->p[1],
                 drone = e->p[2], q0 = 1.0f + 10.0f * e->p[3], iv = INTERVALS[(int)(e->p[4] * 5.99f)],
                 src = e->p[5], dark = 150.0f * fm_exp2f(5.0f * e->p[6]), grit = e->p[7],
@@ -610,8 +612,11 @@ static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
         svfc_t c1, c2;
         STRIP_SEG(s);
         if (tg[s]) {
-            t = 0.0f;
             vg = vel_gain(tv[s]);
+            if (t >= 0.0f && amp > 0.0005f)
+                t = amp < vg ? amp / vg * atk : atk;   /* (on the attack where it is at that level) */
+            else
+                t = 0.0f, tb = 0.0f;
             root = (float)(tg[s] - 1);
             inc = note_hz(root) * pmul * DT;
             inc2 = note_hz(root + iv) * pmul * DT;
@@ -627,7 +632,7 @@ static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
             lt -= 1.0f;
         lfo = tsin01(lt);
         {
-            float cb = bloom > 0.0f ? color * fm_exp2f(-bloom * fm_expf(-t * rbl)) : color;
+            float cb = bloom > 0.0f ? color * fm_exp2f(-bloom * fm_expf(-tb * rbl)) : color;
             svf_set(&c1, cb * (1.0f + 0.5f * lfo), q0);
             svf_set(&c2, cb * 2.6f * (1.0f - 0.35f * lfo), q0);
         }
@@ -647,11 +652,13 @@ static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
         }
         amp = a1;
         t = te;
+        if (tb < 100.0f)
+            tb += CR * DT;
         if (te > atk && a1 < 0.0005f)
             t = -1.0f, amp = 0.0f;
     }
     STRIP_END(v, e);
-    v->ph[0] = ph0, v->ph[1] = ph1, v->ph[2] = lt, v->amp = amp, v->t = t, v->vel = vg, v->note = root, v->nz = z;
+    v->ph[0] = ph0, v->ph[1] = ph1, v->ph[2] = lt, v->ph[3] = tb, v->amp = amp, v->t = t, v->vel = vg, v->note = root, v->nz = z;
     v->f.s1 = flushf(a1s), v->f.s2 = flushf(a2s), v->f2.s1 = flushf(b1s), v->f2.s2 = flushf(b2s),
     v->f3.s1 = flushf(d1s), v->f3.s2 = flushf(d2s);
 }

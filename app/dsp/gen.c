@@ -758,9 +758,46 @@ static void stab(wz_track_t *tr, int style, const int8_t sc[7])
  * Only wind and the howl are noise: the others feed their band-passes the saws, a little noise at most (noise through
  * a band-pass that sways is wind, under whatever else plays). From a stream of its own: the rest of the song as it
  * was */
-static void atmos_kind(wz_track_t *tr)
+static int in_scale(const int8_t sc[7], int x)
 {
-    static const uint8_t GAIN[6] = {95, 88, 99, 108, 126, 167};   /* (each kind level with the others: tools/balance.py) */
+    int i;
+    for (i = 0; i < 7; i++)
+        if (((sc[i] - x) % 12 + 12) % 12 == 0)
+            return 1;
+    return 0;
+}
+
+/* a slow change of chord under the air, a sounding kind's: two bars on the root, then two on the sixth, the seventh,
+ * the fourth, the third or (PHRYGIAN) the flat second, whichever the scale holds with TUNE's interval over it too,
+ * now and then the last bar on another of them; the steps legato (the voice moves the note and swells on). Near the
+ * root: the sixth and the seventh below it */
+static void atmos_prog(wz_track_t *tr, const int8_t sc[7], int iv)
+{
+    static const int8_t MV[5] = {8, 10, 5, 3, 1};
+    int ok[5], n = 0, i, a, b;
+    for (i = 0; i < 5; i++)
+        if (in_scale(sc, MV[i]) && in_scale(sc, MV[i] + iv))
+            ok[n++] = MV[i];
+    if (!n)
+        return;
+    tr->len = 64;
+    a = ok[(rr() >> 16) % (uint32_t)n];   /* (the high bits: the low ones, a few draws after the stream's start, never
+                                           * gave the first) */
+    hit(tr, 32, 100), tr->step[32].note = (int8_t)(a > 6 ? a - 12 : a);
+    if (n > 1 && pc(35)) {
+        do
+            b = ok[(rr() >> 16) % (uint32_t)n];
+        while (b == a);
+        hit(tr, 48, 100), tr->step[48].note = (int8_t)(b > 6 ? b - 12 : b);
+    }
+}
+
+static void atmos_kind(wz_track_t *tr, int style, const int8_t sc[7])
+{
+    static const uint8_t PROG[WZ_NSTYLE] = {60, 70, 50, 30, 50, 50};   /* (the songs that change chord, %: HYPNOTIC,
+                                                                        * DEEP, HARD GROOVE, INDUSTRIAL, ACID, MINIMAL) */
+    static const int8_t IV[5] = {7, 12, 5, 10, 3};
+    static const uint8_t GAIN[6] = {91, 78, 98, 107, 140, 169};   /* (each kind level with the others: tools/balance.py) */
     static const uint8_t AT[6] = {20, 32, 52, 68, 86, 100};      /* (the kinds' shares: 20 12 20 16 18 14) */
     uint32_t keep = g_rng;
     int kind, lv = tr->par[P_LEVEL];
@@ -799,13 +836,23 @@ static void atmos_kind(wz_track_t *tr)
         jit(tr, P_E5, 96, 100), jit(tr, P_E6, 25, 45), jit(tr, P_MOD, 20, 50);   /* (resonant: noise at all whistles) */
         break;
     }
-    set(tr, P_E4, rn(0, 4) * 100 / 6 + 8);   /* (the drone's interval: a fifth, an octave, a fourth, a seventh or a
-                                              * third) */
+    {
+        int ii = rn(0, 4);
+        set(tr, P_E4, ii * 100 / 6 + 8);   /* (the drone's interval: a fifth, an octave, a fourth, a seventh or a
+                                            * third) */
+        if (kind >= 2) {               /* a sounding kind: its sway in time with the bars (the LFO on COLOR, over two,
+                                        * four or eight; MOTION's own drift slow), and in some songs a change of chord */
+            jit(tr, P_E1, kind == 4 ? 10 : 0, kind == 4 ? 25 : 12);
+            lfo(tr, rn(5, 7), LS_SINE, LD_TONE, rn(20, 40));
+            if (rn(0, 99) < PROG[style])
+                atmos_prog(tr, sc, IV[ii]);
+        }
+    }
     set(tr, P_LEVEL, lv * GAIN[kind] / 100);
     g_rng = keep;
 }
 
-static void atmos(wz_track_t *tr, int style)
+static void atmos(wz_track_t *tr, int style, const int8_t sc[7])
 {
     clear(tr);
     tr->len = (uint8_t)(pc(50) ? 32 : 64);
@@ -822,7 +869,7 @@ static void atmos(wz_track_t *tr, int style)
     default: jit(tr, P_E2, 25, 50), jit(tr, P_E1, 20, 50); break;
     }
     jit(tr, P_DEC, 65, 85);
-    atmos_kind(tr);
+    atmos_kind(tr, style, sc);
 }
 
 /* ------------------------------------------------------------- four bars --- */
@@ -947,7 +994,7 @@ void wz_gen(wz_song_t *s, int style, int root, int bpm10, uint32_t seed)
     metal(&s->tr[T_METAL], style, sc);
     loop(&s->tr[T_LOOP], style, sc);
     stab(&s->tr[T_STAB], style, sc);
-    atmos(&s->tr[T_ATMOS], style);
+    atmos(&s->tr[T_ATMOS], style, sc);
     vary(s, style, sc);
     {                                  /* the bass off the kick's ghosts (one low hit at a time) */
         wz_track_t *k = &s->tr[T_KICK], *b = &s->tr[T_LOW];
@@ -1024,7 +1071,7 @@ void wz_gen_part(wz_track_t *out, int style, int scale, int t, uint32_t seed)
     case T_METAL: metal(out, style, sc); break;
     case T_LOOP: loop(out, style, sc); break;
     case T_STAB: stab(out, style, sc); break;
-    default: atmos(out, style); break;
+    default: atmos(out, style, sc); break;
     }
     lane_tidy(out);
 }

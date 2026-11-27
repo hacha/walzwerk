@@ -27,7 +27,8 @@ names differ from track to track.
 | ATMOS | COLOR, MOTION, DRONE, RES | TUNE, SOURCE, DARK, GRIT | BLOOM, BLM TIME |
 
 ATMOS's SOURCE is what goes through its two swaying filters: to the left noise, a wind; to the right the drone's own
-tone, a voice or a ringing.
+tone, a voice or a ringing. A step that comes while ATMOS still sounds changes its note without starting the sound
+again: it swells on from where it is, so a chord changes under it without a gap.
 
 ## ENV
 
