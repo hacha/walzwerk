@@ -182,6 +182,7 @@ gen 0 7
 tapkey b10
 tap EDIT
 tap EDIT
+turn K2 -100
 turn K2 60
 expect source 60
 tap SAVE

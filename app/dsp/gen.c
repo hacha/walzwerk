@@ -752,10 +752,12 @@ static void stab(wz_track_t *tr, int style, const int8_t sc[7])
 }
 
 /* the air's character, a song each whatever its style: wind (noise through the swaying band-passes), a howl (the
- * band-passes resonant, sweeping slowly), a dark drone (the two saws at an interval, the noise low under them), a
+ * band-passes resonant, sweeping slowly), a dark drone (the two saws at an interval, through the band-passes too), a
  * drone with a crackle over it (GRIT's few clicks a second), a voice (the saws through the band-passes: a vowel that
  * turns) or a ringing (the saws through them resonant: one harmonic after another); the style keeps only its level.
- * From a stream of its own: the rest of the song as it was */
+ * Only wind and the howl are noise: the others feed their band-passes the saws, a little noise at most (noise through
+ * a band-pass that sways is wind, under whatever else plays). From a stream of its own: the rest of the song as it
+ * was */
 static void atmos_kind(wz_track_t *tr)
 {
     static const uint8_t GAIN[6] = {95, 88, 99, 108, 126, 167};   /* (each kind level with the others: tools/balance.py) */
@@ -782,19 +784,19 @@ static void atmos_kind(wz_track_t *tr)
         break;
     case 2:
         jit(tr, P_E0, 20, 45), jit(tr, P_E1, 10, 30), jit(tr, P_E2, 75, 95), jit(tr, P_E3, 20, 40);
-        jit(tr, P_E6, 30, 60), jit(tr, P_MOD, 30, 60);
+        jit(tr, P_E5, 92, 100), jit(tr, P_E6, 30, 60), jit(tr, P_MOD, 30, 60);
         break;
     case 3:                            /* (GRIT 18..32: a click in 256 samples, about 190 a second) */
         jit(tr, P_E0, 50, 85), jit(tr, P_E1, 10, 30), jit(tr, P_E2, 65, 85), jit(tr, P_E3, 15, 35);
-        jit(tr, P_E5, 50, 75), jit(tr, P_E6, 25, 50), jit(tr, P_E7, 18, 32), jit(tr, P_MOD, 20, 40);
+        jit(tr, P_E5, 85, 95), jit(tr, P_E6, 25, 50), jit(tr, P_E7, 18, 32), jit(tr, P_MOD, 20, 40);
         break;
     case 4:                            /* (the band-passes where a voice's first two formants are; MOTION turns it) */
         jit(tr, P_E0, 15, 45), jit(tr, P_E1, 25, 50), jit(tr, P_E2, 5, 20), jit(tr, P_E3, 35, 60);
-        jit(tr, P_E5, 85, 100), jit(tr, P_E6, 30, 55), jit(tr, P_MOD, 30, 60);
+        jit(tr, P_E5, 92, 100), jit(tr, P_E6, 30, 55), jit(tr, P_MOD, 30, 60);
         break;
     default:
         jit(tr, P_E0, 40, 75), jit(tr, P_E1, 10, 30), jit(tr, P_E2, 5, 20), jit(tr, P_E3, 80, 100);
-        jit(tr, P_E5, 85, 100), jit(tr, P_E6, 25, 45), jit(tr, P_MOD, 20, 50);
+        jit(tr, P_E5, 96, 100), jit(tr, P_E6, 25, 45), jit(tr, P_MOD, 20, 50);   /* (resonant: noise at all whistles) */
         break;
     }
     set(tr, P_E4, rn(0, 4) * 100 / 6 + 8);   /* (the drone's interval: a fifth, an octave, a fourth, a seventh or a
