@@ -46,7 +46,7 @@ and LOW CUT for the bar before the bass and the kick go over to the next song.
 
 ## MASTER
 
-![The MASTER page: a curve over the low-to-high sounds, the WIDTH bar, the strip of the eleven tracks, the GLUE bar, and the knobs Filter HP 8, Tone BRIGHT 16, Glue 40 and Width 120%](../img/screen-master.png "MASTER")
+![The MASTER page: a curve over the low-to-high sounds, rising from the left, and behind it two glowing hills, the low one cut on its left by the curve, the WIDTH bar, the strip of the eleven tracks, the GLUE bar, and the knobs Filter HP 8, Tone BRIGHT 16, Glue 40 and Width 120%](../img/screen-master.png "MASTER")
 
 MASTER is FX's second page: press FX again (or OCT- or OCT+) on FX to reach it, and press FX on MASTER to go back. Holding
 FX and pressing a white key keeps an effect on here too, and the page stays.
@@ -62,8 +62,9 @@ MASTER shapes the whole mix.
 - **K4 WIDTH.** How wide the stereo is: MONO at 0, 100% in the middle (as it is), up to 200%. The low end stays in the
   middle however wide it gets.
 
-The page shows a curve of FILTER and TONE over the low-to-high sounds, the WIDTH bar, the strip of the eleven tracks and
-the GLUE bar.
+The page shows a curve of FILTER and TONE over the low-to-high sounds and, behind it, the tracks where they sit from low
+to high, as loud as they play now and as the curve lets them through: what FILTER and TONE take away, you see go. Then
+the WIDTH bar, the strip of the eleven tracks and the GLUE bar.
 
 On MASTER the white keys play the sixteen effects exactly as on FX (hold; FX and a key to keep), and the black keys mute
 and unmute the tracks, as on FX. An effect you hold or kept on FX goes on when you move to MASTER.

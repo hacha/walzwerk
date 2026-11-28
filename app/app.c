@@ -3207,8 +3207,12 @@ static void draw_mutes(void)
 }
 
 /* MASTER: above, the mix's curve from 20 Hz to 20 kHz as FILTER and TONE shape it (-24 .. +12 dB, a faint line at
- * 0); WIDTH's spread from left to right (a point: mono); the mutes; above K3 and K4, how far GLUE turns the mix down
- * now (12 dB) */
+ * 0), and behind it the tracks where they sit, low to high, as loud as they play now (their meters), through the
+ * curve: what FILTER and TONE take away shows; WIDTH's spread from left to right (a point: mono); the mutes; above K3
+ * and K4, how far GLUE turns the mix down now (12 dB) */
+/* where each track sits: its middle (octaves above 20 Hz) and half its width (octaves) */
+static const uint8_t SIT_O8[WZ_NTRACK][2] = {   /* (in eighths of an octave) */
+    {11, 10}, {17, 11}, {50, 13}, {72, 10}, {69, 11}, {67, 13}, {28, 10}, {58, 13}, {48, 16}, {39, 13}, {54, 20}};
 static void draw_master(void)
 {
     enum { X0 = 8, W = 224, Y0 = 6, H = 66 };
@@ -3218,23 +3222,41 @@ static void draw_master(void)
     const int hot1 = plat_ms() - ui.turned_at[0] < 600u || plat_ms() - ui.turned_at[1] < 600u;
     wz_filt_t lp = {WZ_F_LP, 18000.0f * fm_exp2f(-6.9f * lpc), 0.9f + 1.2f * lpc, 0.0f, 0.0f},
               hp = {WZ_F_HP, 20.0f * fm_exp2f(7.0f * hpc), 0.8f + 0.6f * hpc, 0.0f, 0.0f};
-    int i, py = -1, w, x;
+    int i, py = -1, w, x, t;
     static const uint16_t TICK[3] = {100, 1000, 10000};
+    static float dbs[W];
+    for (i = 0; i < W; i++) {
+        const float hz = 20.0f * fm_exp2f(9.9658f * (float)i / (float)(W - 1)), xx = hz / 700.0f,
+                    d = 1.0f / (1.0f + xx * xx), re = gh + (gl - gh) * d, im = -(gl - gh) * xx * d;
+        float db = 3.0103f * fm_log2f(re * re + im * im);
+        if (lpc > 0.0f)
+            db += wz_filter_db(&lp, hz);
+        if (hpc > 0.0f)
+            db += wz_filter_db(&hp, hz);
+        dbs[i] = db;
+        {                              /* (the tracks here: each a hill, together as one; through the curve) */
+            const float o8 = 8.0f * 9.9658f * (float)i / (float)(W - 1);
+            float none = 1.0f, a;
+            int h;
+            for (t = 0; t < WZ_NTRACK; t++) {
+                const float d = (o8 - (float)SIT_O8[t][0]) / (float)SIT_O8[t][1];
+                if (d > -1.0f && d < 1.0f && wz_st.meter[t])
+                    none *= 1.0f - (float)wz_st.meter[t] * (1.0f / 255.0f) * (1.0f - d * d) * (1.0f - d * d);
+            }
+            a = fm_minf(1.5f * (1.0f - none) * fm_minf(fm_exp2f(db * 0.1661f), 1.4f), 1.0f);
+            h = clampi((int)(a * (float)(H - 4)), 0, H - 2);
+            if (h > 0)
+                cv_rect(X0 + i, Y0 + H - h, 1, h, mix565(C_BLACK, heat(50 + (int)(a * 130.0f)), 185));
+        }
+    }
     cv_rect(X0, Y0 + H * 12 / 36, W, 1, C_FAINT);   /* (0 dB) */
     for (i = 0; i < 3; i++) {
         x = X0 + (int)((float)W * fm_log2f((float)TICK[i] / 20.0f) / 9.9658f);
         cv_rect(x, Y0, 1, H, C_LANE);
     }
     for (i = 0; i < W; i++) {
-        const float hz = 20.0f * fm_exp2f(9.9658f * (float)i / (float)(W - 1)), xx = hz / 700.0f,
-                    d = 1.0f / (1.0f + xx * xx), re = gh + (gl - gh) * d, im = -(gl - gh) * xx * d;
-        float db = 3.0103f * fm_log2f(re * re + im * im);
-        int y;
-        if (lpc > 0.0f)
-            db += wz_filter_db(&lp, hz);
-        if (hpc > 0.0f)
-            db += wz_filter_db(&hp, hz);
-        y = Y0 + clampi((int)((12.0f - db) * (float)(H - 1) / 36.0f + 0.5f), 0, H - 1);
+        const float db = dbs[i];
+        const int y = Y0 + clampi((int)((12.0f - db) * (float)(H - 1) / 36.0f + 0.5f), 0, H - 1);
         if (py >= 0 && py != y)        /* (a steep fall drawn whole) */
             cv_rect(X0 + i, py < y ? py : y, 1, (py < y ? y - py : py - y) + 1, hot1 ? C_HOT : C_ORANGE);
         cv_rect(X0 + i, y, 1, 2, hot1 ? C_HOT : C_ORANGE);
