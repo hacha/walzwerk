@@ -1538,7 +1538,7 @@ static void knob_turn(int k, int e)
         arc_has = 1, arc_shape = ARC_DRAWN;
         break;
     }
-    case PG_ARC * 4 + 0: {             /* SHAPE: a shape, its sixteen heights; left of the first, the arc as last drawn */
+    case PG_ARC * 4 + 0: {             /* SHAPE: a shape, its sixteen heights; left of them, the arc as last drawn */
         int j;
         arc_shape = clampi(arc_shape + (e > 0 ? 1 : -1), arc_has ? ARC_DRAWN : 0, WZ_NARC - 1);
         if (arc_shape == ARC_DRAWN)
