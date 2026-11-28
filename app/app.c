@@ -2104,12 +2104,14 @@ static void button_up(int b, uint32_t held_ms)
     }
 }
 
+static uint32_t in_events;             /* (a key or button pressed, a knob turned: the intro ends) */
 static void input(void)
 {
     uint32_t btn = plat_buttons(), k, now = plat_ms(), keys;
     int32_t e;
     touch_poll();                      /* the sensed keys' presses and velocities */
     keys = touch_keys();
+    in_events += (keys & ~ui.keys) || (btn & ~ui.btn);
     for (k = 0; k < NKEYS; k++) {
         uint32_t bit = 1u << k;
         if ((keys & bit) && !(ui.keys & bit)) {
@@ -2139,13 +2141,17 @@ static void input(void)
         }
     }
     for (k = 0; k < 4u; k++)
-        if ((e = plat_enc(EN_K1 + (int)k)) != 0)
+        if ((e = plat_enc(EN_K1 + (int)k)) != 0) {
+            in_events++;
             knob_turn((int)k, (int)e);
+        }
     if ((e = plat_enc(EN_ALGO)) != 0) {
+        in_events++;
         select_track(ui.track + (int)e);
         app_say("TRACK", wz_track_name(ui.track));
     }
     if ((e = plat_enc(EN_SELECT)) != 0) {
+        in_events++;
         if (ui.page == PG_STEP || ui.page == PG_LOCK) {   /* along the sequence: the step, the window with it */
             ui.step = clampi(ui.step + spun((int)e, spin_pace(SPIN_SELECT, (int)e), 4), 0, part_len(sel_tr()) - 1);
             ui.win[ui.track] = ui.step / 16;
@@ -2153,7 +2159,7 @@ static void input(void)
         } else if (ui.page == PG_TRIG || (ui.page == PG_ARP && pitched(ui.track)))   /* (the step along) */
             win_step((int)e);
     }
-    if ((e = plat_enc(EN_PRESET)) != 0)
+    if ((e = plat_enc(EN_PRESET)) != 0 && ++in_events)
         preset_turn(clampi(ui.preset + spun((int)e, spin_pace(SPIN_PRESET, (int)e), 8), back_has ? P_BACK : 0, NPRESET - 1),
                     now);
     if (ui.preset_shown && now - ui.preset_at > 900u) {   /* PRESETS left a moment: taken */
@@ -3741,37 +3747,141 @@ static void draw_main(uint32_t now)
     cv_blit(0, 32);
 }
 
-/* the boot's screen: black, the name white-hot, under it a strip glowing from ember to white between two steel
- * rolls (a rolling mill's pass) */
-void app_splash(void)
+/* ---------------------------------------------------------------- intro --- */
+/* the boot's pass through the mill, 2.9 s (any key, button or knob ends it, and does what it does): two steel rolls
+ * turning, the name cold above them; a glowing slab comes in from the left, is bitten and leaves the rolls as a thin
+ * strip, white-hot at the bite and cooling to its end, sparks thrown off; the name's letters heat white as the pass
+ * goes under them and cool to orange; TECHNO under the rolls; it all fades, then the pages. The white keys' lights
+ * follow the heat. The splash is its frame at 0.4 s, so the boot's screen runs on into it */
+enum { INTRO_FROM = 400, INTRO_MS = 2900, IN_GAP = 126, IN_R = 30 };
+static int intro_on;
+static uint32_t intro_t0;
+static int32_t in_oy;                  /* (the band drawn: its first screen row) */
+static uint32_t in_fade;               /* (the whole picture's light, 0..255) */
+static uint16_t in_c(uint16_t c) { return in_fade >= 255u ? c : mix565(C_BLACK, c, (int)in_fade); }
+static void in_rect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c) { cv_rect(x, y - in_oy, w, h, in_c(c)); }
+
+/* where the pass has got to over the name (its heat's front, a screen x) */
+static int32_t in_front(uint32_t t) { return t < 700u ? -1000 : (int32_t)((t - 700u) * 3u / 10u) + 20; }
+
+/* a roll: a steel disc lit from above, its face's three marks turning (dir: which way), the strip's glow on its edge
+ * at the bite (glow 0..255, below: the lower roll) */
+static void in_roll(int32_t cy, float ang, int below, int glow)
 {
-    int b, x, y;
-    for (b = 0; b < 2; b++) {
-        cv_begin(240, 120, C_BLACK);
-        if (b == 0) {
-            int32_t w = text_w(&FONT_L, "WALZWERK");
-            cv_text((240 - w) / 2, 70, &FONT_L, "WALZWERK", C_HOT);
-        } else {
-            for (x = 0; x < 240; x++) {   /* the strip: hottest where it leaves the rolls */
-                int d = x < 120 ? 120 - x : x - 120, h = 255 - d * 2;
-                cv_rect(x, 34, 1, 5, heat(h < 40 ? 40 : h));
-            }
-            for (y = -12; y <= 12; y++) {   /* the rolls: two steel discs, touching the strip above and below */
-                int r = 12 * 12 - y * y, hw = 0;
-                uint16_t c = y < -8 || y > 8 ? C_FAINT : y < -3 ? C_STEEL : mix565(C_STEEL, C_LABEL, 60);
-                while ((hw + 1) * (hw + 1) <= r)
-                    hw++;
-                cv_rect(120 - hw, 21 + y, 2 * hw + 1, 1, c);
-                cv_rect(120 - hw, 52 + y, 2 * hw + 1, 1, c);
-            }
-            {
-                int32_t w = text_w(&FONT_XS, "TECHNO");
-                cv_text((240 - w) / 2, 80, &FONT_XS, "TECHNO", C_LABEL);
-            }
-        }
-        cv_blit(0, b * 120);
+    int32_t y, k;
+    for (y = -IN_R; y <= IN_R; y++) {
+        int32_t hw = 0, r2 = IN_R * IN_R - y * y, lit = below ? 150 - (y + IN_R) * 80 / (2 * IN_R)
+                                                              : 230 - (y + IN_R) * 160 / (2 * IN_R);
+        uint16_t c;
+        while ((hw + 1) * (hw + 1) <= r2)
+            hw++;
+        c = mix565(C_FAINT, C_LABEL, lit < 0 ? 0 : lit > 255 ? 255 : lit);
+        if (glow && (below ? y < -IN_R + 10 : y > IN_R - 10))   /* (the bite's heat on its edge) */
+            c = mix565(c, C_ORANGE, glow * (10 - (below ? y + IN_R : IN_R - y)) / 14);
+        in_rect(120 - hw, cy + y, 2 * hw + 1, 1, hw > 1 ? C_FAINT : C_DARK);
+        if (hw > 2)
+            in_rect(120 - hw + 1, cy + y, 2 * hw - 1, 1, c);
+    }
+    for (k = 0; k < 64; k++) {         /* (a groove round the face, and its six bolts turning) */
+        const float a = (float)k * 0.0981748f;
+        in_rect(120 + (int32_t)(fm_cosf(a) * (float)(IN_R - 11)), cy + (int32_t)(fm_sinf(a) * (float)(IN_R - 11)), 1,
+                1, C_STEEL);
+    }
+    for (k = 0; k < 6; k++) {
+        const float a = ang + (float)k * 1.0471976f;
+        in_rect(119 + (int32_t)(fm_cosf(a) * (float)(IN_R - 6)), cy - 1 + (int32_t)(fm_sinf(a) * (float)(IN_R - 6)),
+                3, 3, C_DARK);
+    }
+    for (y = -6; y <= 6; y++) {        /* (the axle) */
+        int32_t hw = 0;
+        while ((hw + 1) * (hw + 1) <= 36 - y * y)
+            hw++;
+        in_rect(120 - hw, cy + y, 2 * hw + 1, 1, y < -2 ? C_STEEL : C_DARK);
     }
 }
+
+static void intro_band(uint32_t t)
+{
+    const float ang = (float)t * 0.0055f;
+    const int32_t front = in_front(t), slab = t < 300u ? -200 : (int32_t)((t - 300u) / 5u) - 40,
+                  strip = t < 900u ? 120 : 120 + (int32_t)((t - 900u) / 5u);
+    const int glow = t < 860u ? 0 : t < 1100u ? (int)((t - 860u) * 255u / 240u) : 255;
+    const char *const NAME = "WALZWERK";
+    int32_t x, i, nx;
+    char ch[2] = {0, 0};
+    in_rect(0, IN_GAP + 8, 240, 1, C_FAINT);   /* (the table the strip runs on) */
+    for (x = 0; x < slab && x < 104; x++) {   /* (the slab: thick, hotter towards the rolls, lit along its top) */
+        const int h = 150 + (int)x * 50 / 104;
+        in_rect(x, IN_GAP - 7, 1, 15, heat(h));
+        in_rect(x, IN_GAP - 7, 1, 1, heat(h + 40));
+        in_rect(x, IN_GAP + 7, 1, 1, heat(h - 50));
+    }
+    for (x = 120; x < strip && x < 240; x++) {   /* (the strip: white at the bite, cooling to its end) */
+        const int32_t h = 255 - (x - 120) * 3 / 2;
+        in_rect(x, IN_GAP - 2, 1, 4, heat(h < 70 ? 70 : h));
+    }
+    in_roll(IN_GAP - 2 - IN_R, ang, 0, glow);
+    in_roll(IN_GAP + 2 + IN_R, -ang, 1, glow);
+    if (glow) {                        /* (the bite: a white-hot glow) */
+        int32_t dy;
+        for (dy = -5; dy <= 5; dy++) {
+            const int32_t hw = 14 - dy * dy / 2;
+            in_rect(121 - hw / 2, IN_GAP + dy, hw, 1, heat((255 - (dy < 0 ? -dy : dy) * 30) * glow / 255));
+        }
+    }
+    for (i = 0; i < 44; i++) {         /* (sparks off the bite) */
+        const uint32_t born = 950u + (uint32_t)i * 30u, hsh = (uint32_t)i * 2654435761u;
+        if (t > born && t - born < 480u) {
+            const float a = (float)(t - born), u1 = (float)(hsh >> 24) * (1.0f / 256.0f),
+                        u2 = (float)((hsh >> 16) & 255u) * (1.0f / 256.0f), vx = 0.06f + 0.22f * u1,
+                        vy = (i & 3) == 3 ? 0.04f * u2 : -(0.04f + 0.24f * u2);
+            const int32_t sx = 124 + (int32_t)(vx * a), sy = IN_GAP + (int32_t)(vy * a + 0.00035f * a * a);
+            in_rect(sx, sy, (i & 1) + 1, (i & 2) ? 2 : 1, heat(270 - (int)(a * 0.38f)));
+        }
+    }
+    nx = (240 - text_w(&FONT_L, NAME)) / 2;   /* (the name: cold steel, heated letter by letter as the pass goes) */
+    for (i = 0; NAME[i]; i++) {
+        const int32_t w = text_w(&FONT_L, (ch[0] = NAME[i], ch)), mid = nx + w / 2;
+        uint16_t c = C_FAINT;
+        if (front > mid) {
+            const int32_t age = (front - mid) * 10 / 3, h = 255 - (age > 900 ? 900 : age) * 45 / 900;
+            c = age < 120 ? mix565(C_FAINT, C_HOT, (int)(age * 255 / 120)) : heat((int)h);
+        }
+        if (in_oy == 0)
+            cv_text(nx, 18, &FONT_L, ch, in_c(c));
+        nx += w;
+    }
+    if (in_oy == 120 && t > 1500u) {   /* (TECHNO, under the rolls) */
+        const int32_t w = text_w(&FONT_XS, "TECHNO");
+        cv_text((240 - w) / 2, 206 - 120, &FONT_XS, "TECHNO",
+                in_c(mix565(C_BLACK, C_LABEL, t > 1900u ? 255 : (int)((t - 1500u) * 255u / 400u))));
+    }
+}
+
+/* the intro's frame at t ms: the screen in two bands; the white keys lit where the heat is */
+static void intro_draw(uint32_t t)
+{
+    uint32_t keys = 0, dimk = 0;
+    int32_t i, front = in_front(t);
+    in_fade = t < 2600u ? 255u : t < INTRO_MS ? (INTRO_MS - t) * 255u / (INTRO_MS - 2600u) : 0u;
+    for (in_oy = 0; in_oy < 240; in_oy += 120) {
+        cv_begin(240, 120, C_BLACK);
+        intro_band(t);
+        cv_blit(0, (uint32_t)in_oy);
+    }
+    in_oy = 0, in_fade = 255u;
+    for (i = 0; i < 16; i++) {         /* (a key a fifteenth of the screen: lit as the front passes, then dim) */
+        const int32_t kx = 8 + i * 15;
+        if (front > kx && front - kx < 75 && t < 2600u)
+            keys |= 1u << WK[i];
+        else if (front > kx && t < 2600u)
+            dimk |= 1u << WK[i];
+    }
+    plat_lights(0, keys, 0, dimk, set.lights);
+}
+
+/* the boot's screen: the intro's frame at 0.4 s (the rolls, the name cold) */
+void app_splash(void) { intro_draw(INTRO_FROM); }
 
 /* the rule and the knobs: the page, where it is among its button's, the track; the four values */
 static void draw_knobs(uint32_t now)
@@ -3900,7 +4010,11 @@ static void lights(uint32_t now)
 void app_ui_init(void)
 {
     touch_on(1);
-    lcd_fill(0, 0, 240, 240, C_BLACK);
+#ifdef PLAT_HOST
+    lcd_fill(0, 0, 240, 240, C_BLACK);   /* (the host: no splash, no intro; the command intro starts it) */
+#else
+    intro_on = 1, intro_t0 = plat_ms() - INTRO_FROM;   /* (the splash runs on into the intro) */
+#endif
 }
 
 void app_init(void)
@@ -3946,9 +4060,17 @@ static void songs_frame(void)
 
 void app_frame(void)
 {
-    uint32_t now = plat_ms(), t;
+    uint32_t now = plat_ms(), t, ev = in_events;
     seq_fit();                         /* (a song loaded or moved to may have changed the track's length) */
     input();
+    if (intro_on) {                    /* (the intro, until it ends or anything is touched) */
+        if (in_events == ev && now - intro_t0 < INTRO_MS) {
+            intro_draw(now - intro_t0);
+            return;
+        }
+        intro_on = 0;
+        lcd_fill(0, 0, 240, 240, C_BLACK);
+    }
     if (ui.page != PG_STEP)            /* (STEP's toggle: only for a step its key chose there) */
         ui.step_keyed = 0;
     rec_frame();
@@ -4118,6 +4240,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "splash")) {      /* the boot's screen, drawn now (the host boots without it) */
         app_splash();
+        return 1;
+    }
+    if (!strcmp(cmd, "intro")) {       /* the intro from its start, as at boot (the host boots without it) */
+        intro_on = 1, intro_t0 = plat_ms() - INTRO_FROM;
         return 1;
     }
     if (!strcmp(cmd, "wild")) {        /* wild SEED: both songs' every value, step and lock at random, often at its
