@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# LFO 2: LFO's second page, its four values as LFO 1's; on one goal the two add; a song saved before it (form 4) comes
+# back with LFO 2 still and its locks as they were
+wait 2500
+tap HOME
+turn K4 -1
+expect mode 0
+tapkey b3
+expect track 3
+# LFO again: LFO 2; OCT round the two
+tap LFO
+expect page 8
+tap LFO
+expect page 16
+tap OCT+
+expect page 8
+tap OCT-
+expect page 16
+tap LFO
+expect page 8
+tap LFO
+expect page 16
+# HAT's TONE at 60 (its LFO 1 still), LFO 2 a square of 16 bars on it, 40 deep: up 20 for its first 8 bars
+tap EDIT
+turn K1 -100
+turn K1 60
+expect par0 60
+tap LFO
+expect page 8
+turn K4 -100
+expect par3 0
+tap LFO
+expect page 16
+turn K1 8
+turn K2 4
+expect par1 >60
+expect par2 0
+turn K4 40
+expect par3 40
+tap PLAY
+wait 1500
+expect live0 80
+# LFO 1 the same: the two add
+tap LFO
+expect page 8
+turn K1 8
+turn K2 -10
+turn K2 4
+turn K4 40
+wait 300
+expect live0 100
+# LFO 2 on LEVEL: TONE has LFO 1's alone
+tap LFO
+expect page 16
+turn K3 3
+expect par3 40
+wait 300
+expect live0 80
+tap PLAY
+wait 1000
+# saved before LFO 2 (form 4): LFO 2 still, LFO 1 and a lane's locks kept
+tap LFO
+tap LFO
+expect page 16
+turn K3 -3
+expect par3 40
+tap SEQ
+tap SEQ
+tap SEQ
+tap SEQ
+expect page 15
+turn K1 1
+expect lock0 0
+tap SEQ
+expect page 2
+tap SEQ
+tap SEQ
+expect page 4
+turn K1 30
+tap SAVE
+wait 200
+expect preset 0
+turn PRESET 1
+wait 1200
+turn PRESET -1
+wait 1200
+expect preset 0
+tapkey b3
+tap LFO
+tap LFO
+expect par3 40
+oldsave 1 47 4
+turn PRESET 1
+wait 1200
+turn PRESET -1
+wait 1200
+tapkey b3
+tap LFO
+tap LFO
+expect page 16
+expect par3 0
+tap LFO
+expect page 8
+expect par3 40
+tap SEQ
+tap SEQ
+tap SEQ
+expect lock0 0
+expect lanelocks 1

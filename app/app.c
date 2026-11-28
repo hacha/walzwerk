@@ -21,7 +21,7 @@
  *                     K3 Clear (the lane), K4 Lane
  *   EDIT     1, 2     the selected track's sound: eight values, four a page
  *   ENV               Attack, Decay, and the envelope that moves its pitch or its filter (how far, how long)
- *   LFO               Rate (a sixteenth to sixteen bars), Shape, Dest (where it goes), Depth
+ *   LFO      1, 2     Rate (a sixteenth to sixteen bars), Shape, Dest (where it goes), Depth; two on one goal add
  *   SEL      MIX      the eleven side by side: the selected one's Level, Pan, Echo, Reverb; black keys: the tracks muted
  *                     and back
  *   FX                K1..K4 Echo time, Feedback, Reverb size, Rumble (above them ECHO and REVERB, what comes back
@@ -192,22 +192,25 @@ static void gen_preset(wz_song_t *s, int p)
     gen_style_k(s, st, k);
     song_title(s->name, st, n, 0);
 }
-/* forms 0..2 (WZ_SONG_MAGIC_V2): 20 values a track, the song in two halves of V2_SONG / 2 */
-#define V2_TRACK ((uint32_t)sizeof(wz_track_t) - (WZ_NPAR - WZ_NPAR_V2))
-#define V2_SONG ((uint32_t)offsetof(wz_song_t, tr) + WZ_NTRACK * V2_TRACK)
-/* a form 0..2 song read into s (V2_SONG bytes from its start): each track widened to WZ_NPAR values, the new ones as a
- * new song has them (the sound as it was), from the last track back (each lands at or past where it was) */
-static void v2_widen(wz_song_t *s)
+/* the older forms: forms 0..2 (WZ_SONG_MAGIC_V2) 20 values a track, forms 3..4 (WZ_SONG_MAGIC_V3) 27; each song in two
+ * halves of OLD_SONG / 2 */
+#define OLD_TRACK(np) ((uint32_t)sizeof(wz_track_t) - (uint32_t)(WZ_NPAR - (np)))
+#define OLD_SONG(np) ((uint32_t)offsetof(wz_song_t, tr) + WZ_NTRACK * OLD_TRACK(np))
+#define V2_SONG OLD_SONG(WZ_NPAR_V2)
+/* an older song read into s (OLD_SONG(np) bytes from its start): each track widened from np to WZ_NPAR values, the new
+ * ones as a new song has them (the sound as it was), from the last track back (each lands at or past where it was) */
+static void old_widen(wz_song_t *s, int np)
 {
     uint8_t *b = (uint8_t *)s->tr;
+    const uint32_t ot = OLD_TRACK(np);
     int t, i;
     for (t = WZ_NTRACK - 1; t >= 0; t--) {
-        uint8_t *src = b + (uint32_t)t * V2_TRACK, *dst = b + (uint32_t)t * (uint32_t)sizeof(wz_track_t);
-        for (i = (int)(V2_TRACK - WZ_NPAR_V2); i-- > 0;)   /* (back to front: dst is at or past src) */
-            dst[WZ_NPAR + i] = src[WZ_NPAR_V2 + i];
-        for (i = WZ_NPAR_V2; i-- > 0;)
+        uint8_t *src = b + (uint32_t)t * ot, *dst = b + (uint32_t)t * (uint32_t)sizeof(wz_track_t);
+        for (i = (int)(ot - (uint32_t)np); i-- > 0;)   /* (back to front: dst is at or past src) */
+            dst[WZ_NPAR + i] = src[np + i];
+        for (i = np; i-- > 0;)
             dst[i] = src[i];
-        for (i = WZ_NPAR_V2; i < WZ_NPAR; i++)
+        for (i = np; i < WZ_NPAR; i++)
             dst[i] = (uint8_t)wz_par_default(t, i);
     }
 }
@@ -217,16 +220,18 @@ static int user_load(int u, wz_song_t *s)
     uint32_t rest = (uint32_t)sizeof(wz_song_t) - HALF;
     if (plat_store_head((uint32_t)(OBJ_SONG0 + 2 * u), s, 32) != 32)
         return -1;
-    if (s->magic == WZ_SONG_MAGIC_V2) {   /* (an older form: its halves as long as they were, then widened) */
-        if (plat_store_load((uint32_t)(OBJ_SONG0 + 2 * u), p, V2_SONG / 2u) != (int)(V2_SONG / 2u))
+    if (s->magic == WZ_SONG_MAGIC_V2 || s->magic == WZ_SONG_MAGIC_V3) {   /* (an older form: its halves as long
+                                                                           * as they were, then widened) */
+        const int v2 = s->magic == WZ_SONG_MAGIC_V2, np = v2 ? WZ_NPAR_V2 : WZ_NPAR_V3;
+        const uint32_t len = OLD_SONG(np);
+        if (plat_store_load((uint32_t)(OBJ_SONG0 + 2 * u), p, len / 2u) != (int)(len / 2u))
             return -1;
-        if (plat_store_load((uint32_t)(OBJ_SONG0 + 2 * u + 1), p + V2_SONG / 2u, V2_SONG - V2_SONG / 2u) !=
-            (int)(V2_SONG - V2_SONG / 2u))
+        if (plat_store_load((uint32_t)(OBJ_SONG0 + 2 * u + 1), p + len / 2u, len - len / 2u) != (int)(len - len / 2u))
             return -1;
-        v2_widen(s);
+        old_widen(s, np);
         s->magic = WZ_SONG_MAGIC;
-        if (s->ver > 2)
-            s->ver = 2;
+        if (s->ver > (v2 ? 2 : 4))
+            s->ver = (uint8_t)(v2 ? 2 : 4);
     } else {
         if (plat_store_load((uint32_t)(OBJ_SONG0 + 2 * u), p, HALF) != (int)HALF)
             return -1;
@@ -332,7 +337,7 @@ static void user_scan(void)
         user_has[u] = 0;
         rinfo[u].ok = 0;
         if (plat_store_head((uint32_t)(OBJ_SONG0 + 2 * u), s, 32) == 32 &&
-            (s->magic == WZ_SONG_MAGIC || s->magic == WZ_SONG_MAGIC_V2)) {
+            (s->magic == WZ_SONG_MAGIC || s->magic == WZ_SONG_MAGIC_V3 || s->magic == WZ_SONG_MAGIC_V2)) {
             user_has[u] = 1;
             user_style[u] = (uint8_t)(s->style < WZ_NSTYLE ? s->style : 0);
             for (i = 0; i < 11; i++)
@@ -345,11 +350,11 @@ static void user_scan(void)
 /* --------------------------------------------------------------------- UI --- */
 /* (ENV 2 and 3 last: the pages before keep their numbers; a button's pages follow each other in this order) */
 enum { PG_HOME, PG_AUTO, PG_TRIG, PG_STEP, PG_LOCK, PG_EDIT1, PG_EDIT2, PG_ENV, PG_LFO, PG_MIX, PG_FX, PG_ARP, PG_GLO,
-       PG_ENV2, PG_ENV3, PG_LANES, NPAGE };
-static const char *const PAGE_NAME[NPAGE] = {"HOME", "AUTO", "TRIG", "STEP", "LOCK", "EDIT 1", "EDIT 2", "ENV 1", "LFO",
-                                             "MIX", "FX", "ARP", "GLOBAL", "ENV 2", "ENV 3", "LANES"};
+       PG_ENV2, PG_ENV3, PG_LANES, PG_LFO2, NPAGE };
+static const char *const PAGE_NAME[NPAGE] = {"HOME", "AUTO", "TRIG", "STEP", "LOCK", "EDIT 1", "EDIT 2", "ENV 1",
+                                             "LFO 1", "MIX", "FX", "ARP", "GLOBAL", "ENV 2", "ENV 3", "LANES", "LFO 2"};
 static const uint8_t PAGE_BTN[NPAGE] = {B_HOME, B_HOME, B_SEQ, B_SEQ, B_SEQ, B_EDIT, B_EDIT, B_ENV, B_LFO, B_SEL, B_FX,
-                                        B_ARP, B_GLO, B_ENV, B_ENV, B_SEQ};
+                                        B_ARP, B_GLO, B_ENV, B_ENV, B_SEQ, B_LFO};
 
 static struct {
     int page, track, step, lane;         /* the page, the selected track, STEP's step, LOCK's lane */
@@ -535,6 +540,7 @@ static int knob_par(int page, int k)
     case PG_ENV2: return k == 0 ? P_MATK : k == 1 ? P_MTIME : k == 2 ? P_MOD : P_MTGT;
     case PG_ENV3: return k == 0 ? P_MATK2 : k == 1 ? P_MTIME2 : k == 2 ? P_MOD2 : P_MTGT2;
     case PG_LFO: return P_LRATE + k;
+    case PG_LFO2: return P_LRATE2 + k;
     case PG_MIX: return P_LEVEL + k;
     default: return -1;
     }
@@ -551,11 +557,11 @@ static int bin(int v, int n)
  * interval, the LFO's rate, shape and goal); 0: a level */
 static int par_places(int t, int p)
 {
-    if (p == P_LRATE)
+    if (p == P_LRATE || p == P_LRATE2)
         return 9;
-    if (p == P_LSHAPE)
+    if (p == P_LSHAPE || p == P_LSHAPE2)
         return WZ_NLSHAPE;
-    if (p == P_LDEST)
+    if (p == P_LDEST || p == P_LDEST2)
         return WZ_NLDEST;
     if (t == T_STAB && p == P_E0)
         return 8;
@@ -597,11 +603,11 @@ static int echo_step(int v, int e)
 static void par_text(int t, int p, int v, char *out)
 {
     out[0] = 0;
-    if (p == P_LRATE)
+    if (p == P_LRATE || p == P_LRATE2)
         text_cat(out, RATE_NAME[bin(v, 9)]);
-    else if (p == P_LSHAPE)
+    else if (p == P_LSHAPE || p == P_LSHAPE2)
         text_cat(out, SHAPE_NAME[bin(v, 6)]);
-    else if (p == P_LDEST)
+    else if (p == P_LDEST || p == P_LDEST2)
         text_cat(out, DEST_NAME[bin(v, 8)]);
     else if (p == P_PAN) {
         if (v == 50)
@@ -648,6 +654,8 @@ static const char *knob_label(int page, int k)
     if (page == PG_ENV || page == PG_ENV2 || page == PG_ENV3)   /* (the page tells which envelope; LOCK's lanes
                                                                    * name them whole: wz_par_name) */
         return L[page][k];
+    if (page == PG_LFO2)               /* (the same: named as LFO 1's) */
+        return wz_par_name(ui.track, P_LRATE + k);
     if (p >= 0)
         return wz_par_name(ui.track, p);
     if (page == PG_ARP && !pitched(ui.track))
@@ -1809,8 +1817,8 @@ static void key_down(uint32_t key, int vel)
             wz.fx_held |= 1u << w;
         }
         break;
-    case PG_EDIT1: case PG_EDIT2: case PG_ENV: case PG_ENV2: case PG_ENV3: case PG_LFO: case PG_MIX: case PG_ARP:
-    case PG_LANES:
+    case PG_EDIT1: case PG_EDIT2: case PG_ENV: case PG_ENV2: case PG_ENV3: case PG_LFO: case PG_LFO2: case PG_MIX:
+    case PG_ARP: case PG_LANES:
         audition(w, vel);
         break;
     default: break;
@@ -2788,8 +2796,9 @@ static void draw_gauges(uint32_t now, int y0)
         int p = knob_par(ui.page, k), y = y0 + k * 19, v = p >= 0 ? sel_tr()->par[p] : 0;
         int hot = now - ui.turned_at[k] < 600u;
         cv_text(8, y, &FONT_T, knob_label(ui.page, k), hot ? C_HOT : C_LABEL);
-        if (p == P_LSHAPE || p == P_LDEST) {   /* a choice: its places, the chosen one lit */
-            int n = p == P_LSHAPE ? WZ_NLSHAPE : WZ_NLDEST, at = bin(v, n), i, w = (110 + 2) / n;
+        if (p == P_LSHAPE || p == P_LDEST || p == P_LSHAPE2 || p == P_LDEST2) {   /* a choice: its places, the
+                                                                                     * chosen one lit */
+            int n = p == P_LSHAPE || p == P_LSHAPE2 ? WZ_NLSHAPE : WZ_NLDEST, at = bin(v, n), i, w = (110 + 2) / n;
             for (i = 0; i < n; i++)
                 cv_rect(76 + i * w, y + 3, w - 2, 6, i == at ? (hot ? C_HOT : C_ORANGE) : C_LANE);
         } else
@@ -2962,23 +2971,32 @@ static void draw_env(uint32_t now)
     }
 }
 
-static void draw_lfo(void)
+/* LFO 1 or 2: its shape, four cycles, taller as it is deeper; the other one, if it moves anything, dotted behind it */
+static void draw_lfo(int w)
 {
     const wz_track_t *tr = sel_tr();
-    int i, shape = bin(tr->par[P_LSHAPE], 6), depth = tr->par[P_LDEPTH];
-    for (i = 0; i < 200; i++) {
-        float ph = (float)(i % 50) / 50.0f, v;
-        switch (shape) {
-        case LS_SINE: v = fm_sinf(ph * 6.2831853f); break;
-        case LS_TRI: v = ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph; break;
-        case LS_DOWN: v = 1.0f - 2.0f * ph; break;
-        case LS_UP: v = 2.0f * ph - 1.0f; break;
-        case LS_SQUARE: v = ph < 0.5f ? 1.0f : -1.0f; break;
-        default: v = (float)(((i / 12) * 7919) % 200 - 100) * 0.01f; break;
-        }
-        cv_rect(20 + i, 50 - (int)(v * 16.0f * (0.15f + 0.85f * (float)depth * 0.01f)), 1, 2, heat(140 + depth));
-    }
+    int i, j;
     cv_rect(20, 51, 200, 1, C_FAINT);
+    for (j = 1; j >= 0; j--) {         /* (the other first: this one over it) */
+        const int base = (w ^ j) ? P_LRATE2 : P_LRATE, shape = bin(tr->par[base + 1], 6), depth = tr->par[base + 3];
+        if (j && !depth)
+            continue;
+        for (i = 0; i < 200; i++) {
+            float ph = (float)(i % 50) / 50.0f, v;
+            if (j && i % 3)
+                continue;
+            switch (shape) {
+            case LS_SINE: v = fm_sinf(ph * 6.2831853f); break;
+            case LS_TRI: v = ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph; break;
+            case LS_DOWN: v = 1.0f - 2.0f * ph; break;
+            case LS_UP: v = 2.0f * ph - 1.0f; break;
+            case LS_SQUARE: v = ph < 0.5f ? 1.0f : -1.0f; break;
+            default: v = (float)(((i / 12) * 7919) % 200 - 100) * 0.01f; break;
+            }
+            cv_rect(20 + i, 50 - (int)(v * 16.0f * (0.15f + 0.85f * (float)depth * 0.01f)), j ? 2 : 1, 2,
+                    j ? C_STEEL : heat(140 + depth));
+        }
+    }
 }
 
 static void draw_mix(void)
@@ -3426,7 +3444,7 @@ static void draw_main(uint32_t now)
     case PG_LANES: draw_track_title(); draw_lock_lanes(now); break;
     case PG_EDIT1: case PG_EDIT2: draw_edit(now); break;
     case PG_ENV: case PG_ENV2: case PG_ENV3: draw_track_title(); draw_env(now); break;
-    case PG_LFO: draw_track_title(); draw_lfo(); draw_gauges(now, 72); break;
+    case PG_LFO: case PG_LFO2: draw_track_title(); draw_lfo(ui.page == PG_LFO2); draw_gauges(now, 72); break;
     case PG_MIX: draw_mix(); break;
     case PG_FX: draw_fx(); break;
     case PG_ARP:
@@ -3780,31 +3798,32 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     if (!strcmp(cmd, "oldsave")) {     /* oldsave U E5 [FORM]: U's saved song as an older build saved it: its form
                                         * FORM (0: before SOURCE, E5 the AIR; 1: before the pad and glass, E5 SOURCE's
                                         * old 0..100; 2: before ENV 2's target and ENV 3), each track's 20 values and
-                                        * the old magic, in halves of the old length; 3: with the ENVs' VELs, as
-                                        * long as now */
-        static uint8_t old[V2_SONG];
+                                        * the old magic; 3: with the ENVs' VELs, 4: before LFO 2, each track's 27
+                                        * values and theirs; in halves of the old length */
+        static uint8_t old[OLD_SONG(WZ_NPAR_V3)];
         const uint8_t *nw = (const uint8_t *)&song_io;
-        int u = a ? atoi(a) - 1 : 0, t;
+        int u = a ? atoi(a) - 1 : 0, t, np;
+        uint32_t len;
         if (u < 0 || u >= NUSER || user_load(u, &song_io) != 0)
             return printf("oldsave: no song in U%d\n", u + 1), 1;
         song_io.ver = (uint8_t)(c ? atoi(c) : 0);
         song_io.tr[T_ATMOS].par[P_E5] = (uint8_t)(b ? atoi(b) : 30);
-        if (song_io.ver >= 3)          /* (form 3: as long as now, only its number older) */
-            return user_save(u, &song_io), 1;
-        song_io.magic = WZ_SONG_MAGIC_V2;
+        np = song_io.ver >= 3 ? WZ_NPAR_V3 : WZ_NPAR_V2;
+        len = OLD_SONG(np);
+        song_io.magic = song_io.ver >= 3 ? WZ_SONG_MAGIC_V3 : WZ_SONG_MAGIC_V2;
         for (t = 0; t < (int)offsetof(wz_song_t, tr); t++)
             old[t] = nw[t];
         for (t = 0; t < WZ_NTRACK; t++) {
             const uint8_t *src = nw + offsetof(wz_song_t, tr) + (uint32_t)t * (uint32_t)sizeof(wz_track_t);
-            uint8_t *dst = old + offsetof(wz_song_t, tr) + (uint32_t)t * V2_TRACK;
+            uint8_t *dst = old + offsetof(wz_song_t, tr) + (uint32_t)t * OLD_TRACK(np);
             uint32_t i;
-            for (i = 0; i < WZ_NPAR_V2; i++)
+            for (i = 0; i < (uint32_t)np; i++)
                 dst[i] = src[i];
-            for (i = 0; i < V2_TRACK - WZ_NPAR_V2; i++)
-                dst[WZ_NPAR_V2 + i] = src[WZ_NPAR + i];
+            for (i = 0; i < OLD_TRACK(np) - (uint32_t)np; i++)
+                dst[np + i] = src[WZ_NPAR + i];
         }
-        plat_store_save((uint32_t)(OBJ_SONG0 + 2 * u), old, V2_SONG / 2u);
-        plat_store_save((uint32_t)(OBJ_SONG0 + 2 * u + 1), old + V2_SONG / 2u, V2_SONG - V2_SONG / 2u);
+        plat_store_save((uint32_t)(OBJ_SONG0 + 2 * u), old, len / 2u);
+        plat_store_save((uint32_t)(OBJ_SONG0 + 2 * u + 1), old + len / 2u, len - len / 2u);
         return 1;
     }
     if (!strcmp(cmd, "splash")) {      /* the boot's screen, drawn now (the host boots without it) */
@@ -3965,7 +3984,10 @@ int app_expect(const char *what, int *got)
         for (i = 0; i < WZ_STEPS; i++)
             m += sel_tr()->step[i].note;
         *got = m;
-    } else if (!strcmp(what, "lock0"))
+    } else if (!strncmp(what, "live", 4) && what[4] >= '0' && what[4] <= '7' && !what[5])   /* the selected track's
+                                                                                              * sound value as it plays */
+        *got = wz_st.live[ui.track][what[4] - '0'];
+    else if (!strcmp(what, "lock0"))
         *got = sel_tr()->lock_par[0] == WZ_NOLOCK ? -1 : sel_tr()->lock_par[0];
     else if (!strcmp(what, "rec"))
         *got = rec.state;

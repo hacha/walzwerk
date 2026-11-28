@@ -21,8 +21,8 @@ enum { T_KICK, T_LOW, T_CLAP, T_HAT, T_OPEN, T_RIDE, T_TOM, T_METAL, T_LOOP, T_S
 #define WZ_NOLOCK 0xFFu
 
 /* a track's values: EDIT's eight (two pages), ENV's (ENV 1: ATTACK, DECAY, VEL; ENV 2 and 3: an envelope each,
- * AMOUNT, TIME, TARGET, VEL), LFO's four, MIX's four; the ones after REVERB came with ENV 2's target and ENV 3 (form 3:
- * the older ones keep their numbers, locks name them) */
+ * AMOUNT, TIME, TARGET, VEL), LFO 1's four, MIX's four; the ones after REVERB came with ENV 2's target and ENV 3 (form
+ * 3), LFO 2's last (form 5): the older ones keep their numbers, locks name them */
 enum {
     P_E0, P_E1, P_E2, P_E3, P_E4, P_E5, P_E6, P_E7,
     P_ATK, P_DEC, P_MOD, P_MTIME,
@@ -31,9 +31,10 @@ enum {
     P_FREE,                            /* (unused: form 3's ENV 1 VEL, let go in form 4) */
     P_MTGT, P_MATK,                    /* ENV 2's target (a place of the track's, wz_target), its ATTACK */
     P_MOD2, P_MTIME2, P_MTGT2, P_MATK2,   /* ENV 3: the same four */
+    P_LRATE2, P_LSHAPE2, P_LDEST2, P_LDEPTH2,   /* LFO 2: as LFO 1's (on the same goal, the two add) */
     WZ_NPAR
 };
-enum { LD_TONE, LD_DECAY, LD_PITCH, LD_LEVEL, LD_PAN, LD_ECHO, LD_MOD, LD_DRIVE, WZ_NLDEST };   /* the LFO's goals */
+enum { LD_TONE, LD_DECAY, LD_PITCH, LD_LEVEL, LD_PAN, LD_ECHO, LD_MOD, LD_DRIVE, WZ_NLDEST };   /* the LFOs' goals */
 enum { LS_SINE, LS_TRI, LS_DOWN, LS_UP, LS_SQUARE, LS_RANDOM, WZ_NLSHAPE };
 
 typedef struct {
@@ -56,11 +57,13 @@ typedef struct {
 
 enum { ST_HYPNOTIC, ST_DEEP, ST_GROOVE, ST_INDUSTRIAL, ST_ACID, ST_MINIMAL, WZ_NSTYLE };
 enum { SC_MINOR, SC_PHRYGIAN, SC_DORIAN, SC_HARMONIC, SC_PENTA, WZ_NSCALE };
-#define WZ_SONG_MAGIC 0x32575A57u      /* "WZW2": form 3, each track's values 27 (an older build finds no song) */
+#define WZ_SONG_MAGIC 0x33575A57u      /* "WZW3": form 5, each track's values 31 (an older build finds no song) */
+#define WZ_SONG_MAGIC_V3 0x32575A57u   /* "WZW2": forms 3..4, 27 values a track */
 #define WZ_SONG_MAGIC_V2 0x31575A57u   /* "WZW1": forms 0..2, 20 values a track */
-#define WZ_SONG_VER 4                  /* 4: the ENVs' VELs gone, ENV 2's and 3's ATTACK in their places; 3: ENV 2's
-                                        * target, ENV 3, the velocities (P_FREE..); 2: ATMOS's SOURCE on
-                                        * past the saws, to the pad and glass (1: 0..100 noise .. saws; 0: AIR) */
+#define WZ_SONG_VER 5                  /* 5: LFO 2 (P_LRATE2..); 4: the ENVs' VELs gone, ENV 2's and 3's ATTACK in
+                                        * their places; 3: ENV 2's target, ENV 3, the velocities (P_FREE..); 2: ATMOS's
+                                        * SOURCE on past the saws, to the pad and glass (1: 0..100 noise .. saws; 0: AIR) */
+#define WZ_NPAR_V3 27                  /* (a track's values in forms 3..4) */
 #define WZ_NPAR_V2 20                  /* (a track's values in forms 0..2) */
 typedef struct {
     uint32_t magic;
