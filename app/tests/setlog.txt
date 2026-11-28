@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# AUTO's strip of the set's songs: a set left for FLOW and begun again starts its strip again (its first song at the
+# arc's start, not where the last set was); LENGTH turned in a set keeps the songs played where they were
+wait 2500
+turn K4 1
+expect mode 2
+tap PLAY
+wait 180000
+expect setlogn 1
+expect setlog0 <3
+turn K4 -1
+expect mode 1
+wait 2000
+turn K4 1
+expect mode 2
+wait 2000
+expect setlogn 1
+expect setlog0 <3
+wait 600000
+expect setlogn >1
+tap HOME
+turn K1 -1
+wait 500
+shot setlog30.png
+turn K1 2
+wait 500
+shot setlog90.png
+expect setlog0 <3
+expect nonfinite 0

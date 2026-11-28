@@ -1522,7 +1522,7 @@ static void knob_turn(int k, int e)
         const int c = ui.arc_col & 15;
         const float to = (float)clampi((int)(arc_f[c] + 0.5f) + spun(e, pace, 4), 0, 100), d = to - arc_f[c];
         float w = 1.0f;
-        int j;
+        int j, moved = 0;
         arc_f[c] = to;
         for (j = 1; j < 16; j++) {
             w *= 0.4f;
@@ -1533,9 +1533,16 @@ static void knob_turn(int k, int e)
             if (c + j < 16)
                 arc_f[c + j] = clamp100f(arc_f[c + j] + d * w);
         }
-        for (j = 0; j < 16; j++)
-            arc_drawn[j] = wz.arc[j] = (uint8_t)(arc_f[j] + 0.5f);
-        arc_has = 1, arc_shape = ARC_DRAWN;
+        for (j = 0; j < 16; j++) {
+            const uint8_t a = (uint8_t)(arc_f[j] + 0.5f);
+            moved |= a != wz.arc[j];
+            wz.arc[j] = a;
+        }
+        if (moved) {                   /* (turned past its end, nothing moved: the drawing kept, the shape too) */
+            for (j = 0; j < 16; j++)
+                arc_drawn[j] = wz.arc[j];
+            arc_has = 1, arc_shape = ARC_DRAWN;
+        }
         break;
     }
     case PG_ARC * 4 + 0: {             /* SHAPE: a shape, its sixteen heights; left of them, the arc as last drawn */
@@ -3503,29 +3510,35 @@ static void clock_cat(char *t, uint32_t s, int hours)
     int_cat(t, (int32_t)x);
 }
 
-/* AUTO PLAY's songs in the set so far: when each began (the set's seconds) and its style, for AUTO's strip under the
- * arc; kept a frame at a time (set_log), a new set starting it again */
+/* AUTO PLAY's songs in the set so far: where on the arc each began (in rounds of it: endless, an hour a round, the
+ * rounds counted here) and its style, for AUTO's strip under the arc, as the columns (LENGTH turned in a set moves
+ * the arc still to come, not where the songs played began); kept a frame at a time (set_log), a new set starting it
+ * again */
 enum { SET_LOG = 48 };
-static struct { uint32_t at[SET_LOG]; uint8_t style[SET_LOG], n, song; } setlog;
+static struct { float at[SET_LOG], p; uint32_t laps, sec; uint8_t style[SET_LOG], n, song; } setlog;
 static void set_log(void)
 {
     const int run = wz.mode == MODE_AUTO && wz.playing;
     const uint8_t sn = wz_st.song_n;
-    if (!run || !sn) {
-        if (!run)
-            setlog.song = 0;
+    const uint32_t sec = wz_st.set_sec;
+    const float p = wz_st.set_pos;
+    if (!run) {
+        setlog.song = 0;
         return;
     }
-    if (sn == setlog.song)
+    if (!setlog.song || sec < setlog.sec)   /* (a new set; its first frame may still show the last set's time) */
+        setlog.n = 0, setlog.laps = 0, setlog.song = 0;
+    else if (p < setlog.p - 0.5f)      /* (endless: the next hour) */
+        setlog.laps++;
+    setlog.sec = sec, setlog.p = p;
+    if (!sn || sn == setlog.song)      /* (the count is a byte: 0 once in 256 songs, the song before going on) */
         return;
-    if (sn < setlog.song || !setlog.song)   /* (a new set) */
-        setlog.n = 0;
     if (setlog.n == SET_LOG) {         /* (a long one: the oldest go) */
         memmove(setlog.at, setlog.at + 1, (SET_LOG - 1) * sizeof setlog.at[0]);
         memmove(setlog.style, setlog.style + 1, SET_LOG - 1);
         setlog.n--;
     }
-    setlog.at[setlog.n] = wz_st.set_sec;
+    setlog.at[setlog.n] = (float)setlog.laps + p;
     setlog.style[setlog.n++] = cur_song()->style;
     setlog.song = sn;
 }
@@ -3578,7 +3591,7 @@ static void draw_auto(void)
 {
     enum { Y1 = 110, HT = 74, SY = Y1 + 3 };
     const int run = wz.mode == MODE_AUTO && wz.playing, endless = (wz.auto_len & 3u) == 3u;
-    const uint32_t len = SET_LEN_S[wz.auto_len & 3u], sec = run ? wz_st.set_sec : 0u, W = 16 * AR_CW;
+    const uint32_t len = SET_LEN_S[wz.auto_len & 3u], W = 16 * AR_CW;
     char t[40];
     int i;
     arc_head();
@@ -3598,16 +3611,18 @@ static void draw_auto(void)
     arc_columns(Y1, HT, -1, 0);
     cv_rect(AR_X0, SY, (int)W, 3, C_LANE);
     if (run) {                         /* (the songs so far: endless, the hour now in, as the columns) */
-        const uint32_t base = endless ? sec / 3600u * 3600u : 0u;
+        const float base = (float)setlog.laps, now = base + wz_st.set_pos;
         for (i = 0; i < setlog.n; i++) {
-            const uint32_t a = setlog.at[i], b = i + 1 < setlog.n ? setlog.at[i + 1] : sec;
+            const float a = setlog.at[i], b = i + 1 < setlog.n ? setlog.at[i + 1] : now;
             int32_t xa, xb;
-            if (b <= base)
+            if (b < base)
                 continue;
-            xa = AR_X0 + (int32_t)((uint64_t)((a > base ? a : base) - base) * W / len);
-            xb = AR_X0 + (int32_t)((uint64_t)(b - base) * W / len);
+            xa = AR_X0 + (int32_t)(((a > base ? a : base) - base) * (float)W);
+            xb = AR_X0 + (int32_t)((b - base) * (float)W);
             if (xb > AR_X0 + (int32_t)W)
                 xb = AR_X0 + (int32_t)W;
+            if (xa > xb)
+                xa = xb;
             cv_rect(xa, SY, xb - xa > 1 ? xb - xa : 1, 3, i + 1 == setlog.n ? C_ORANGE
                                                           : mix565(C_LANE, C_STEEL, (i & 1) ? 110 : 60));
             if (a >= base)
@@ -3866,7 +3881,7 @@ static void draw_home_pic(void)
     {
         enum { CX = 64, CY = 74, CH = 46, WX = 128, WW = 104 };
         const float drv = (float)v * 0.01f, md = v > 30 ? (float)(v - 30) * (1.0f / 70.0f) : 0.0f,
-                    mdg = 1.0f + 0.6f * md, mdo = (1.0f + 0.25f * md) / mdg;
+                    mdg = 1.0f + 0.6f * md, mdo = (1.0f + 0.25f * md) / mdg, mdw = md * (2.0f - md);
         int32_t py = 0, pw = 0;
         cv_rect(CX - CH, CY, 2 * CH, 1, C_FAINT);
         cv_rect(CX, CY - CH, 1, 2 * CH, C_FAINT);
@@ -3874,7 +3889,7 @@ static void draw_home_pic(void)
         for (i = -CH; i <= CH; i++) {  /* (the curve: the drums' drive, then the mix's; in -1.6 .. 1.6) */
             const float in = (float)i * (1.6f / (float)CH),
                         d = soft3((1.0f + 1.5f * drv) * in) / (1.0f + 0.5f * drv),
-                        o = md > 0.0f ? soft3(mdg * d) * mdo : d;
+                        o = d + mdw * (soft3(mdg * d) * mdo - d);   /* (as the bus: blended in) */
             const int32_t y = CY - (int32_t)(o * ((float)CH / 1.6f));
             cv_rect(CX + i, CY - i, 1, 1, C_STEEL);   /* (as it is) */
             if (i > -CH)
@@ -3884,7 +3899,7 @@ static void draw_home_pic(void)
         for (i = 0; i < WW; i++) {     /* (a loud wave, and what comes out) */
             const float in = 1.5f * fm_sinf((float)i * (6.2831853f / (float)WW)),
                         d = soft3((1.0f + 1.5f * drv) * in) / (1.0f + 0.5f * drv),
-                        o = md > 0.0f ? soft3(mdg * d) * mdo : d;
+                        o = d + mdw * (soft3(mdg * d) * mdo - d);   /* (as the bus: blended in) */
             const int32_t yi = CY - (int32_t)(in * ((float)CH / 1.6f)), y = CY - (int32_t)(o * ((float)CH / 1.6f));
             cv_rect(WX + i, yi, 1, 1, C_STEEL);
             if (i)
@@ -3944,7 +3959,12 @@ static void draw_main(uint32_t now)
  * follow the heat. The splash is its frame at 0.4 s, so the boot's screen runs on into it */
 enum { INTRO_FROM = 400, INTRO_MS = 3600, INTRO_FADE = 3250, IN_GAP = 126, IN_R = 30 };
 static int intro_on;
-static uint32_t intro_t0;
+static uint32_t intro_t0, intro_ev;    /* (its start; the touches counted then: one more ends it) */
+
+static void intro_start(void)
+{
+    intro_on = 1, intro_t0 = plat_ms() - INTRO_FROM, intro_ev = in_events;
+}
 static int32_t in_oy;                  /* (the band drawn: its first screen row) */
 static uint32_t in_fade;               /* (the whole picture's light, 0..255) */
 static uint16_t in_c(uint16_t c) { return in_fade >= 255u ? c : mix565(C_BLACK, c, (int)in_fade); }
@@ -4202,7 +4222,13 @@ void app_ui_init(void)
 #if defined(PLAT_HOST) && !defined(PLAT_WEB)
     lcd_fill(0, 0, 240, 240, C_BLACK);   /* (the host's scripts: no splash, no intro; the command intro starts it) */
 #else
-    intro_on = 1, intro_t0 = plat_ms() - INTRO_FROM;   /* (the splash runs on into the intro; the browser's too) */
+    static int again;                  /* (called again after a restore, an install, an OTA that came back: their
+                                        * messages, not the intro) */
+    if (again)
+        intro_on = 0, lcd_fill(0, 0, 240, 240, C_BLACK);
+    else
+        intro_start();                 /* (the splash runs on into the intro; the browser's too) */
+    again = 1;
 #endif
 }
 
@@ -4249,11 +4275,11 @@ static void songs_frame(void)
 
 void app_frame(void)
 {
-    uint32_t now = plat_ms(), t, ev = in_events;
+    uint32_t now = plat_ms(), t;
     seq_fit();                         /* (a song loaded or moved to may have changed the track's length) */
     input();
     if (intro_on) {                    /* (the intro, until it ends or anything is touched) */
-        if (in_events == ev && now - intro_t0 < INTRO_MS) {
+        if (in_events == intro_ev && now - intro_t0 < INTRO_MS) {   /* (touches are mostly read between frames) */
             intro_draw(now - intro_t0);
             return;
         }
@@ -4438,7 +4464,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         return 1;
     }
     if (!strcmp(cmd, "intro")) {       /* the intro from its start, as at boot (the host boots without it) */
-        intro_on = 1, intro_t0 = plat_ms() - INTRO_FROM;
+        intro_start();
         return 1;
     }
     if (!strcmp(cmd, "wild")) {        /* wild SEED: both songs' every value, step and lock at random, often at its
@@ -4628,6 +4654,12 @@ int app_expect(const char *what, int *got)
         *got = ui.arc_col;
     else if (!strcmp(what, "arcshape"))   /* ARC: SHAPE's place (-1: DRAWN) */
         *got = arc_shape;
+    else if (!strcmp(what, "intro"))      /* the boot's intro playing */
+        *got = intro_on;
+    else if (!strcmp(what, "setlogn"))    /* AUTO's strip: the songs logged in the set */
+        *got = setlog.n;
+    else if (!strcmp(what, "setlog0"))    /* AUTO's strip: where the first began, in 1000ths of the arc */
+        *got = setlog.n ? (int32_t)(setlog.at[0] * 1000.0f + 0.5f) : -1;
     else if (!strncmp(what, "arc", 3) && what[3] >= '0' && what[3] <= '9' &&
              (!what[4] || (what[4] >= '0' && what[4] <= '9' && !what[5])))   /* arc0..arc15: a column's height */
         *got = wz.arc[atoi(what + 3) & 15];

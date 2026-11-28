@@ -761,11 +761,11 @@ static void bus(float *l, float *r, uint32_t n)
     float fb = 0.85f * (float)wz.fxk[1] * 0.01f, rfb = 0.3f + 0.18f * (float)wz.fxk[2] * 0.01f, rdamp = 0.45f;
     /* HOME's SPACE: the echo's and the reverb's return, none at 0, as they are at 50, 1.6x at 100 (and past 50 the
      * tracks send more: params). DRIVE: the drums' sum driven, and past 30 the whole mix too, the kick with it (at
-     * 100 1.6 times into the soft clip, the quiet parts 1.25x: the peaks held, the mix denser) */
+     * 100 1.6 times into the soft clip, the quiet parts 1.25x: the peaks held, the mix denser; from 30 blended in) */
     float elp = 0.35f, drv = (float)wz.macro[2] * 0.01f,
           space = wz.macro[1] >= 50 ? 0.4f + 1.2f * (float)wz.macro[1] * 0.01f : (float)wz.macro[1] * 0.02f;
     const float md = wz.macro[2] > 30 ? (float)(wz.macro[2] - 30) * (1.0f / 70.0f) : 0.0f, mdg = 1.0f + 0.6f * md,
-                mdo = (1.0f + 0.25f * md) / mdg;
+                mdo = (1.0f + 0.25f * md) / mdg, mdw = md * (2.0f - md);   /* (mdw: how much of it, from 0 gently) */
     const float kg = (ke->gl + ke->gr) * 0.5f, duckd = 0.8f * EF[T_KICK].p[6];
     const float rum = EF[T_KICK].p[5] * (float)wz.fxk[3] * 0.01f, kecho = ke->ge, krev = ke->gv;
     float lpc, hpc, rin = 1.0f, em = 0.0f, rm = 0.0f, fld[2] = {0.0f, 0.0f}, flstep[2] = {0.0f, 0.0f};
@@ -1031,9 +1031,9 @@ static void bus(float *l, float *r, uint32_t n)
             ol = crush_h[0];
             or_ = crush_h[1];
         }
-        if (md > 0.0f) {               /* (DRIVE past 30: the whole mix) */
-            ol = clip3(mdg * ol) * mdo;
-            or_ = clip3(mdg * or_) * mdo;
+        if (md > 0.0f) {               /* (DRIVE past 30: the whole mix, blended in as it rises: no step at 31) */
+            ol += mdw * (clip3(mdg * ol) * mdo - ol);
+            or_ += mdw * (clip3(mdg * or_) * mdo - or_);
         }
         if (ms_on) {                   /* (MASTER on: its pass below) */
             l[i] = ol;

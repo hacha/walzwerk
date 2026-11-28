@@ -84,6 +84,17 @@ expect arc0 <10
 turn K1 -2
 expect arcshape -1
 expect arc9 75
+# a HEIGHT turn that moves nothing (a column at its end): the drawing kept, the shape too
+turn K1 4
+expect arcshape 3
+tapkey w12
+expect arc12 100
+turn K2 3
+expect arcshape 3
+turn K1 -4
+expect arcshape -1
+expect arc9 75
+tapkey w9
 # K4: MODE, as on HOME; the third knob nothing
 turn K3 5
 expect arc9 75

@@ -16,7 +16,7 @@ HOME has the lanes and four knobs.
   comes back. Up to 50 the echo and the reverb come back more and more, as each track sends them. Past 50, every track
   except the kick and the bass also sends more into them, so even dry parts get some room; at 100 the mix is very wet.
 - **K3 DRIVE.** How hard the drums are driven, 0 to 100 (default 30). Past 30 the whole mix (the kick and the synths
-  too) is driven as well, denser and rougher, without getting louder.
+  too) is driven as well, more and more as you turn, denser and rougher, without getting louder.
 - **K4 MODE.** MANUAL, FLOW or AUTO.
 
 While you turn SPACE or DRIVE, and for a moment after, the lanes give way to a picture of what it does. For SPACE it
