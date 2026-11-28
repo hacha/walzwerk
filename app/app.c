@@ -41,6 +41,7 @@
  * selected track, the knobs turned are written as locks at each step (the keys on TRIG as steps); held, the track's
  * locks gone. PLAY: play or stop.
  * On EDIT, ENV, LFO, MIX and ARP the white keys play the selected track (stopped too). */
+#include <stddef.h>
 #include "fastmath.h"
 #include "wz.h"
 
@@ -191,14 +192,47 @@ static void gen_preset(wz_song_t *s, int p)
     gen_style_k(s, st, k);
     song_title(s->name, st, n, 0);
 }
+/* forms 0..2 (WZ_SONG_MAGIC_V2): 20 values a track, the song in two halves of V2_SONG / 2 */
+#define V2_TRACK ((uint32_t)sizeof(wz_track_t) - (WZ_NPAR - WZ_NPAR_V2))
+#define V2_SONG ((uint32_t)offsetof(wz_song_t, tr) + WZ_NTRACK * V2_TRACK)
+/* a form 0..2 song read into s (V2_SONG bytes from its start): each track widened to WZ_NPAR values, the new ones as a
+ * new song has them (the sound as it was), from the last track back (each lands at or past where it was) */
+static void v2_widen(wz_song_t *s)
+{
+    uint8_t *b = (uint8_t *)s->tr;
+    int t, i;
+    for (t = WZ_NTRACK - 1; t >= 0; t--) {
+        uint8_t *src = b + (uint32_t)t * V2_TRACK, *dst = b + (uint32_t)t * (uint32_t)sizeof(wz_track_t);
+        for (i = (int)(V2_TRACK - WZ_NPAR_V2); i-- > 0;)   /* (back to front: dst is at or past src) */
+            dst[WZ_NPAR + i] = src[WZ_NPAR_V2 + i];
+        for (i = WZ_NPAR_V2; i-- > 0;)
+            dst[i] = src[i];
+        for (i = WZ_NPAR_V2; i < WZ_NPAR; i++)
+            dst[i] = (uint8_t)wz_par_default(t, i);
+    }
+}
 static int user_load(int u, wz_song_t *s)
 {
     uint8_t *p = (uint8_t *)s;
     uint32_t rest = (uint32_t)sizeof(wz_song_t) - HALF;
-    if (plat_store_load((uint32_t)(OBJ_SONG0 + 2 * u), p, HALF) != (int)HALF)
+    if (plat_store_head((uint32_t)(OBJ_SONG0 + 2 * u), s, 32) != 32)
         return -1;
-    if (plat_store_load((uint32_t)(OBJ_SONG0 + 2 * u + 1), p + HALF, rest) != (int)rest)
-        return -1;
+    if (s->magic == WZ_SONG_MAGIC_V2) {   /* (an older form: its halves as long as they were, then widened) */
+        if (plat_store_load((uint32_t)(OBJ_SONG0 + 2 * u), p, V2_SONG / 2u) != (int)(V2_SONG / 2u))
+            return -1;
+        if (plat_store_load((uint32_t)(OBJ_SONG0 + 2 * u + 1), p + V2_SONG / 2u, V2_SONG - V2_SONG / 2u) !=
+            (int)(V2_SONG - V2_SONG / 2u))
+            return -1;
+        v2_widen(s);
+        s->magic = WZ_SONG_MAGIC;
+        if (s->ver > 2)
+            s->ver = 2;
+    } else {
+        if (plat_store_load((uint32_t)(OBJ_SONG0 + 2 * u), p, HALF) != (int)HALF)
+            return -1;
+        if (plat_store_load((uint32_t)(OBJ_SONG0 + 2 * u + 1), p + HALF, rest) != (int)rest)
+            return -1;
+    }
     if (s->magic != WZ_SONG_MAGIC)
         return -1;
     if (s->ver < 1) {                  /* (saved before ATMOS's AIR became SOURCE: its noise, as it was; a lane on AIR
@@ -280,7 +314,8 @@ static void user_scan(void)
         wz_song_t *s = &song_io;
         user_has[u] = 0;
         rinfo[u].ok = 0;
-        if (plat_store_head((uint32_t)(OBJ_SONG0 + 2 * u), s, 32) == 32 && s->magic == WZ_SONG_MAGIC) {
+        if (plat_store_head((uint32_t)(OBJ_SONG0 + 2 * u), s, 32) == 32 &&
+            (s->magic == WZ_SONG_MAGIC || s->magic == WZ_SONG_MAGIC_V2)) {
             user_has[u] = 1;
             user_style[u] = (uint8_t)(s->style < WZ_NSTYLE ? s->style : 0);
             for (i = 0; i < 11; i++)
@@ -291,12 +326,13 @@ static void user_scan(void)
 }
 
 /* --------------------------------------------------------------------- UI --- */
+/* (ENV 2 and 3 last: the pages before keep their numbers; a button's pages follow each other in this order) */
 enum { PG_HOME, PG_AUTO, PG_TRIG, PG_STEP, PG_LOCK, PG_EDIT1, PG_EDIT2, PG_ENV, PG_LFO, PG_MIX, PG_FX, PG_ARP, PG_GLO,
-       NPAGE };
-static const char *const PAGE_NAME[NPAGE] = {"HOME", "AUTO", "TRIG", "STEP", "LOCK", "EDIT 1", "EDIT 2", "ENV", "LFO",
-                                             "MIX", "FX", "ARP", "GLOBAL"};
+       PG_ENV2, PG_ENV3, NPAGE };
+static const char *const PAGE_NAME[NPAGE] = {"HOME", "AUTO", "TRIG", "STEP", "LOCK", "EDIT 1", "EDIT 2", "ENV 1", "LFO",
+                                             "MIX", "FX", "ARP", "GLOBAL", "ENV 2", "ENV 3"};
 static const uint8_t PAGE_BTN[NPAGE] = {B_HOME, B_HOME, B_SEQ, B_SEQ, B_SEQ, B_EDIT, B_EDIT, B_ENV, B_LFO, B_SEL, B_FX,
-                                        B_ARP, B_GLO};
+                                        B_ARP, B_GLO, B_ENV, B_ENV};
 
 static struct {
     int page, track, step, lane;         /* the page, the selected track, STEP's step, LOCK's lane */
@@ -476,7 +512,9 @@ static int knob_par(int page, int k)
     switch (page) {
     case PG_EDIT1: return P_E0 + k;
     case PG_EDIT2: return P_E4 + k;
-    case PG_ENV: return P_ATK + k;
+    case PG_ENV: return k == 0 ? P_ATK : k == 1 ? P_DEC : k == 2 ? P_LVEL : -1;
+    case PG_ENV2: return k == 0 ? P_MOD : k == 1 ? P_MTIME : k == 2 ? P_MTGT : P_MVEL;
+    case PG_ENV3: return P_MOD2 + k;
     case PG_LFO: return P_LRATE + k;
     case PG_MIX: return P_LEVEL + k;
     default: return -1;
@@ -508,6 +546,8 @@ static int par_places(int t, int p)
         return 5;
     if (t == T_ATMOS && p == P_E4)
         return 6;
+    if (p == P_MTGT || p == P_MTGT2)
+        return wz_targets(t);
     return 0;
 }
 
@@ -548,6 +588,8 @@ static void par_text(int t, int p, int v, char *out)
         text_cat(out, O[bin(v, 4)]);
     } else if (t == T_CLAP && p == P_E2)
         int_text(1 + bin(v, 5), out);
+    else if (p == P_MTGT || p == P_MTGT2)
+        text_cat(out, wz_target_name(t, bin(v, wz_targets(t))));
     else if (t == T_ATMOS && p == P_E4) {   /* (as the engine's INTERVALS: semitones 7 12 5 10 3 0) */
         static const char *const I[6] = {"FIFTH", "OCTAVE", "FOURTH", "SEVENTH", "THIRD", "UNISON"};
         text_cat(out, I[bin(v, 6)]);
@@ -563,9 +605,13 @@ static const char *knob_label(int page, int k)
     static const char *const L[NPAGE][4] = {
         {"FILTER", "SPACE", "DRIVE", "MODE"}, {"LENGTH", "SEED", "HANDS", "MODE"},
         {"LENGTH", "ROTATE", "LATE", "SWING"}, {"VELOCITY", "CHANCE", "RATCHET", "NOTE"},
-        {"PARAM", "VALUE", "CLEAR", "LANE"}, {0}, {0}, {0}, {0}, {0},
-        {"TIME", "FEEDBACK", "SIZE", "RUMBLE"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "SWING", "LIGHTS", ""}};
+        {"PARAM", "VALUE", "CLEAR", "LANE"}, {0}, {0}, {"ATTACK", "DECAY", "VEL", ""}, {0}, {0},
+        {"TIME", "FEEDBACK", "SIZE", "RUMBLE"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "SWING", "LIGHTS", ""},
+        {"AMOUNT", "TIME", "TARGET", "VEL"}, {"AMOUNT", "TIME", "TARGET", "VEL"}};
     int p = knob_par(page, k);
+    if (page == PG_ENV || page == PG_ENV2 || page == PG_ENV3)   /* (the page tells which envelope; LOCK's lanes
+                                                                   * name them whole: wz_par_name) */
+        return L[page][k];
     if (p >= 0)
         return wz_par_name(ui.track, p);
     if (page == PG_ARP && !pitched(ui.track))
@@ -1673,7 +1719,7 @@ static void key_down(uint32_t key, int vel)
             wz.fx_held |= 1u << w;
         }
         break;
-    case PG_EDIT1: case PG_EDIT2: case PG_ENV: case PG_LFO: case PG_MIX: case PG_ARP:
+    case PG_EDIT1: case PG_EDIT2: case PG_ENV: case PG_ENV2: case PG_ENV3: case PG_LFO: case PG_MIX: case PG_ARP:
         audition(w, vel);
         break;
     default: break;
@@ -2767,7 +2813,7 @@ static void draw_main(uint32_t now)
     case PG_STEP: draw_step(); break;
     case PG_LOCK: draw_lock(); break;
     case PG_EDIT1: case PG_EDIT2: draw_edit(now); break;
-    case PG_ENV: draw_track_title(); draw_env(now); break;
+    case PG_ENV: case PG_ENV2: case PG_ENV3: draw_track_title(); draw_env(now); break;
     case PG_LFO: draw_track_title(); draw_lfo(); draw_gauges(now, 72); break;
     case PG_MIX: draw_mix(); break;
     case PG_FX: draw_fx(); break;
@@ -3101,13 +3147,29 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "oldsave")) {     /* oldsave U E5 [FORM]: U's saved song as an older build saved it: its form
                                         * FORM (0: before SOURCE, E5 the AIR; 1: before the pad and glass, E5 SOURCE's
-                                        * old 0..100) */
-        int u = a ? atoi(a) - 1 : 0;
+                                        * old 0..100; 2: before ENV 2's target and ENV 3), each track's 20 values and
+                                        * the old magic, in halves of the old length */
+        static uint8_t old[V2_SONG];
+        const uint8_t *nw = (const uint8_t *)&song_io;
+        int u = a ? atoi(a) - 1 : 0, t;
         if (u < 0 || u >= NUSER || user_load(u, &song_io) != 0)
             return printf("oldsave: no song in U%d\n", u + 1), 1;
         song_io.ver = (uint8_t)(c ? atoi(c) : 0);
         song_io.tr[T_ATMOS].par[P_E5] = (uint8_t)(b ? atoi(b) : 30);
-        user_save(u, &song_io);
+        song_io.magic = WZ_SONG_MAGIC_V2;
+        for (t = 0; t < (int)offsetof(wz_song_t, tr); t++)
+            old[t] = nw[t];
+        for (t = 0; t < WZ_NTRACK; t++) {
+            const uint8_t *src = nw + offsetof(wz_song_t, tr) + (uint32_t)t * (uint32_t)sizeof(wz_track_t);
+            uint8_t *dst = old + offsetof(wz_song_t, tr) + (uint32_t)t * V2_TRACK;
+            uint32_t i;
+            for (i = 0; i < WZ_NPAR_V2; i++)
+                dst[i] = src[i];
+            for (i = 0; i < V2_TRACK - WZ_NPAR_V2; i++)
+                dst[WZ_NPAR_V2 + i] = src[WZ_NPAR + i];
+        }
+        plat_store_save((uint32_t)(OBJ_SONG0 + 2 * u), old, V2_SONG / 2u);
+        plat_store_save((uint32_t)(OBJ_SONG0 + 2 * u + 1), old + V2_SONG / 2u, V2_SONG - V2_SONG / 2u);
         return 1;
     }
     if (!strcmp(cmd, "splash")) {      /* the boot's screen, drawn now (the host boots without it) */

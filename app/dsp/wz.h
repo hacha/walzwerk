@@ -20,12 +20,18 @@ enum { T_KICK, T_LOW, T_CLAP, T_HAT, T_OPEN, T_RIDE, T_TOM, T_METAL, T_LOOP, T_S
 #define WZ_NLOCK 4                     /* lock lanes a track */
 #define WZ_NOLOCK 0xFFu
 
-/* a track's values: EDIT's eight (two pages), ENV's four, LFO's four, MIX's four */
+/* a track's values: EDIT's eight (two pages), ENV's (ENV 1: ATTACK, DECAY, VEL; ENV 2 and 3: an envelope each,
+ * AMOUNT, TIME, TARGET, VEL), LFO's four, MIX's four; the ones after REVERB came with ENV 2's target and ENV 3 (form 3:
+ * the older ones keep their numbers, locks name them) */
 enum {
     P_E0, P_E1, P_E2, P_E3, P_E4, P_E5, P_E6, P_E7,
     P_ATK, P_DEC, P_MOD, P_MTIME,
     P_LRATE, P_LSHAPE, P_LDEST, P_LDEPTH,
     P_LEVEL, P_PAN, P_ECHO, P_REVERB,
+    P_LVEL,                            /* ENV 1: how much a hit's velocity sets its level (100: all of it) */
+    P_MTGT, P_MVEL,                    /* ENV 2's target (a place of the track's, wz_target), how much the velocity
+                                        * sets its depth */
+    P_MOD2, P_MTIME2, P_MTGT2, P_MVEL2,   /* ENV 3: the same four */
     WZ_NPAR
 };
 enum { LD_TONE, LD_DECAY, LD_PITCH, LD_LEVEL, LD_PAN, LD_ECHO, LD_MOD, LD_DRIVE, WZ_NLDEST };   /* the LFO's goals */
@@ -51,9 +57,11 @@ typedef struct {
 
 enum { ST_HYPNOTIC, ST_DEEP, ST_GROOVE, ST_INDUSTRIAL, ST_ACID, ST_MINIMAL, WZ_NSTYLE };
 enum { SC_MINOR, SC_PHRYGIAN, SC_DORIAN, SC_HARMONIC, SC_PENTA, WZ_NSCALE };
-#define WZ_SONG_MAGIC 0x31575A57u      /* "WZW1" */
-#define WZ_SONG_VER 2                  /* 2: ATMOS's SOURCE on past the saws, to the pad and glass (1: 0..100
-                                        * noise .. saws; 0: AIR) */
+#define WZ_SONG_MAGIC 0x32575A57u      /* "WZW2": form 3, each track's values 27 (an older build finds no song) */
+#define WZ_SONG_MAGIC_V2 0x31575A57u   /* "WZW1": forms 0..2, 20 values a track */
+#define WZ_SONG_VER 3                  /* 3: ENV 2's target, ENV 3, the velocities (P_LVEL..); 2: ATMOS's SOURCE on
+                                        * past the saws, to the pad and glass (1: 0..100 noise .. saws; 0: AIR) */
+#define WZ_NPAR_V2 20                  /* (a track's values in forms 0..2) */
 typedef struct {
     uint32_t magic;
     uint16_t bpm10;                    /* the tempo x10 */
@@ -163,6 +171,9 @@ void wz_touched(int track);
 /* names and ranges */
 const char *wz_track_name(int t);
 const char *wz_par_name(int t, int p);
+int wz_par_default(int t, int p);
+int wz_targets(int t);                 /* ENV 2 and 3's targets for track t: how many (P_MTGT's places) */
+const char *wz_target_name(int t, int i);
 const char *wz_style_name(int s);
 const char *wz_scale_name(int s);
 const char *wz_fx_name(int i);

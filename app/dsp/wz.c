@@ -50,12 +50,14 @@ static const char *const PNAME[WZ_NTRACK][12] = {
     {"CHORD", "CUTOFF", "RES", "DETUNE", "VOICES", "SPREAD", "DRIVE", "WAVE", "ATTACK", "DECAY", "ENV AMT", "ENV TIME"},
     {"COLOR", "MOTION", "DRONE", "RES", "TUNE", "SOURCE", "DARK", "GRIT", "ATTACK", "DECAY", "BLOOM", "BLM TIME"},
 };
-static const char *const PNAME_REST[8] = {"RATE", "SHAPE", "DEST", "DEPTH", "LEVEL", "PAN", "ECHO", "REVERB"};
+static const char *const PNAME_REST[WZ_NPAR - 12] = {"RATE", "SHAPE", "DEST", "DEPTH", "LEVEL", "PAN", "ECHO", "REVERB",
+                                                     "ENV1 VEL", "ENV2 TGT", "ENV2 VEL", "ENV3 AMT", "ENV3 TIME",
+                                                     "ENV3 TGT", "ENV3 VEL"};
 const char *wz_par_name(int t, int p)
 {
     if (t < 0 || t >= WZ_NTRACK || p < 0 || p >= WZ_NPAR)
         return "";
-    return p < 12 ? PNAME[t][p] : PNAME_REST[p - 12];
+    return p == P_MOD ? "ENV2 AMT" : p == P_MTIME ? "ENV2 TIME" : p < 12 ? PNAME[t][p] : PNAME_REST[p - 12];
 }
 static const char *const STYLE[WZ_NSTYLE] = {"HYPNOTIC", "DEEP", "HARD GROOVE", "INDUSTRIAL", "ACID",
                                               "MINIMAL"};
@@ -81,19 +83,21 @@ int wz_tone_par(int t) { return t >= 0 && t < WZ_NTRACK ? TONE_PAR[t] : 0; }
 
 /* each track's sound as it begins (gen.c moves it per song) */
 static const uint8_t DEF[WZ_NTRACK][WZ_NPAR] = {
-    /*        EDIT A           EDIT B           ENV              LFO             MIX */
-    /* KICK */ {40, 30, 35, 15, 20, 40, 60, 0, 0, 45, 55, 35, 50, 0, LD_TONE, 0, 85, 50, 0, 0},
-    /* LOW  */ {30, 40, 30, 20, 30, 40, 20, 0, 0, 30, 40, 30, 50, 0, LD_TONE, 0, 70, 50, 0, 5},
-    /* CLAP */ {45, 40, 50, 15, 10, 40, 30, 40, 0, 35, 20, 30, 50, 0, LD_TONE, 0, 55, 52, 10, 30},
-    /* HAT  */ {60, 50, 20, 50, 0, 10, 10, 0, 0, 25, 10, 20, 50, 0, LD_TONE, 0, 50, 58, 5, 10},
-    /* OPEN */ {50, 45, 25, 50, 10, 10, 0, 0, 0, 40, 10, 30, 50, 0, LD_TONE, 0, 45, 42, 10, 15},
-    /* RIDE */ {45, 30, 40, 55, 35, 0, 0, 0, 0, 50, 0, 20, 50, 0, LD_TONE, 0, 35, 62, 5, 20},
-    /* TOM  */ {35, 20, 30, 20, 60, 30, 20, 0, 0, 35, 40, 30, 50, 0, LD_TONE, 0, 50, 40, 15, 25},
-    /* METAL*/ {50, 40, 40, 10, 60, 30, 20, 40, 0, 30, 50, 30, 50, 0, LD_TONE, 0, 40, 65, 25, 30},
-    /* LOOP */ {20, 35, 55, 25, 20, 50, 40, 0, 0, 35, 45, 30, 50, 0, LD_TONE, 0, 50, 45, 25, 20},
-    /* STAB */ {0, 40, 25, 30, 100, 20, 10, 0, 0, 40, 40, 40, 50, 0, LD_TONE, 0, 40, 50, 45, 45},
-    /* ATMOS*/ {40, 30, 40, 40, 0, 0, 40, 0, 50, 70, 30, 50, 50, 0, LD_TONE, 0, 35, 50, 20, 60},
+    /*        EDIT A           EDIT B           ENV 1, 2         LFO             MIX           (form 3: VEL, ENV 2 TARGET VEL, ENV 3) */
+    /* KICK */ {40, 30, 35, 15, 20, 40, 60, 0, 0, 45, 55, 35, 50, 0, LD_TONE, 0, 85, 50, 0, 0, 100, 0, 0, 0, 30, 50, 0},
+    /* LOW  */ {30, 40, 30, 20, 30, 40, 20, 0, 0, 30, 40, 30, 50, 0, LD_TONE, 0, 70, 50, 0, 5, 100, 0, 0, 0, 30, 50, 0},
+    /* CLAP */ {45, 40, 50, 15, 10, 40, 30, 40, 0, 35, 20, 30, 50, 0, LD_TONE, 0, 55, 52, 10, 30, 100, 0, 0, 0, 30, 50, 0},
+    /* HAT  */ {60, 50, 20, 50, 0, 10, 10, 0, 0, 25, 10, 20, 50, 0, LD_TONE, 0, 50, 58, 5, 10, 100, 0, 0, 0, 30, 50, 0},
+    /* OPEN */ {50, 45, 25, 50, 10, 10, 0, 0, 0, 40, 10, 30, 50, 0, LD_TONE, 0, 45, 42, 10, 15, 100, 0, 0, 0, 30, 50, 0},
+    /* RIDE */ {45, 30, 40, 55, 35, 0, 0, 0, 0, 50, 0, 20, 50, 0, LD_TONE, 0, 35, 62, 5, 20, 100, 0, 0, 0, 30, 50, 0},
+    /* TOM  */ {35, 20, 30, 20, 60, 30, 20, 0, 0, 35, 40, 30, 50, 0, LD_TONE, 0, 50, 40, 15, 25, 100, 0, 0, 0, 30, 50, 0},
+    /* METAL*/ {50, 40, 40, 10, 60, 30, 20, 40, 0, 30, 50, 30, 50, 0, LD_TONE, 0, 40, 65, 25, 30, 100, 0, 0, 0, 30, 50, 0},
+    /* LOOP */ {20, 35, 55, 25, 20, 50, 40, 0, 0, 35, 45, 30, 50, 0, LD_TONE, 0, 50, 45, 25, 20, 100, 0, 0, 0, 30, 50, 0},
+    /* STAB */ {0, 40, 25, 30, 100, 20, 10, 0, 0, 40, 40, 40, 50, 0, LD_TONE, 0, 40, 50, 45, 45, 100, 0, 0, 0, 30, 50, 0},
+    /* ATMOS*/ {40, 30, 40, 40, 0, 0, 40, 0, 50, 70, 30, 50, 50, 0, LD_TONE, 0, 35, 50, 20, 60, 100, 0, 0, 0, 30, 50, 0},
 };
+int wz_par_default(int t, int p) { return t >= 0 && t < WZ_NTRACK && p >= 0 && p < WZ_NPAR ? DEF[t][p] : 0; }
+
 void wz_defaults(wz_track_t *tr, int t)
 {
     int i, k;
@@ -199,6 +203,12 @@ static uint8_t trig[WZ_NTRACK][NSEG], trv[WZ_NTRACK][NSEG];   /* this block's hi
 
 #include "voices.inc"
 
+int wz_targets(int t) { return t >= 0 && t < WZ_NTRACK ? TGT[t].n : 1; }
+const char *wz_target_name(int t, int i)
+{
+    return t >= 0 && t < WZ_NTRACK && i >= 0 && i < TGT[t].n ? TGT[t].name[i] : "";
+}
+
 void wz_env(int t, const uint8_t *par, wz_env_t *o)
 {
     static const char *const TARGET[WZ_NTRACK] = {"PITCH", "CUTOFF", "PITCH", "TONE", "TONE", "TONE", "PITCH",
@@ -214,8 +224,8 @@ void wz_env(int t, const uint8_t *par, wz_env_t *o)
     o->room = t == T_CLAP ? CLAP_ROOM_G * (float)par[P_E7] * 0.01f : 0.0f;
     o->room_tau = CLAP_ROOM_T0 + CLAP_ROOM_T1 * (float)par[P_E7] * 0.01f;
     o->mod_tau = tau_s(mt, ENV[t].mlo, ENV[t].mhi);
-    o->mod = t == T_KICK ? fm_log2f(1.0f + ENV[t].amt * m * m) : t == T_CLAP ? fm_log2f(1.0f + ENV[t].amt * m)
-           : t == T_ATMOS ? -ENV[t].amt * m : ENV[t].amt * m;
+    o->mod = t == T_KICK ? fm_log2f(1.0f + TGT[t].amt[0] * m * m) : t == T_CLAP ? fm_log2f(1.0f + TGT[t].amt[0] * m)
+           : t == T_ATMOS ? -TGT[t].amt[0] * m : TGT[t].amt[0] * m;
     o->target = TARGET[t];
     o->unit = t == T_METAL ? "" : "OCT";
 }
