@@ -77,7 +77,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         lr[2 * i + 1] = (int32_t)(eng_r[i] * gain_now);
     }
 }
-void app_panic(void) { wz.playing = 0, wz.stop_beat = 0; }
+void app_panic(void) { wz.playing = 0, wz.stop_beat = wz.stop_phrase = 0; }
 void app_overload(void) { st_over++; }
 
 /* --------------------------------------------------------------- settings --- */

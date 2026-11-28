@@ -1102,6 +1102,7 @@ void wz_render(float *l, float *r, uint32_t n)
         if (!wz.playing) {
             if (was_playing) {         /* stopped: back to the start, the queue dropped */
                 s16 = 0;
+                wz.stop_phrase = 0;    /* (a set ended by itself: nothing left asked) */
                 nev = 0;
                 rep_on = 0;            /* (a REPEAT held over STOP starts again from the first sixteenth) */
                 hands_stop();
