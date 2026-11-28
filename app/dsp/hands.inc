@@ -7,7 +7,7 @@
  *   AUTO  FLOW, and a set: the songs one after another (the main loop makes each, gen.c), each move to the next one
  *         a part at a time over about 48 bars as a DJ blends two records (the hats first, then the percussion, the
  *         loop and the chords, the bass and the kick last; with a song whose line is its bass, the line with them),
- *         the tempo carried along an arc
+ *         the styles and the tempo carried along the set's arc (wz.arc), its time counted in seconds
  * All of it at the bars and the sixteenths, in the audio interrupt. A part the user turned is left as it is for a
  * while (wz_touched: two phrases). */
 
@@ -37,9 +37,14 @@ static struct {
     float bpm_from, bpm_to;
     /* AUTO PLAY's set */
     int set_on;
-    uint32_t set_bar, set_total;
+    float set_s;                       /* its seconds so far */
+    uint32_t len_s;                    /* its length, s (0: endless) */
+    uint8_t len_was;                   /* the LENGTH it plays to (wz.auto_len: turned, the arc anchored anew) */
+    float a_t, a_p;                    /* the arc's anchor: at second a_t it was at a_p; from there to the end (endless:
+                                        * an hour a round) */
     int song_n, asked;
     int ending;                        /* the set's last song: it plays out, thinning, and the set stops at its end */
+    int cut;                           /* LENGTH turned short of the time played: the song asked for not taken */
     uint16_t set_seed;
     int fx_from, fx_hold_until;        /* the hands' effect: the sixteenths it is held over (until 0: none) */
     uint32_t fx_bits;
@@ -381,10 +386,56 @@ static void move_bar(void)
     }
 }
 
+/* an arc's height at p: its sixteen heights at their sixteenths' middles, a line between (the ends held) */
+float wz_arc_at(const volatile uint8_t *arc, float p)
+{
+    float x = p * 16.0f - 0.5f;
+    int i;
+    if (x <= 0.0f)
+        return (float)arc[0] * 0.01f;
+    if (x >= 15.0f)
+        return (float)arc[15] * 0.01f;
+    i = (int)x;
+    return ((float)arc[i] + (x - (float)i) * (float)(arc[i + 1] - arc[i])) * 0.01f;
+}
+
+/* ARC's shapes: the set's arc (up to two thirds in, then down), a rise to the end, an early peak and a long fall, two
+ * peaks, waves (three), flat */
+void wz_arc_shape(volatile uint8_t *arc, int shape)
+{
+    static const uint8_t TWO[16] = {10, 30, 55, 80, 95, 85, 65, 50, 45, 55, 75, 92, 100, 80, 45, 15};
+    int i;
+    for (i = 0; i < 16; i++) {
+        const float p = ((float)i + 0.5f) / 16.0f;
+        float h;
+        switch (shape) {
+        case ARC_RISE: h = 0.05f + 0.95f * p; break;
+        case ARC_EARLY: h = p < 0.3f ? p / 0.3f : 1.0f - 0.9f * (p - 0.3f) / 0.7f; break;
+        case ARC_TWO: h = (float)TWO[i] * 0.01f; break;
+        case ARC_WAVE: h = 0.15f + 0.35f * (1.0f - fm_cosf(6.2831853f * 3.0f * p)); break;
+        case ARC_FLAT: h = 0.55f; break;
+        default: h = p < 0.65f ? p / 0.65f : (1.0f - p) / 0.35f; break;
+        }
+        arc[i] = (uint8_t)clamp((int)(h * 100.0f + 0.5f), 0, 100);
+    }
+}
+
+/* where the set is on its arc (0..1): from the anchor to the end; endless, round each hour */
+static float set_place(void)
+{
+    if (!H.len_s) {
+        const float p = H.a_p + (H.set_s - H.a_t) * (1.0f / 3600.0f);
+        return p - (float)(int)p;
+    }
+    if (H.set_s >= (float)H.len_s || (float)H.len_s - H.a_t < 1.0f)
+        return 1.0f;
+    return H.a_p + (H.set_s - H.a_t) / ((float)H.len_s - H.a_t) * (1.0f - H.a_p);
+}
+
 /* AUTO PLAY: the next song's style and tempo, along the set's arc */
 static void ask_next(void)
 {
-    float p = H.set_total ? (float)H.set_bar / (float)H.set_total : 0.5f, arc;
+    float arc;
     uint32_t r = rnd();
     if (H.set_on) {                    /* (the set's path from its SEED: a number plays the same set again) */
         r = (uint32_t)H.set_seed * 2654435761u + (uint32_t)H.song_n * 0x9E3779B9u;
@@ -405,9 +456,7 @@ static void ask_next(void)
         H.asked = 1;
         return;
     }
-    if (!H.set_total)                  /* endless: a slow wave of an hour */
-        p = (float)(H.set_bar % 1800u) / 1800.0f;
-    arc = p < 0.65f ? p / 0.65f : (1.0f - p) / 0.35f;   /* up to two thirds in, then down */
+    arc = wz_arc_at(wz.arc, set_place());   /* (ARC's: by default up to two thirds in, then down) */
     {                                  /* (each stage's styles: minimal now and then at the ends, acid now and then
                                         * in the middle and at the peak) */
         static const uint8_t LOWS[5] = {ST_HYPNOTIC, ST_DEEP, ST_HYPNOTIC, ST_DEEP, ST_MINIMAL};
@@ -443,14 +492,17 @@ static void ask_next(void)
     H.asked = 1;
 }
 
+static const uint16_t LEN_S[4] = {1800, 3600, 5400, 0};   /* LENGTH's seconds (0: endless) */
+
 static void set_begin(void)
 {
-    static const uint8_t MIN[4] = {30, 60, 90, 0};
-    uint32_t mins = MIN[wz.auto_len & 3u];
     H.set_on = 1;
     H.ending = 0;
-    H.set_bar = 0;
-    H.set_total = mins ? (uint32_t)((float)mins * 132.0f / 4.0f) : 0u;
+    H.cut = 0;
+    H.set_s = 0.0f;
+    H.len_was = wz.auto_len & 3u;
+    H.len_s = LEN_S[H.len_was];
+    H.a_t = H.a_p = 0.0f;
     H.song_n = 1;
     H.asked = 0;
     H.acid_n = SG(T_KICK)->style == ST_ACID ? 1 : 0;
@@ -459,7 +511,23 @@ static void set_begin(void)
      * again by its number) */
     wz_st.set_seed = H.set_seed;
     wz_st.song_n = 1;
-    wz_st.set_total = H.set_total;
+    wz_st.set_len = H.len_s;
+}
+
+/* LENGTH turned in a set: the arc from where it is now to the new end (endless: on from here, an hour a round); short
+ * of the time played, the song playing is the last (a song asked for not taken); long enough again, the set goes on */
+static void set_length(void)
+{
+    const float p = set_place();
+    H.len_was = wz.auto_len & 3u;
+    H.len_s = LEN_S[H.len_was];
+    H.a_t = H.set_s;
+    H.a_p = p >= 1.0f ? 0.999f : p;
+    wz_st.set_len = H.len_s;
+    if (H.ending && (!H.len_s || (float)H.len_s > H.set_s + 240.0f)) {   /* (four minutes and more: room for a song) */
+        H.ending = 0;
+        H.cut = 0;
+    }
 }
 
 static void hand_fx_off(void);
@@ -569,7 +637,9 @@ static void hands_stop(void)
     song_ready = 0;
     wz_want_song = 0;
     H.asked = 0;
-    wz_st.set_bars = 0;
+    wz_st.set_sec = 0;
+    wz_st.set_pos = 0.0f;
+    H.cut = 0;
     wz_st.song_n = 1;
     fill_on = 0;
     amute = 0;
@@ -656,12 +726,17 @@ static void hands_bar(void)
             for (t = 0; t < WZ_NTRACK; t++)
                 tone_off[t] = t == H.sweep_t && !touched_lately(t) ? H.sweep_d * tsin01(H.sweep_ph) : 0.0f;
         }
-        if (H.set_on && H.set_total && !H.ending && !H.asked && !H.moving) {
+        if (H.set_on && (wz.auto_len & 3u) != H.len_was)
+            set_length();
+        if (H.set_on && H.len_s && !H.ending && !H.moving && (!H.asked || (float)H.len_s <= H.set_s)) {
             /* the last song: the next would have under 96 bars before the set's end, so this one plays to it (48
-             * bars at least: its outro) */
-            uint32_t left = H.set_total > H.set_bar ? H.set_total - H.set_bar : 0u,
+             * bars at least: its outro); LENGTH turned short of the time played: this one, the next not taken */
+            uint32_t left = (float)H.len_s > H.set_s
+                                ? (uint32_t)(((float)H.len_s - H.set_s) * clampf(wz.bpm, 80.0f, 180.0f) / 240.0f)
+                                : 0u,
                      rest = H.song_len > H.song_bar ? H.song_len - H.song_bar : 0u;
             if (left < rest + 96u) {
+                H.cut = H.asked;
                 H.song_len = (H.song_bar + (left > 48u ? left : 48u) + 7u) / 8u * 8u;
                 H.ending = 1;
                 H.end_bpm = clampf(wz.bpm, 80.0f, 180.0f);
@@ -673,7 +748,7 @@ static void hands_bar(void)
             if (!H.asked && !song_ready && !H.moving && !H.ending && (H.song_bar + 56u >= H.song_len || H.cue_next))
                 ask_next();
             /* the hands' song near this one's end (or NEXT); a song PRESETS gave (not asked for) from the next phrase */
-            if (song_ready && !H.moving && (H.song_bar % 8u) == 0u &&
+            if (song_ready && !H.moving && (H.song_bar % 8u) == 0u && !(H.cut && H.asked) &&
                 (H.song_bar + 48u >= H.song_len || H.cue_next || !H.asked)) {
                 wz_move_to_other(H.asked ? 48 : 32);
                 H.cue_next = 0;
@@ -692,10 +767,12 @@ static void hands_bar(void)
             move_bar();
         hand_fx();
         H.song_bar++;
-        if (H.set_on)
-            H.set_bar++;
-        wz_st.set_bars = H.set_bar;
-        if (H.set_on && ((H.ending && H.song_bar >= H.song_len) || (H.set_total && H.set_bar >= H.set_total + 160u))) {
+        if (H.set_on) {                /* (the bar about to play counted: the time at its end) */
+            H.set_s += 16.0f * sp16 * (1.0f / WZ_SR);
+            wz_st.set_sec = (uint32_t)H.set_s;
+            wz_st.set_pos = set_place();
+        }
+        if (H.set_on && ((H.ending && H.song_bar >= H.song_len) || (H.len_s && H.set_s >= (float)H.len_s + 300.0f))) {
             set_ended = 1;
             wz.playing = 0;            /* the set's end (the echo and the reverb ring on) */
         }

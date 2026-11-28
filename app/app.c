@@ -12,8 +12,10 @@
  *                     energy moved; in MANUAL the later parts out under 50), K2 Space (the echo's and the reverb's
  *                     return), K3 Drive, K4 Mode (MANUAL, FLOW, AUTO). White keys 1..4: FILL, BREAK, DROP, NEXT (the
  *                     next song)
- *            2 AUTO   AUTO PLAY's set: K1 Length (30, 60, 90 min, endless), K2 Seed (0: a new one each time), K3 Hands
- *                     (how often the hands play the effects, in FLOW too), K4 Mode
+ *            2 AUTO   AUTO PLAY's set: K1 Length (30, 60, 90 min, endless; turned in a set, from the next bar),
+ *                     K2 Seed (0: a new one each time), K3 Hands (how often the hands play the effects, in FLOW too),
+ *                     K4 Mode. Its time (m:ss / its length; endless h:mm:ss) and its arc, hot where it has gone
+ *                     (endless: the half hour gone and the half hour to come)
  *   SEQ      1 TRIG   white keys: the selected track's sixteen steps on and off (SELECT the next sixteen);
  *                     K1 Length, K2 Rotate, K3 Late, K4 Swing. Above, every track small; below, the track whole,
  *                     its sixteens in rows
@@ -3369,11 +3371,29 @@ static void draw_lock_lanes(uint32_t now)
     }
 }
 
+/* seconds as m:ss, or h:mm:ss (hours: from an hour on, or always) */
+static void clock_cat(char *t, uint32_t s, int hours)
+{
+    const uint32_t h = s / 3600u, m = s / 60u % 60u, x = s % 60u;
+    if (hours || h) {
+        int_cat(t, (int32_t)h);
+        text_cat(t, m < 10u ? ":0" : ":");
+    }
+    int_cat(t, (int32_t)(hours || h ? m : s / 60u));
+    text_cat(t, x < 10u ? ":0" : ":");
+    int_cat(t, (int32_t)x);
+}
+
+/* AUTO: the set's time (so far / its length; endless, so far), and its arc: hot where it has gone. Endless, the half
+ * hour gone and the half hour to come, now in the middle */
 static void draw_auto(void)
 {
+    static const uint16_t LEN_S[4] = {1800, 3600, 5400, 0};
     char t[32];
     int i;
-    uint32_t total = wz_st.set_total, bars = wz_st.set_bars, bpm = (uint32_t)(wz_st.bpm_now > 60.0f ? wz_st.bpm_now : 60.0f);
+    const int run = wz.mode == MODE_AUTO && wz.playing, endless = (wz.auto_len & 3u) == 3u;
+    const uint32_t sec = run ? wz_st.set_sec : 0u;
+    const float pos = run ? wz_st.set_pos : 0.0f;
     cv_text(8, 2, &FONT_M, wz.mode == MODE_AUTO ? "AUTO PLAY" : "AUTO OFF", wz.mode == MODE_AUTO ? C_HOT : C_LABEL);
     t[0] = 0;
     text_cat(t, "SONG ");
@@ -3389,18 +3409,30 @@ static void draw_auto(void)
     }
     cv_text(8, 36, &FONT_XS, t, C_ORANGE);
     t[0] = 0;
-    int_text((int32_t)(bars * 4u / bpm), t);
-    text_cat(t, " MIN");
-    if (total) {
-        text_cat(t, " OF ");
-        int_cat(t, (int32_t)(total * 4u / 132u));
+    clock_cat(t, sec, endless);
+    if (!endless) {
+        text_cat(t, " / ");
+        clock_cat(t, LEN_S[wz.auto_len & 3u], 0);
     }
     cv_text(8, 56, &FONT_XS, t, C_LABEL);
-    for (i = 0; i < 224; i++) {        /* the set's arc: its rise and fall, hot where it has gone */
-        int arc = i < 146 ? i * 100 / 146 : (223 - i) * 100 / 77, h = 6 + arc * 40 / 100;
-        int gone = total && (uint32_t)i * total / 224u < bars;
-        cv_rect(8 + i, 130 - h, 1, h, gone ? heat(110 + arc * 140 / 100) : C_LANE);
+    for (i = 0; i < 224; i++) {
+        float p = ((float)i + 0.5f) / 224.0f, h;
+        int gone, y;
+        if (endless) {                 /* (minutes from now: -30 .. +30; before the set began, nothing) */
+            const float dm = ((float)i + 0.5f - 112.0f) * (60.0f / 224.0f);
+            if ((float)sec + dm * 60.0f < 0.0f)
+                continue;
+            p = pos + dm * (1.0f / 60.0f);
+            p -= (float)(int)(p + 1.0f) - 1.0f;   /* (round the hour) */
+            gone = run && i < 112;
+        } else
+            gone = run && p < pos;
+        h = wz_arc_at(wz.arc, p);
+        y = 6 + (int)(h * 40.0f);
+        cv_rect(8 + i, 130 - y, 1, y, gone ? heat(110 + (int)(h * 140.0f)) : C_LANE);
     }
+    if (endless)                       /* (now) */
+        cv_rect(8 + 112, 80, 1, 52, C_STEEL);
 }
 
 /* ARP on a drum: its bars, one row each (the last, VARY's, in orange), each step's height its velocity */
@@ -4141,6 +4173,10 @@ int app_expect(const char *what, int *got)
         *got = wz.mst[what[3] - '0'];
     else if (!strcmp(what, "gluem"))      /* GLUE's turn down now (0..255: 12 dB) */
         *got = wz_st.glue_m;
+    else if (!strcmp(what, "setsec"))     /* AUTO PLAY: the set's seconds so far */
+        *got = (int)wz_st.set_sec;
+    else if (!strcmp(what, "setpos"))     /* where it is on its arc, 0..1000 */
+        *got = (int)(wz_st.set_pos * 1000.0f);
     else if (!strcmp(what, "patsum")) {
         int i, m = 0;
         for (i = 0; i < WZ_STEPS; i++) {

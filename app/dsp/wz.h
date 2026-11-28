@@ -109,7 +109,10 @@ typedef struct {
     volatile int8_t audition;          /* a key's test hit on the selected track: the note + 1 (0 none), taken */
     volatile uint8_t audition_track, audition_vel;
     volatile uint8_t cue;              /* HOME's keys: CUE_* asked, taken at the next bar */
-    volatile uint8_t auto_len;         /* AUTO PLAY's length: 0 30 min, 1 60, 2 90, 3 endless */
+    volatile uint8_t auto_len;         /* AUTO PLAY's length: 0 30 min, 1 60, 2 90, 3 endless (turned in a set: from
+                                        * the next bar, the arc from where it is stretched or squeezed to the new end) */
+    volatile uint8_t arc[16];          /* AUTO PLAY's arc: its height (0..100) at each sixteenth of the set (endless: of
+                                        * an hour, again and again): the next songs' styles and tempos follow it */
     volatile uint16_t auto_seed;       /* 0: a new one each start */
     volatile uint32_t stir;            /* the UI's clock at each PLAY: NEW's sets differ from boot to boot */
     volatile uint8_t auto_start;       /* the style it starts in */
@@ -142,8 +145,9 @@ typedef struct {
                                         * into the arrangement, or in a move) */
     volatile uint8_t section;          /* SEC_* */
     volatile uint8_t song_n;           /* AUTO PLAY: the song number in the set (1..) */
-    volatile uint32_t set_bars;        /* AUTO PLAY: bars since it began */
-    volatile uint32_t set_total;       /* its planned bars (0: endless) */
+    volatile uint32_t set_sec;         /* AUTO PLAY: seconds since it began */
+    volatile uint32_t set_len;         /* its length, s (0: endless) */
+    volatile float set_pos;            /* where it is on the arc (0..1: endless, within the hour) */
     volatile uint16_t set_seed;        /* its number (SEED's: NEW's too, to play it again) */
     volatile uint8_t moving;           /* a move to the other song under way */
     volatile uint8_t move_dst;         /* its slot */
@@ -173,6 +177,9 @@ void wz_song_unready(void);            /* the other slot about to be written aga
 int wz_free_slot(void);                /* the slot no track plays from (-1: both in use) */
 int wz_song_waiting(void);             /* a song in the other slot, its move not begun */
 int wz_phrase(int *len, int *at);      /* the phrase's bars and the one playing; 1: a song comes in at its end */
+float wz_arc_at(const volatile uint8_t *arc, float p);   /* an arc's height at p (0..1 of the set): 0..1 */
+void wz_arc_shape(volatile uint8_t *arc, int shape);   /* ARC_*'s sixteen heights into arc */
+enum { ARC_ARC, ARC_RISE, ARC_EARLY, ARC_TWO, ARC_WAVE, ARC_FLAT, WZ_NARC };
 void wz_move_to_other(int bars);       /* move to the song in the other slot, part by part, over about bars */
 
 /* the user's edits: what AUTO PLAY leaves alone for a while */
