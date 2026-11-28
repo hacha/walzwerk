@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# The values that are a choice move a place a notch: STAB's CHORD and VOICES, LOOP's OCTAVE, CLAP's BURSTS, ATMOS's
+# interval, the LFO's RATE, SHAPE and goal, and a lock on CHORD
+wait 2500
+tap HOME
+turn K4 -1
+# STAB (track 10): CHORD, its eight
+tapkey b9
+tap EDIT
+expect page 5
+turn K1 -100
+expect place0 0
+turn K1 1
+expect place0 1
+turn K1 1
+expect place0 2
+turn K1 5
+expect place0 7
+turn K1 1
+expect place0 7
+turn K1 -1
+expect place0 6
+# VOICES, four
+tap EDIT
+expect page 6
+turn K1 -100
+expect place0 0
+turn K1 1
+expect place0 1
+turn K1 2
+expect place0 3
+turn K1 -1
+expect place0 2
+# CLAP: BURSTS, five
+tap HOME
+tapkey b2
+tap EDIT
+turn K3 -100
+expect place2 0
+turn K3 1
+expect place2 1
+turn K3 3
+expect place2 4
+# LOOP: OCTAVE, four
+tap HOME
+tapkey b8
+tap EDIT
+tap EDIT
+expect page 6
+turn K2 100
+expect place1 3
+turn K2 -1
+expect place1 2
+# ATMOS: the interval, six
+tap HOME
+tapkey b10
+tap EDIT
+tap EDIT
+turn K1 -100
+expect place0 0
+turn K1 1
+expect place0 1
+turn K1 4
+expect place0 5
+# the LFO: RATE nine, SHAPE six, the goal eight
+tap LFO
+turn K1 -100
+expect place0 0
+turn K1 1
+expect place0 1
+turn K1 8
+expect place0 8
+turn K2 -100
+turn K2 1
+expect place1 1
+turn K3 100
+expect place2 7
+turn K3 -1
+expect place2 6
+# a lock on STAB's CHORD: from the track's place, a place a notch, below the first none
+tap HOME
+tapkey b9
+tap EDIT
+turn K1 -100
+expect place0 0
+tap SEQ
+tap SEQ
+tap SEQ
+expect page 4
+tapkey w0
+turn K1 1
+turn K2 1
+expect lockv 19
+turn K2 1
+expect lockv 31
+turn K2 -2
+expect lockv 6
+turn K2 -1
+expect lockv -1

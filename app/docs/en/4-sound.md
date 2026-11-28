@@ -15,9 +15,10 @@ a line that swings with it. Under it are all eight values: EDIT 1's four on the 
 page you are on bright and the other dim. The knobs turn the bright four, and their numbers are under the knobs.
 
 Each bar shows its value as it plays now. When a step's lock, the LFO or the hands move it, the bar moves with it and a
-thin mark stays where you set it. A value that is a choice (STAB's CHORD and VOICES, LOOP's OCTAVE, CLAP's BURSTS)
-shows its places instead: the one playing is lit, with a line under the one you set when they differ. The names differ
-from track to track.
+thin mark stays where you set it. A value that is a choice (STAB's CHORD and VOICES, LOOP's OCTAVE, CLAP's BURSTS,
+ATMOS's TUNE: the drone's second note, FIFTH, OCTAVE, FOURTH, SEVENTH, THIRD or UNISON) shows its places instead: the
+one playing is lit, with a line under the one you set when they differ. Each notch of its knob moves it one place, on
+LOCK too. The names differ from track to track.
 
 | Track | EDIT 1 | EDIT 2 | ENV: K3, K4 |
 | --- | --- | --- | --- |

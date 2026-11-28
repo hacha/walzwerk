@@ -490,6 +490,39 @@ static int bin(int v, int n)
     return clampi(b, 0, n - 1);
 }
 
+/* a value's places, for the ones that are a choice (STAB's chord and voices, LOOP's octave, CLAP's bursts, ATMOS's
+ * interval, the LFO's rate, shape and goal); 0: a level */
+static int par_places(int t, int p)
+{
+    if (p == P_LRATE)
+        return 9;
+    if (p == P_LSHAPE)
+        return WZ_NLSHAPE;
+    if (p == P_LDEST)
+        return WZ_NLDEST;
+    if (t == T_STAB && p == P_E0)
+        return 8;
+    if ((t == T_STAB && p == P_E4) || (t == T_LOOP && p == P_E5))
+        return 4;
+    if (t == T_CLAP && p == P_E2)
+        return 5;
+    if (t == T_ATMOS && p == P_E4)
+        return 6;
+    return 0;
+}
+
+/* a choice's value e places on: the middle of that place (one a notch, as the menus) */
+static int place_step(int v, int n, int e)
+{
+    int b = clampi(bin(v, n) + e, 0, n - 1), w = (int)(100.0f * ((float)b + 0.5f) / ((float)n - 0.01f) + 0.5f);
+    w = clampi(w, 0, 100);
+    while (w < 100 && bin(w, n) < b)
+        w++;
+    while (w > 0 && bin(w, n) > b)
+        w--;
+    return w;
+}
+
 static void par_text(int t, int p, int v, char *out)
 {
     out[0] = 0;
@@ -515,7 +548,10 @@ static void par_text(int t, int p, int v, char *out)
         text_cat(out, O[bin(v, 4)]);
     } else if (t == T_CLAP && p == P_E2)
         int_text(1 + bin(v, 5), out);
-    else
+    else if (t == T_ATMOS && p == P_E4) {   /* (as the engine's INTERVALS: semitones 7 12 5 10 3 0) */
+        static const char *const I[6] = {"FIFTH", "OCTAVE", "FOURTH", "SEVENTH", "THIRD", "UNISON"};
+        text_cat(out, I[bin(v, 6)]);
+    } else
         int_text(v, out);
 }
 
@@ -1219,13 +1255,10 @@ static void knob_turn(int k, int e)
     wz_track_t *tr = sel_tr();
     wz_step_t *st = &tr->step[ui.step];
     ui.turned_at[k] = plat_ms();
-    if (p >= 0) {                      /* a track's value: the menus a notch a turn, the rest faster when spun */
-        if (p == P_LRATE)
-            e *= 11;
-        else if (p == P_LSHAPE)
-            e *= 17;
-        else if (p == P_LDEST)
-            e *= 13;
+    if (p >= 0) {                      /* a track's value: a choice a place a notch, the rest faster when spun */
+        const int n = par_places(ui.track, p);
+        if (n)
+            e = place_step(tr->par[p], n, e) - tr->par[p];
         else if (e > 1 || e < -1)
             e *= 2;
         par_turn(ui.track, p, e);
@@ -1283,15 +1316,18 @@ static void knob_turn(int k, int e)
     }
     case PG_LOCK * 4 + 1: {
         int lp = tr->lock_par[ui.lane], v = tr->lock[ui.lane][ui.step];
-        if (lp < WZ_NPAR) {            /* (none: from the track's value; at 0 turned on down: none again) */
+        if (lp < WZ_NPAR) {            /* (none: from the track's value; at 0 turned on down: none again; a choice a
+                                        * place a notch) */
+            const int n = par_places(ui.track, lp);
             if (v == WZ_NOLOCK) {
                 if (e > 0)
-                    tr->lock[ui.lane][ui.step] = (uint8_t)clampi(tr->par[lp] + e, 0, 100);
+                    tr->lock[ui.lane][ui.step] = (uint8_t)(n ? place_step(tr->par[lp], n, e)
+                                                             : clampi(tr->par[lp] + e, 0, 100));
             }
-            else if (v == 0 && e < 0)
+            else if ((n ? bin(v, n) : v) == 0 && e < 0)
                 tr->lock[ui.lane][ui.step] = WZ_NOLOCK;
             else
-                tr->lock[ui.lane][ui.step] = (uint8_t)clampi(v + e, 0, 100);
+                tr->lock[ui.lane][ui.step] = (uint8_t)(n ? place_step(v, n, e) : clampi(v + e, 0, 100));
         }
         break;
     }
@@ -2115,21 +2151,6 @@ static void draw_track_title(void)
     cv_rect(x + 8, 13, 20, 3, mix565(C_LANE, TEMPER[GROUP[ui.track]], 110));
     if (track_next(ui.track))
         cv_text(x + 40, 8, &FONT_T, "NEXT SONG", C_LABEL);
-}
-
-/* a value's places, for the ones that are a choice (STAB's chord and voices, LOOP's octave, CLAP's bursts); 0: a
- * level */
-static int par_places(int t, int p)
-{
-    if (t == T_STAB && p == P_E0)
-        return 8;
-    if (t == T_STAB && p == P_E4)
-        return 4;
-    if (t == T_LOOP && p == P_E5)
-        return 4;
-    if (t == T_CLAP && p == P_E2)
-        return 5;
-    return 0;
 }
 
 /* EDIT: the track's sound as it plays (a sample in six, from a rising crossing, its scale following its loudest),
@@ -3223,8 +3244,12 @@ int app_expect(const char *what, int *got)
             if (sel_tr()->step[i].v & WZ_ON)
                 m |= 1 << i;
         *got = m;
-    } else if (!strcmp(what, "par0"))
-        *got = knob_par(ui.page, 0) >= 0 ? sel_tr()->par[knob_par(ui.page, 0)] : -1;
+    } else if (!strncmp(what, "par", 3) && what[3] >= '0' && what[3] <= '3' && !what[4])   /* K1..K4's value */
+        *got = knob_par(ui.page, what[3] - '0') >= 0 ? sel_tr()->par[knob_par(ui.page, what[3] - '0')] : -1;
+    else if (!strncmp(what, "place", 5) && what[5] >= '0' && what[5] <= '3' && !what[6]) {   /* its place, a choice */
+        const int p = knob_par(ui.page, what[5] - '0'), n = p >= 0 ? par_places(ui.track, p) : 0;
+        *got = n ? bin(sel_tr()->par[p], n) : -1;
+    }
     else if (!strcmp(what, "lockv"))      /* LOCK: the selected step's value in the selected lane (-1: none) */
         *got = sel_tr()->lock[ui.lane][ui.step] == WZ_NOLOCK ? -1 : sel_tr()->lock[ui.lane][ui.step];
     else if (!strcmp(what, "lanelocks")) { /* LOCK: the selected lane's steps locked */
