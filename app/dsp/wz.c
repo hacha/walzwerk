@@ -451,6 +451,7 @@ static void push(uint32_t at, int t, int note, int vel)
 }
 
 static void hands_bar(void);           /* hands.inc */
+static int phrase_turns(void);         /* hands.inc */
 static void hands_step(void);
 static int fill_hit(int t, uint32_t st, int *rat, int *note, int *vel);
 
@@ -514,8 +515,9 @@ static void sequence(uint32_t n)
     if (wz.playing) {
         for (s = 0; s < n / CR; s++) {
             if (pos16 >= sp16) {
-                if (wz.stop_beat && (s16 & 3u) == 0u) {   /* STOP waited for this beat: here, before it sounds */
-                    wz.stop_beat = 0;
+                if ((wz.stop_beat && (s16 & 3u) == 0u) || (wz.stop_phrase && phrase_turns())) {
+                    wz.stop_beat = wz.stop_phrase = 0;   /* STOP waited for this beat, or the phrase's end: here,
+                                                         * before it sounds */
                     wz.playing = 0;
                     break;
                 }
@@ -1042,7 +1044,7 @@ void wz_init(void)
     for (t = 0; t < SINT_N + 2; t++)
         SINT[t] = fm_sin_turns((float)t / (float)SINT_N);
     wz.playing = 0;
-    wz.stop_beat = 0;
+    wz.stop_beat = wz.stop_phrase = 0;
     wz.mode = MODE_FLOW;
     wz.bpm = 130.0f;
     wz.macro[0] = 50;

@@ -90,6 +90,14 @@ int wz_phrase(int *len, int *at)
     return n + 48u >= H.song_len || H.cue_next || !H.asked;
 }
 
+/* the sixteenth about to sound begins a phrase (wz_phrase's): STOP held waits for it */
+static int phrase_turns(void)
+{
+    const int hand = wz.mode == MODE_HAND;
+    const uint32_t l = hand ? 4u : 8u, n = hand ? H.bar : H.song_bar;   /* (the bar ending: its phrase's last?) */
+    return s16 && (s16 & 15u) == 0u && n % l == 0u;
+}
+
 /* the parts' entries per style (the energy each comes in at) */
 static const float THR[WZ_NSTYLE][WZ_NTRACK] = {
     /*            KICK  LOW   CLAP  HAT   OPEN  RIDE  TOM   METAL LOOP  STAB  ATMOS */

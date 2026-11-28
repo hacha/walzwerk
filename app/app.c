@@ -9,7 +9,7 @@
  * one of its pages shows. SELECT chooses within a page, ALGORITHM the track (on every page; the black keys too, but
  * on FX and MIX, where they mute).
  *   HOME     1 HOME   the eleven tracks, each where it plays. K1 Filter (left low-pass, right high-pass),
- *                     K2 Space (the echo's and the reverb's return), K3 Drive, K4 Mode (HAND, FLOW, AUTO). White keys
+ *                     K2 Space (the echo's and the reverb's return), K3 Drive, K4 Mode (MANUAL, FLOW, AUTO). White keys
  *                     1..4: FILL, BREAK, DROP, NEXT (the next song)
  *            2 AUTO   AUTO PLAY's set: K1 Length (30, 60, 90 min, endless), K2 Seed (0: a new one each time), K3 Hands
  *                     (how often the hands play the effects, in FLOW too), K4 Mode
@@ -365,7 +365,9 @@ static struct {
     uint32_t preset_at, list_until;      /* (when PRESETS last turned; its list on the page until) */
     int arp_range;
     uint32_t unkept;                     /* FX: kept effects pressed alone, held until let go */
-    uint32_t load_avg, load_peak, shown_at, part[WZ_NTRACK + 2];
+    uint32_t load_avg, load_peak, load_max, shown_at, part[WZ_NTRACK + 2];   /* (MAX: PEAK's highest since PLAY) */
+    int play_wait;                       /* PLAY pressed while it plays: tapped (on its release) or held (STOP at the
+                                          * phrase's end) */
 } ui;
 
 /* REC: one turn of the selected track, the knobs turned written as locks */
@@ -513,7 +515,7 @@ static void rescale(wz_song_t *s, int from, int to)
 }
 
 /* ------------------------------------------------------------- the knobs --- */
-static const char *const MODE_NAME[WZ_NMODE] = {"HAND", "FLOW", "AUTO"};
+static const char *const MODE_NAME[WZ_NMODE] = {"MANUAL", "FLOW", "AUTO"};
 static const char *const SHAPE_NAME[WZ_NLSHAPE] = {"SINE", "TRI", "DOWN", "UP", "SQUARE", "RANDOM"};
 static const char *const DEST_NAME[WZ_NLDEST] = {"TONE", "DECAY", "PITCH", "LEVEL", "PAN", "ECHO", "MOD", "DRIVE"};
 static const char *const RATE_NAME[9] = {"1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS", "4 BARS", "8 BARS",
@@ -1333,6 +1335,18 @@ static void arp_knob(int k, int e)    /* ARP on a pitched track: the notes */
 /* a value with many places, spun: how far a notch moves it, by the pace of the notches (each encoder its own). Slow,
  * one a notch, so a value is met exactly; faster, 2, 4, 8, 16 a notch (no more than top). A turn begun (after a
  * quarter second's rest) or turned back starts slow; a pace that slows is taken at once, one that quickens halfway */
+/* STOP held for the phrase's end, let go when something else is asked of a later moment (a cue, a song, the mode):
+ * the message's first line kept, its second says so */
+static void stop_held_off(void)
+{
+    if (wz.stop_phrase) {
+        char a[24];
+        wz.stop_phrase = 0;
+        text_cpy(a, ui.msg[0], 24);
+        app_say(a, "STOP CANCELLED");
+    }
+}
+
 enum { SPIN_K1, SPIN_SELECT = 4, SPIN_PRESET, NSPIN };
 static struct {
     uint32_t at;                       /* (the last notch) */
@@ -1378,10 +1392,14 @@ static void knob_turn(int k, int e)
     case PG_HOME * 4 + 0: case PG_HOME * 4 + 1: case PG_HOME * 4 + 2:
         wz.macro[k] = (uint8_t)clampi(wz.macro[k] + spun(e, pace, 4), 0, 100);
         break;
-    case PG_HOME * 4 + 3: case PG_AUTO * 4 + 3:
+    case PG_HOME * 4 + 3: case PG_AUTO * 4 + 3: {
+        const int was = wz.mode;
         wz.mode = clampi(wz.mode + (e > 0 ? 1 : -1), 0, WZ_NMODE - 1);
         app_say("MODE", MODE_NAME[wz.mode]);
+        if (wz.mode != was)
+            stop_held_off();
         break;
+    }
     case PG_AUTO * 4 + 0: wz.auto_len = (uint8_t)clampi(wz.auto_len + (e > 0 ? 1 : -1), 0, 3); break;
     case PG_AUTO * 4 + 1: wz.auto_seed = (uint16_t)clampi(wz.auto_seed + spun(e, pace, 16), 0, 999); break;
     case PG_AUTO * 4 + 2: wz.auto_fx = (uint8_t)clampi(wz.auto_fx + spun(e, pace, 4), 0, 100); break;
@@ -1736,6 +1754,7 @@ static void key_down(uint32_t key, int vel)
         if (w < 4) {
             wz.cue = CUE[w];
             app_say("CUE", CN[w]);
+            stop_held_off();
         }
         break;
     }
@@ -1870,14 +1889,13 @@ static void button_down(int b)
     switch (b) {
     case B_PLAY:
         wz.stir = wz.stir * 2654435761u + plat_ms();   /* (a human's timing: the only thing that differs at boot) */
-        if (!wz.playing) {             /* (PLAY; STOP: at the next beat, or pressed again while it waits, at once) */
-            wz.stop_beat = 0;
+        if (!wz.playing) {             /* PLAY at once; STOP waits to know a tap from a hold (input, button_up) */
+            wz.stop_beat = wz.stop_phrase = 0;
             wz.playing = 1;
-        } else if (!wz.stop_beat)
-            wz.stop_beat = 1;
-        else
-            wz.stop_beat = 0, wz.playing = 0;
-        app_say(wz.playing && !wz.stop_beat ? "PLAY" : "STOP", "");
+            ui.load_max = 0;
+            app_say("PLAY", "");
+        } else
+            ui.play_wait = 1;
         break;
     case B_OCTDN: page_step(-1); break;
     case B_OCTUP: page_step(1); break;
@@ -1898,6 +1916,18 @@ static void button_down(int b)
 
 static void button_up(int b, uint32_t held_ms)
 {
+    if (b == B_PLAY) {                 /* tapped while it plays: STOP at the next beat (sooner than a phrase's end
+                                        * asked), or tapped again while it waits, at once */
+        if (ui.play_wait && wz.playing) {
+            if (!wz.stop_beat)
+                wz.stop_beat = 1, wz.stop_phrase = 0;
+            else
+                wz.stop_beat = 0, wz.playing = 0;
+            app_say("STOP", "");
+        }
+        ui.play_wait = 0;
+        return;
+    }
     if (b != B_REC)
         return;
     if (held_ms >= 700u) {             /* held: the selected track's locks gone */
@@ -1948,6 +1978,16 @@ static void input(void)
             button_up((int)k, now - ui.btn_at[k]);
     }
     ui.btn = btn;
+    if (ui.play_wait && (btn >> B_PLAY & 1u) && now - ui.btn_at[B_PLAY] >= 700u) {
+        ui.play_wait = 0;              /* PLAY held: STOP where the phrase ends (held again: not) */
+        if (wz.stop_phrase) {
+            wz.stop_phrase = 0;
+            app_say("STOP", "CANCELLED");
+        } else if (wz.playing) {
+            wz.stop_phrase = 1, wz.stop_beat = 0;
+            app_say("STOP", "AT THE PHRASE'S END");
+        }
+    }
     for (k = 0; k < 4u; k++)
         if ((e = plat_enc(EN_K1 + (int)k)) != 0)
             knob_turn((int)k, (int)e);
@@ -1974,6 +2014,8 @@ static void input(void)
             app_say("NEW SONG", wz.playing ? "FROM THE PHRASE" : "READY");
         else if (r > 0)
             app_say("NEXT", wz.playing ? "FROM THE PHRASE" : "LOADED");
+        if (r > 0)
+            stop_held_off();
         else if (r == 0)
             app_say("SONG", "NOT READ");
     }
@@ -2097,7 +2139,9 @@ static void draw_header(uint32_t now)
         for (i = 0; i < len; i++)
             cv_rect(8 + i * w, i == at ? 29 : 30, w - 2, i == at ? 2 : 1,
                     i < at ? C_EMBER : i == at ? C_ORANGE : C_FAINT);
-        if (mark)
+        if (wz.stop_phrase)            /* STOP held for the phrase's end: a square there (not the song's mark) */
+            cv_rect(227, 24, 6, 6, at == len - 1 ? C_HOT : C_ORANGE);
+        else if (mark)
             cv_rect(231, 24, 2, 7, at == len - 1 ? C_HOT : C_ORANGE);
     } else
         cv_rect(0, 30, 240, 1, C_FAINT);
@@ -3087,8 +3131,8 @@ static void draw_step(void)
 
 /* LOCK: under the track whole, the four lanes for the window's sixteen, one a knob (K1..K4): each named by the value
  * it locks (chosen on LANES), its value at the selected step on the right, a bar a step as high as its lock (past the
- * track's end nothing); an empty lane says NONE and where it is chosen (LANES, OCT+). The selected step outlined in each; the lane last
- * turned bright a moment */
+ * track's end nothing); an empty lane says NONE and where it is chosen (LANES, OCT+). The selected step outlined in
+ * each; the lane last turned bright a moment */
 static void draw_lock(uint32_t now)
 {
     const wz_track_t *tr = sel_tr();
@@ -3287,18 +3331,18 @@ static void draw_glo(void)
 {
     char t[24];
     int i;
-    cv_text(8, 2, &FONT_T, "LOAD", C_LABEL);
-    int_text((int32_t)(ui.load_avg / 10u), t);
-    text_cat(t, "%");
-    cv_text(8, 14, &FONT_M, t, C_HOT);
-    cv_text(90, 2, &FONT_T, "PEAK", C_LABEL);
-    int_text((int32_t)(ui.load_peak / 10u), t);
-    text_cat(t, "%");
-    cv_text(90, 14, &FONT_M, t, ui.load_peak > 700u ? C_ORANGE : C_HOT);
-    cv_text(170, 6, &FONT_T, wz_two_used() ? "2 CORES" : "1 CORE", C_LABEL);
+    static const char *const LN[3] = {"LOAD", "PEAK", "MAX"};   /* (MAX: PEAK's highest since PLAY, on any page) */
+    const uint32_t lv[3] = {ui.load_avg, ui.load_peak, ui.load_max};
+    for (i = 0; i < 3; i++) {
+        cv_text(8 + i * 56, 2, &FONT_T, LN[i], C_LABEL);
+        int_text((int32_t)(lv[i] / 10u), t);
+        text_cat(t, "%");
+        cv_text(8 + i * 56, 14, &FONT_M, t, i && lv[i] > 700u ? C_ORANGE : C_HOT);
+    }
+    cv_text(176, 6, &FONT_T, wz_two_used() ? "2 CORES" : "1 CORE", C_LABEL);
     int_text((int32_t)plat_xruns(), t);
     text_cat(t, " XRUN");
-    cv_text(170, 20, &FONT_T, t, C_LABEL);
+    cv_text(176, 20, &FONT_T, t, C_LABEL);
     for (i = 0; i < WZ_NTRACK + 1; i++) {   /* each track's share, and the bus's (% x10 of a block) */
         int x = 8 + (i % 6) * 38, y = 50 + (i / 6) * 32, v = (int)ui.part[i == WZ_NTRACK ? WZ_TICK_BUS : i];
         cv_text(x, y, &FONT_T, i == WZ_NTRACK ? "BUS" : wz_track_name(i), C_LABEL);
@@ -3487,7 +3531,8 @@ static void lights(uint32_t now)
 {
     uint32_t b = 1u << PAGE_BTN[ui.page], keys = 0, dimk = 0, dimb = 0;
     int i;
-    if (wz.playing && !(wz.stop_beat && (now / 60u) & 1u))   /* (waiting for the beat to stop: flickering) */
+    /* (PLAY waiting for the beat to stop: flickering; for the phrase's end: blinking with the beats) */
+    if (wz.playing && !(wz.stop_beat && (now / 60u) & 1u) && !(wz.stop_phrase && (wz_st.s16 & 3u) >= 2u))
         b |= 1u << B_PLAY;
     if (rec.state == 2 || (rec.state == 1 && (now / 200u) & 1u))
         b |= 1u << B_REC;
@@ -3611,6 +3656,8 @@ void app_frame(void)
         uint32_t n = st_n, k, budget = APP_BLOCK * 1000000u / 44100u * PLAT_TICKS_PER_US;
         ui.load_avg = n ? st_sum / n : 0u;
         ui.load_peak = st_peak;
+        if (wz.playing && st_peak > ui.load_max)
+            ui.load_max = st_peak;
         for (k = 0; k < WZ_NTRACK + 2u; k++) {
             uint32_t tk = wz_st.ticks[k];
             wz_st.ticks[k] = 0;
@@ -3824,6 +3871,8 @@ int app_expect(const char *what, int *got)
         *got = ui.track;
     else if (!strcmp(what, "playing"))
         *got = wz.playing;
+    else if (!strcmp(what, "stopheld"))   /* (STOP held for the phrase's end) */
+        *got = wz.stop_phrase;
     else if (!strcmp(what, "mode"))
         *got = wz.mode;
     else if (!strcmp(what, "bar"))

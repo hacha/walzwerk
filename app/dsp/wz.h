@@ -92,6 +92,8 @@ enum {
 typedef struct {
     volatile int playing;
     volatile uint8_t stop_beat;        /* STOP asked: the music stops at the next beat (the engine clears it) */
+    volatile uint8_t stop_phrase;      /* STOP held: the music stops where the phrase ends (wz_phrase; the engine
+                                        * clears it) */
     volatile int mode;                 /* MODE_* */
     volatile float bpm;                /* the tempo the hands or GLO ask for (glided to) */
     volatile uint8_t macro[4];         /* HOME: filter (50 flat), space, drive, (unused) */

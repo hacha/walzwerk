@@ -28,16 +28,17 @@ says so and saves nothing: choose the slot to write over with PRESETS, then pres
 
 ## GLO
 
-![The GLO page: LOAD 0% and PEAK 0%, 2 CORES and 0 XRUN, the load of each track and of the bus, and the knobs Tempo 133.0, Swing 39 and Lights LOW](../img/screen-glo.png "GLO")
+![The GLO page: LOAD 0%, PEAK 0% and MAX 0%, 2 CORES and 0 XRUN, the load of each track and of the bus, and the knobs Tempo 133.0, Swing 39 and Lights LOW](../img/screen-glo.png "GLO")
 
 - **K1 TEMPO.** The tempo, 80 to 180 beats per minute. In FLOW and AUTO, while one song blends into the next, the
   tempo glides to the new song's.
 - **K2 SWING.** The swing of the song.
 - **K3 LIGHTS.** How brightly the buttons glow: OFF, LOW or HIGH.
 
-LOAD and PEAK show how hard the FM-1 is working to make the sound, in all and for each track. If they near 90%, the
-sound may break up. When it comes that close, a `!` shows in the header for a few seconds, on every page, and the
-bottom of this page counts the times (BLOCKS OVER 90%). XRUN counts the times the sound did break.
+LOAD and PEAK show how hard the FM-1 is working to make the sound, in all and for each track. MAX is the highest PEAK
+since you last pressed PLAY, on whatever page you were, so you can play on other pages and read it here afterwards. If
+they near 90%, the sound may break up. When it comes that close, a `!` shows in the header for a few seconds, on every
+page, and the bottom of this page counts the times (BLOCKS OVER 90%). XRUN counts the times the sound did break.
 
 SAVE on this page keeps the settings: the mode, the AUTO settings, the knobs of HOME and FX, the lights, and the song to
 start with (see Songs above).

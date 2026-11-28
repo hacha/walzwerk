@@ -43,7 +43,8 @@ Three ways to begin:
    minute. While REC is recording, REC shows in place of the mode (see [REC](3-seq.md)). For a moment after you do
    something, a short message takes the header's place. While the music plays, the line under the header shows the
    phrase (see [HOME and the modes](2-home.md)), a segment a bar: the bars gone by in ember, the one playing in
-   orange. When the next song comes in at the end of this phrase, a mark stands at the line's right end.
+   orange. When the next song comes in at the end of this phrase, a mark stands at the line's right end; when you have
+   held PLAY to stop there, a small square.
 2. **The page.** What each page shows is described in its own section.
 3. **The page bar.** The name of the page, and small squares for the pages of that button, with the shown one lit. On
    SEQ's pages and ARP's notes, the steps the window shows (1-16). While REC is waiting or recording, a square that blinks or stays lit
@@ -96,7 +97,7 @@ The button is lit while one of its pages shows.
 | Black keys | Pick the track: KICK to ATMOS, from left to right. On MIX, the chosen track's key mutes and unmutes it (see [MIX](4-sound.md)). On FX they mute and unmute the tracks instead, and ALGORITHM picks the track (see [FX](5-fx.md)). |
 | SAVE | Saves (see [Songs](7-songs-glo.md)). |
 | REC | Writes what you turn into a track (see [REC](3-seq.md)). |
-| PLAY | Plays or stops. It stops at the next beat: what is sounding fades away and the echo and the reverb ring on. While it waits, the PLAY light flickers; press PLAY again to stop at once. |
+| PLAY | Plays or stops. It stops at the next beat: what is sounding fades away and the echo and the reverb ring on. While it waits, the PLAY light flickers; press PLAY again to stop at once. Hold PLAY for a moment while it plays, and it stops where the phrase ends instead (the line under the header): the PLAY light blinks with the beats, and a square marks the end of the line. Hold PLAY again, or ask for something else meanwhile (a cue on HOME, a song from PRESETS, another mode), and the music plays on; tap PLAY and it stops at the next beat. |
 
 A value with many places (a sound's value, the songs in PRESETS, SEED, a step along the track) moves one place a notch
 when you turn slowly, and further with each notch the faster you spin. A value that is a choice, and the tempo, always

@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# PLAY held while it plays: STOP where the phrase ends (the header's line), not at the next beat; held again, not; a
+# tap meanwhile stops at the next beat; a cue, a song or the mode asked for meanwhile lets it go. HYP-15 at 129 BPM:
+# a bar 1.86 s, FLOW's phrase eight bars from the song's start (14.9 s), MANUAL's four from PLAY (7.4 s)
+preset HYP-15
+wait 2500
+expect mode 1
+tap PLAY
+wait 1500
+expect phrase 0
+# held: the phrase's end
+press PLAY
+wait 600
+expect stopheld 0
+expect playing 1
+wait 200
+expect stopheld 1
+release PLAY
+wait 1000
+expect playing 1
+wait 10000
+expect phrase 7
+expect playing 1
+wait 3000
+expect playing 0
+expect stopheld 0
+# held twice: as it was
+wait 1500
+tap PLAY
+wait 1000
+press PLAY
+wait 800
+release PLAY
+expect stopheld 1
+press PLAY
+wait 800
+release PLAY
+expect stopheld 0
+wait 16000
+expect playing 1
+# held, then tapped: at the next beat
+press PLAY
+wait 800
+release PLAY
+expect stopheld 1
+tap PLAY
+expect stopheld 0
+wait 600
+expect playing 0
+# held, then a cue on HOME (FILL): let go
+wait 1500
+tap PLAY
+wait 1000
+press PLAY
+wait 800
+release PLAY
+expect stopheld 1
+tapkey w0
+expect stopheld 0
+wait 16000
+expect playing 1
+# held, then PRESETS' song taken: let go
+press PLAY
+wait 800
+release PLAY
+expect stopheld 1
+preset HYP-11
+wait 1200
+expect stopheld 0
+expect playing 1
+# MANUAL: four bars from PLAY; the mode turned lets it go
+tap PLAY
+wait 1500
+turn K4 -1
+expect mode 0
+tap PLAY
+wait 1000
+press PLAY
+wait 800
+release PLAY
+expect stopheld 1
+wait 4500
+expect playing 1
+wait 1500
+expect playing 0
+tap PLAY
+wait 1000
+press PLAY
+wait 800
+release PLAY
+expect stopheld 1
+turn K4 1
+expect mode 1
+expect stopheld 0
+expect nonfinite 0
