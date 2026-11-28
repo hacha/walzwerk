@@ -2,3 +2,7 @@
 # Walzwerk's words for a screen reader (fm1-reader): the text on the screen <TAB> what to say.
 # url: https://hacha.github.io/walzwerk/words/
 WALZWERK	walzwerk
+ENV2	envelope 2
+ENV3	envelope 3
+DEC	decay
+TGT	target
