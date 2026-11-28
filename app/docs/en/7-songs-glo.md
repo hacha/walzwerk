@@ -28,7 +28,7 @@ says so and saves nothing: choose the slot to write over with PRESETS, then pres
 
 ## GLO
 
-![The GLO page (GLOBAL on the screen): LOAD 0%, PEAK 1% and MAX 1%, 2 CORES and 0 XRUN, the load of each track and of the bus, and the knobs Tempo 133.0, Swing 39 and Lights LOW](../img/screen-glo.png "GLO")
+![The GLO page (GLOBAL on the screen): LOAD 0%, PEAK 1% and MAX 1%, 2 CORES and 0 XRUN, the load of each track and of the bus, under them the last minute of the load, low and flat, and the knobs Tempo 133.0, Swing 39 and Lights LOW](../img/screen-glo.png "GLO")
 
 - **K1 TEMPO.** The tempo, 80 to 180 beats per minute. In FLOW and AUTO, while one song blends into the next, the
   tempo glides to the new song's.
@@ -38,7 +38,10 @@ says so and saves nothing: choose the slot to write over with PRESETS, then pres
 LOAD and PEAK show how hard the FM-1 is working to make the sound, in all and for each track. MAX is the highest PEAK
 since you last pressed PLAY, on whatever page you were, so you can play on other pages and read it here afterwards. If
 they near 90%, the sound may break up. When it comes that close, a `!` shows in the header for a few seconds, on every
-page, and the bottom of this page counts the times (BLOCKS OVER 90%). XRUN counts the times the sound did break.
+page, and this page counts the times over its graph (BLOCKS OVER 90%). XRUN counts the times the sound did break.
+
+Under the tracks is the last minute, the newest second at the right: a bar for each second's LOAD and a mark over it
+for its PEAK (orange; above 90%, bright), with a dotted line at 90%.
 
 SAVE on this page keeps the settings: the mode, the AUTO settings, the arc (see [AUTO ARC](2-home.md)), the knobs of HOME
 (SPACE and DRIVE) and FX, MASTER, the lights, and the song to start with: the one PRESETS shows when you press SAVE. ENERGY is not kept: it is

@@ -3678,6 +3678,11 @@ static void draw_arp(void)
     }
 }
 
+/* GLO's last minute: each second's LOAD and PEAK (permille), the newest at ld_w - 1 */
+enum { LD_N = 56 };
+static uint16_t ld_avg[LD_N], ld_pk[LD_N];
+static uint8_t ld_w, ld_n;
+
 static void draw_glo(void)
 {
     char t[24];
@@ -3702,11 +3707,27 @@ static void draw_glo(void)
         int_cat(t, v % 10);
         cv_text(x, y + 13, &FONT_T, t, C_ORANGE);
     }
+    {                                  /* the last minute: a bar a second, LOAD, PEAK a mark over it (orange; over
+                                        * 90 %, hot); the line at 90 %; the newest at the right */
+        enum { GX = 8, GY = 108, GH = 32 };
+        cv_rect(GX, GY + GH, LD_N * 4, 1, C_FAINT);
+        for (i = 0; i < LD_N * 4; i += 3)
+            cv_rect(GX + i, GY + GH - GH * 9 / 10, 1, 1, C_STEEL);
+        for (i = 0; i < ld_n; i++) {
+            const int k = (ld_w + LD_N - ld_n + i) % LD_N, x = GX + (LD_N - ld_n + i) * 4,
+                      a = ld_avg[k] > 1000u ? 1000 : ld_avg[k], p = ld_pk[k] > 1000u ? 1000 : ld_pk[k],
+                      ha = a * GH / 1000, hp = p * GH / 1000;
+            if (ha > 0)
+                cv_rect(x, GY + GH - ha, 3, ha, heat(70 + a * 160 / 1000));
+            cv_rect(x, GY + GH - hp - 1, 3, 1, p > 900 ? C_HOT : C_ORANGE);
+        }
+    }
     if (st_over) {                     /* (blocks the render took over 90 % of: none, nothing shown) */
         t[0] = 0;
         int_text((int32_t)st_over, t);
         text_cat(t, " BLOCKS OVER 90%");
-        cv_text(8, 120, &FONT_T, t, C_ORANGE);
+        cv_rect(6, 106, text_w(&FONT_T, t) + 4, 10, C_BLACK);
+        cv_text(8, 106, &FONT_T, t, C_ORANGE);
     }
 }
 
@@ -4211,6 +4232,11 @@ void app_frame(void)
         uint32_t n = st_n, k, budget = APP_BLOCK * 1000000u / 44100u * PLAT_TICKS_PER_US;
         ui.load_avg = n ? st_sum / n : 0u;
         ui.load_peak = st_peak;
+        ld_avg[ld_w] = (uint16_t)(ui.load_avg > 1000u ? 1000u : ui.load_avg);   /* (GLO's last minute) */
+        ld_pk[ld_w] = (uint16_t)(st_peak > 1000u ? 1000u : st_peak);
+        ld_w = (uint8_t)((ld_w + 1u) % LD_N);
+        if (ld_n < LD_N)
+            ld_n++;
         if (wz.playing && st_peak > ui.load_max)
             ui.load_max = st_peak;
         for (k = 0; k < WZ_NTRACK + 2u; k++) {
