@@ -14,7 +14,7 @@
 
 ## GLO
 
-![GLO ページ（画面では GLOBAL）。LOAD 0%、PEAK 1%、MAX 1%、2 CORES と 0 XRUN、各トラックとバスの負荷、その下に低く平らな直近1分の負荷、下に Tempo 133.0、Swing 39、Lights LOW のノブ](../img/screen-glo.png "GLO")
+![GLO ページ（画面では GLOBAL）。LOAD 0%、PEAK 0%、MAX 1%、2 CORES と 0 XRUN、各トラックとバスの負荷、その下に低く平らな直近1分の負荷、下に Tempo 133.0、Swing 39、Lights LOW のノブ](../img/screen-glo.png "GLO")
 
 - **K1 TEMPO。** テンポ。1分あたりの拍数で、80〜180。FLOW と AUTO では、曲が次の曲へ溶け合う間、テンポは新しい曲のテンポへ滑らかに移ります。
 - **K2 SWING。** 曲のスウィング。

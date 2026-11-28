@@ -2138,6 +2138,8 @@ static void button_up(int b, uint32_t held_ms)
 }
 
 static uint32_t in_events;             /* (a key or button pressed, a knob turned: the intro ends) */
+static int intro_on;                   /* (the boot's intro playing: what ends it does nothing else) */
+static uint32_t in_eaten_k, in_eaten_b;   /* (keys and buttons pressed in the intro: let go, nothing either) */
 static void input(void)
 {
     uint32_t btn = plat_buttons(), k, now = plat_ms(), keys;
@@ -2145,13 +2147,26 @@ static void input(void)
     touch_poll();                      /* the sensed keys' presses and velocities */
     keys = touch_keys();
     in_events += (keys & ~ui.keys) || (btn & ~ui.btn);
+    if (intro_on) {                    /* (the intro: a touch counted, kept from the page; the knobs' turns too) */
+        in_eaten_k = (in_eaten_k | (keys & ~ui.keys)) & keys;
+        in_eaten_b = (in_eaten_b | (btn & ~ui.btn)) & btn;
+        ui.keys = keys, ui.btn = btn;
+        for (k = 0; k < NE; k++)
+            if (plat_enc((int)k) != 0)
+                in_events++;
+        return;
+    }
     for (k = 0; k < NKEYS; k++) {
         uint32_t bit = 1u << k;
         if ((keys & bit) && !(ui.keys & bit)) {
             uint8_t v = touch_vel(k);
             key_down(k, v ? v : 100);
-        } else if (!(keys & bit) && (ui.keys & bit))
-            key_up(k);
+        } else if (!(keys & bit) && (ui.keys & bit)) {
+            if (in_eaten_k & bit)
+                in_eaten_k &= ~bit;
+            else
+                key_up(k);
+        }
     }
     ui.keys = keys;
     for (k = 0; k < NB; k++) {
@@ -2159,8 +2174,12 @@ static void input(void)
         if ((btn & bit) && !(ui.btn & bit)) {
             ui.btn_at[k] = now;
             button_down((int)k);
-        } else if (!(btn & bit) && (ui.btn & bit))
-            button_up((int)k, now - ui.btn_at[k]);
+        } else if (!(btn & bit) && (ui.btn & bit)) {
+            if (in_eaten_b & bit)
+                in_eaten_b &= ~bit;
+            else
+                button_up((int)k, now - ui.btn_at[k]);
+        }
     }
     ui.btn = btn;
     if (ui.play_wait && (btn >> B_PLAY & 1u) && now - ui.btn_at[B_PLAY] >= 700u) {
@@ -3769,7 +3788,7 @@ static void draw_glo(void)
     }
     {                                  /* the last minute: a bar a second, LOAD, PEAK a mark over it (orange; over
                                         * 90 %, hot); the line at 90 %; the newest at the right */
-        enum { GX = 8, GY = 108, GH = 32 };
+        enum { GX = 8, GY = 118, GH = 22 };   /* (under BLOCKS OVER 90 %, not behind it) */
         cv_rect(GX, GY + GH, LD_N * 4, 1, C_FAINT);
         for (i = 0; i < LD_N * 4; i += 3)
             cv_rect(GX + i, GY + GH - GH * 9 / 10, 1, 1, C_STEEL);
@@ -3786,8 +3805,7 @@ static void draw_glo(void)
         t[0] = 0;
         int_text((int32_t)st_over, t);
         text_cat(t, " BLOCKS OVER 90%");
-        cv_rect(6, 106, text_w(&FONT_T, t) + 4, 10, C_BLACK);
-        cv_text(8, 106, &FONT_T, t, C_ORANGE);
+        cv_text(8, 105, &FONT_T, t, C_ORANGE);
     }
 }
 
@@ -3958,8 +3976,7 @@ static void draw_main(uint32_t now)
  * strip, white-hot at the bite and cooling to its end, sparks thrown off; the name's letters heat white as the pass
  * goes under them and cool to orange; TECHNO under the rolls; it all fades, then the pages. The white keys' lights
  * follow the heat. The splash is its frame at 0.4 s, so the boot's screen runs on into it */
-enum { INTRO_FROM = 400, INTRO_MS = 3600, INTRO_FADE = 3250, IN_GAP = 126, IN_R = 30 };
-static int intro_on;
+enum { INTRO_FROM = 400, INTRO_MS = 3600, INTRO_FADE = 3250, INTRO_CALM = 250, IN_GAP = 126, IN_R = 30 };
 static uint32_t intro_t0, intro_ev;    /* (its start; the touches counted then: one more ends it) */
 
 static void intro_start(void)
@@ -4280,6 +4297,9 @@ void app_frame(void)
     seq_fit();                         /* (a song loaded or moved to may have changed the track's length) */
     input();
     if (intro_on) {                    /* (the intro, until it ends or anything is touched) */
+        if (now - intro_t0 < INTRO_FROM + INTRO_CALM)   /* (its first moments: the keys' readings settling, nothing
+                                                         * ends it) */
+            intro_ev = in_events;
         if (in_events == intro_ev && now - intro_t0 < INTRO_MS) {   /* (touches are mostly read between frames) */
             intro_draw(now - intro_t0);
             return;

@@ -1,32 +1,57 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
 # the boot's intro (the host boots without it: the command intro starts it): any key, button or knob ends it, a touch
-# read between frames too; untouched, it ends by itself
+# read between frames too, and does nothing else (HOME stays, SPACE stays); in its first quarter second nothing ends it
+# (the keys' readings settle); untouched, it ends by itself
 wait 2500
+expect page 0
 intro
 wait 300
 expect intro 1
 tap HOME
 wait 40
 expect intro 0
+expect page 0
 intro
 wait 300
 expect intro 1
 turn K2 1
 wait 40
 expect intro 0
+expect macro1 50
 intro
 wait 300
-tapkey w4
+key w4 down
 wait 40
 expect intro 0
+key w4 up
+wait 40
 intro
 wait 300
 turn PRESET 1
 wait 40
 expect intro 0
+wait 1500
+expect page 0
+intro
+wait 100
+tap HOME
+wait 40
+expect intro 1
+expect page 0
+wait 300
+tap HOME
+wait 40
+expect intro 0
+expect page 0
+tap HOME
+expect page 1
+tap HOME
+tap HOME
+expect page 0
 intro
 wait 3000
 expect intro 1
 wait 800
 expect intro 0
+expect nonfinite 0
