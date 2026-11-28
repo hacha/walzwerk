@@ -2970,21 +2970,17 @@ static void draw_part(void)
 }
 
 /* ARP on a pitched track: above, the track whole as on SEQ; below, the window's sixteen notes, each under its step,
- * against the scale (its notes faint lines, the root's octaves brighter and named as the engine plays them): a step
+ * against the root's octaves (a faint line each, named as the engine plays them; the scale's other notes no line): a step
  * that sounds an orange dash, white-hot as it plays, one that does not a steel tick */
 static void draw_arp(void)
 {
     const wz_track_t *tr = sel_tr();
     const wz_song_t *sg = sel_song();
-    int top = draw_seq_whole(0), mid = top + 44, s, n, win = ui.win[ui.track], root = sg->root % 12u, npc;
+    int top = draw_seq_whole(0), mid = top + 44, s, n, win = ui.win[ui.track], root = sg->root % 12u;
     int len = tr->len ? tr->len : 16;
-    int8_t pcs[7];
     char t[24];
-    npc = scale_pcs(sg->scale, pcs);
     for (n = -20; n <= 19; n++) {      /* (two a semitone, the root at mid) */
-        int pc = (n % 12 + 12) % 12, k, in = 0, y = mid - n * 2;
-        for (k = 0; k < npc; k++)
-            in |= pcs[k] == pc;
+        int pc = (n % 12 + 12) % 12, y = mid - n * 2;
         if (pc == 0) {                 /* (the octave the track's root sits in, as the engine plays it) */
             int base = ui.track == T_LOW || ui.track == T_ATMOS ? 36 : 48;
             if (ui.track != T_STAB && root > 5)
@@ -2994,8 +2990,7 @@ static void draw_arp(void)
             int_cat(t, (base + root + n) / 12 - 1);
             cv_rect(43, y, 195, 1, n == 0 ? C_STEEL : C_FAINT);
             cv_text(5, y - 5, &FONT_T, t, n == 0 ? C_LABEL : C_STEEL);
-        } else if (in)
-            cv_rect(43, y, 195, 1, C_LANE);
+        }
     }
     for (s = 0; s < 16; s++) {
         int idx = win * 16 + s, x = 44 + s * 12, y;

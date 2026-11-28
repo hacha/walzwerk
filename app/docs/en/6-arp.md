@@ -7,11 +7,11 @@ The pattern of the selected track, in the way that suits it: on LOW, LOOP, STAB 
 
 ## The notes
 
-![The ARP page: at the top the track LOW whole, small, in four rows with the first bright; under it the note of each of those 16 steps as a mark on the faint lines of the scale, the root's lines named A0, A1 and A2; and the knobs Root A, Scale PENTA, New TURN and Range 2 OCT](../img/screen-arp.png "ARP: the notes")
+![The ARP page: at the top the track LOW whole, small, in four rows with the first bright; under it the note of each of those 16 steps as a mark, with a faint line for the root of each octave, named A0, A1 and A2; and the knobs Root A, Scale PENTA, New TURN and Range 2 OCT](../img/screen-arp.png "ARP: the notes")
 
 On LOW, LOOP, STAB and ATMOS. At the top, the track whole, small, as on STEP and LOCK, with the window's row bright.
-Under it, the note of each of the window's 16 steps, right under its step, on faint lines, one for each note of the
-scale, with the root's lines brighter and named with their octave. A step that plays is an orange mark, and one that
+Under it, the note of each of the window's 16 steps, right under its step, against a faint line for the root of each
+octave, named with the octave (A0, A1, A2). A step that plays is an orange mark, and one that
 does not is a short grey line. The window is the one SEQ's pages share: SELECT moves it here too.
 
 - **K1 ROOT.** The key of the song. Changing it transposes LOW, LOOP, STAB and ATMOS. TOM and METAL keep their tuning.
