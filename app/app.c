@@ -3495,7 +3495,8 @@ static void arc_head(void)
 {
     const int run = wz.mode == MODE_AUTO && wz.playing, endless = (wz.auto_len & 3u) == 3u;
     char t[32];
-    cv_text(AR_X0, 2, &FONT_XS, wz.mode == MODE_AUTO ? "AUTO PLAY" : "AUTO OFF", wz.mode == MODE_AUTO ? C_HOT : C_LABEL);
+    cv_text(AR_X0, 2, &FONT_XS, wz.mode == MODE_AUTO ? "AUTO PLAY" : "AUTO OFF",
+            wz.mode == MODE_AUTO ? C_HOT : C_LABEL);
     t[0] = 0;
     clock_cat(t, run ? wz_st.set_sec : 0u, endless);
     if (!endless) {
@@ -3563,8 +3564,8 @@ static void draw_auto(void)
             xb = AR_X0 + (int32_t)((uint64_t)(b - base) * W / len);
             if (xb > AR_X0 + (int32_t)W)
                 xb = AR_X0 + (int32_t)W;
-            cv_rect(xa, SY, xb - xa > 1 ? xb - xa : 1, 3,
-                    i + 1 == setlog.n ? C_ORANGE : (i & 1) ? mix565(C_LANE, C_STEEL, 110) : mix565(C_LANE, C_STEEL, 60));
+            cv_rect(xa, SY, xb - xa > 1 ? xb - xa : 1, 3, i + 1 == setlog.n ? C_ORANGE
+                                                          : mix565(C_LANE, C_STEEL, (i & 1) ? 110 : 60));
             if (a >= base)
                 cv_rect(xa, SY - 2, 1, 7, C_LABEL);
         }
