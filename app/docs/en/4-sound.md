@@ -13,7 +13,7 @@ can hear what you do, also while the music is stopped.
 EDIT has two pages of four knobs each, eight sound values for each track. At the top is the track's sound as it plays,
 a line that swings with it. Under it, over each knob, is a picture of what the knob does to the sound:
 
-- **A filter** (CUTOFF, TONE, COLOR, FILTER, LOWPASS, DARK): its curve, low sounds on the left and high ones on the
+- **A filter** (CUTOFF, CLAP's and the hats' TONE, COLOR, FILTER, LOWPASS, DARK): its curve, low sounds on the left and high ones on the
   right, its frequency under it. Where RES is the next knob, the curve spans both, and under RES is how high its peak
   rises. Where RES is further away, RES has its own picture: the peak alone.
 - **WAVE:** one cycle of the wave.
