@@ -143,7 +143,7 @@ tapkey b0
 expect step 13
 tapkey w13
 expect steps 4369
-# OCT- / OCT+ turn the button's pages on SEQ too (TRIG, STEP, LOCK, both ways; past the end nothing); on LOCK SELECT
+# OCT- / OCT+ turn the button's pages on SEQ too (TRIG, STEP, LOCK, both ways, round the ends); on LOCK SELECT
 # moves the step along the track, the window with it, and K4 picks the lane
 gen 0 7
 tapkey b1
@@ -155,6 +155,8 @@ expect len 64
 turn SELECT -3
 expect win 0
 tap OCT-
+expect page 15
+tap OCT+
 expect page 2
 tap OCT+
 expect page 3
@@ -163,6 +165,8 @@ expect page 4
 tap OCT+
 expect page 15
 tap OCT+
+expect page 2
+tap OCT-
 expect page 15
 turn K4 1
 tap OCT-

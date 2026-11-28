@@ -1851,16 +1851,16 @@ static void win_step(int d)            /* SELECT on TRIG and ARP's notes: the wi
     seq_fit();
 }
 
-static void page_step(int d)           /* OCT-/+: the button's other pages, on every page */
+static void page_step(int d)           /* OCT-/+: the button's other pages, on every page, round the ends */
 {
     int p;
-    for (p = ui.page + d; p >= 0 && p < NPAGE; p += d)
+    for (p = (ui.page + d + NPAGE) % NPAGE; p != ui.page; p = (p + d + NPAGE) % NPAGE)   /* (past the end: round) */
         if (PAGE_BTN[p] == PAGE_BTN[ui.page]) {
             page_to(p);
             if (ann_on())
                 ann_say(PAGE_NAME[p], 0, ANN_NOW);
             return;
-        }
+        }                              /* (a button of one page: nothing) */
 }
 
 static void button_down(int b)

@@ -6,6 +6,10 @@ wait 2500
 tap HOME
 tap OCT-
 expect page 0
+tap OCT-
+expect page 1
+tap OCT+
+expect page 0
 turn K1 -100
 expect macro0 0
 turn K1 10
