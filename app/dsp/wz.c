@@ -320,6 +320,18 @@ float wz_tune(int t, const uint8_t *e8)
 
 int wz_chord(int ch, int i) { return CHORDS[clamp(ch, 0, 7)][clamp(i, 0, 3)]; }
 
+float wz_partial(int t, const uint8_t *e8, int k)
+{
+    if (t == T_METAL) {                /* (as k_metal: RATIO between its places) */
+        const float rx = (float)e8[1] * 0.01f * 6.99f;
+        const int ri = clamp((int)rx, 0, 6);
+        return RATIOS[ri] + (rx - (float)ri) * (RATIOS[ri + 1] - RATIOS[ri]);
+    }
+    if (t >= T_HAT && t <= T_RIDE)
+        return SQ_HZ[t - T_HAT][clamp(k, 0, 5)] * wz_tune(t, e8);
+    return 0.0f;
+}
+
 void wz_env(int t, const uint8_t *par, wz_env_t *o)
 {
     static const uint8_t AMT[2] = {P_MOD, P_MOD2}, TIME[2] = {P_MTIME, P_MTIME2}, TG[2] = {P_MTGT, P_MTGT2},

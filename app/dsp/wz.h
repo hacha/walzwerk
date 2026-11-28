@@ -210,5 +210,6 @@ float wz_wave(int t, const uint8_t *e8, float ph);   /* LOW's, LOOP's and STAB's
 float wz_shape(int grit, float v, float x);   /* DRIVE's curve at x for v (0..1); grit: KICK's and TOM's GRIT's */
 int wz_hold(float grit);               /* the hats' GRIT: each sample held this many */
 float wz_tune(int t, const uint8_t *e8);   /* KICK's and TOM's TUNE, METAL's PITCH in Hz; the hats' PITCH a ratio */
+float wz_partial(int t, const uint8_t *e8, int k);   /* the hats' square k (0..5) in Hz at their PITCH; METAL's RATIO */
 int wz_chord(int ch, int i);           /* STAB's chord ch (0..7): its i-th note (0..3), semitones over the root */
 void wz_scale_notes(int scale, int8_t out[7]);

@@ -2249,23 +2249,158 @@ static void draw_track_title(void)
 /* EDIT's pictures, one over each knob: what the value does to the sound (a filter over its RES too where RES is the next
  * knob; CLAP's bursts over SPREAD and BURSTS) */
 enum { PK_BAR, PK_NONE, PK_NOTE, PK_RATIO, PK_DRIVE, PK_GRIT, PK_STAIR, PK_DOTS, PK_WAVE, PK_FILT, PK_FILT2, PK_PEAK,
-       PK_DARK, PK_BURST2, PK_KEYS, PK_COUNT, PK_WIDTH, PK_PLACES };
+       PK_DARK, PK_BURST2, PK_KEYS, PK_COUNT, PK_WIDTH, PK_PLACES, PK_FM, PK_SUB, PK_DETUNE, PK_NOISE, PK_SNARE,
+       PK_TONEHZ, PK_CLICK, PK_RUMBLE, PK_GLIDE, PK_RING, PK_BELL, PK_CLUSTER, PK_SOURCE, PK_MOTION, PK_DRONE, PK_HOLD,
+       PK_ROOM, PK_DUCK, PK_COLOR, PK_ACCENT, PK_MRATIO };
 static const uint8_t PIC[WZ_NTRACK][8] = {
-    {PK_NOTE, PK_DRIVE, PK_BAR, PK_BAR, PK_BAR, PK_BAR, PK_BAR, PK_GRIT},              /* KICK */
-    {PK_WAVE, PK_FILT2, PK_NONE, PK_DRIVE, PK_BAR, PK_BAR, PK_BAR, PK_BAR},            /* LOW */
-    {PK_FILT, PK_BURST2, PK_NONE, PK_DRIVE, PK_BAR, PK_BAR, PK_BAR, PK_BAR},           /* CLAP */
-    {PK_FILT, PK_BAR, PK_PEAK, PK_RATIO, PK_BAR, PK_DRIVE, PK_WIDTH, PK_STAIR},        /* HAT */
-    {PK_FILT, PK_BAR, PK_PEAK, PK_RATIO, PK_BAR, PK_DRIVE, PK_WIDTH, PK_STAIR},        /* OPEN */
-    {PK_FILT, PK_BAR, PK_PEAK, PK_RATIO, PK_BAR, PK_DRIVE, PK_WIDTH, PK_STAIR},        /* RIDE */
-    {PK_NOTE, PK_BAR, PK_BAR, PK_DRIVE, PK_FILT, PK_WIDTH, PK_BAR, PK_GRIT},           /* TOM */
-    {PK_NOTE, PK_BAR, PK_BAR, PK_BAR, PK_FILT2, PK_NONE, PK_DRIVE, PK_WIDTH},          /* METAL */
-    {PK_WAVE, PK_FILT2, PK_NONE, PK_DRIVE, PK_BAR, PK_PLACES, PK_BAR, PK_BAR},         /* LOOP */
-    {PK_KEYS, PK_FILT2, PK_NONE, PK_BAR, PK_COUNT, PK_WIDTH, PK_DRIVE, PK_WAVE},       /* STAB */
-    {PK_FILT, PK_BAR, PK_BAR, PK_PEAK, PK_PLACES, PK_BAR, PK_DARK, PK_DOTS}};          /* ATMOS */
+    {PK_NOTE, PK_DRIVE, PK_CLICK, PK_FM, PK_HOLD, PK_RUMBLE, PK_DUCK, PK_GRIT},              /* KICK */
+    {PK_WAVE, PK_FILT2, PK_NONE, PK_DRIVE, PK_FM, PK_SUB, PK_DETUNE, PK_GLIDE},              /* LOW */
+    {PK_FILT, PK_BURST2, PK_NONE, PK_DRIVE, PK_SNARE, PK_TONEHZ, PK_COLOR, PK_ROOM},         /* CLAP */
+    {PK_FILT, PK_CLUSTER, PK_PEAK, PK_RATIO, PK_BELL, PK_DRIVE, PK_WIDTH, PK_STAIR},         /* HAT */
+    {PK_FILT, PK_CLUSTER, PK_PEAK, PK_RATIO, PK_BELL, PK_DRIVE, PK_WIDTH, PK_STAIR},         /* OPEN */
+    {PK_FILT, PK_CLUSTER, PK_PEAK, PK_RATIO, PK_BELL, PK_DRIVE, PK_WIDTH, PK_STAIR},         /* RIDE */
+    {PK_NOTE, PK_FM, PK_NOISE, PK_DRIVE, PK_FILT, PK_WIDTH, PK_RING, PK_GRIT},               /* TOM */
+    {PK_NOTE, PK_MRATIO, PK_FM, PK_NOISE, PK_FILT2, PK_NONE, PK_DRIVE, PK_WIDTH},            /* METAL */
+    {PK_WAVE, PK_FILT2, PK_NONE, PK_DRIVE, PK_DETUNE, PK_PLACES, PK_ACCENT, PK_GLIDE},       /* LOOP */
+    {PK_KEYS, PK_FILT2, PK_NONE, PK_DETUNE, PK_COUNT, PK_WIDTH, PK_DRIVE, PK_WAVE},          /* STAB */
+    {PK_FILT, PK_MOTION, PK_DRONE, PK_PEAK, PK_PLACES, PK_SOURCE, PK_DARK, PK_DOTS}};        /* ATMOS */
 enum { PY = 70, PH = 44, PW = 52 };    /* (the pictures' top, height, a knob's width) */
 static const uint8_t DRIVE_E[WZ_NTRACK] = {1, 3, 3, 5, 5, 5, 3, 6, 3, 6, 0};   /* (each track's DRIVE among the eight) */
 
 static int pic_wide(int kind) { return kind == PK_FILT2 || kind == PK_BURST2; }
+
+/* the pictures drawn from a value's own law (pic_val): about the middle (-1 .. 1), or from the foot (0 .. 1) */
+static int pic_mid(int kind)
+{
+    return kind == PK_FM || kind == PK_SUB || kind == PK_DETUNE || kind == PK_NOISE || kind == PK_SNARE ||
+           kind == PK_TONEHZ || kind == PK_CLICK || kind == PK_RUMBLE || kind == PK_GLIDE || kind == PK_RING ||
+           kind == PK_BELL || kind == PK_CLUSTER || kind == PK_SOURCE || kind == PK_MOTION || kind == PK_DRONE;
+}
+static int pic_foot(int kind) { return kind == PK_HOLD || kind == PK_ROOM || kind == PK_DUCK || kind == PK_COLOR || kind == PK_ACCENT; }
+
+/* a fixed noise for the pictures, -1 .. 1, one a pixel */
+static float pic_nz(float u)
+{
+    uint32_t h = (uint32_t)(u * 4093.0f) * 2654435761u;
+    h ^= h >> 15, h *= 2246822519u, h ^= h >> 13;
+    return (float)(h & 1023u) * (1.0f / 511.5f) - 1.0f;
+}
+
+/* the hats' squares as k_metal adds them, at its first set's ratios: 1 .. -1 as more of the six are high */
+static float pic_cluster(float u)
+{
+    static const float R[6] = {1.0f, 1.483f, 1.8f, 2.546f, 2.631f, 3.897f};
+    int k, n = 0;
+    for (k = 0; k < 6; k++) {
+        const float p = 3.0f * R[k] * u;
+        n += p - (float)(int)p < 0.5f;
+    }
+    return 1.0f - (float)n * (1.0f / 3.0f);
+}
+
+/* the value's place among the eight (the first with this picture: one a track) */
+static int pic_e(int kind, int t)
+{
+    int k;
+    for (k = 0; k < 8; k++)
+        if (PIC[t][k] == kind)
+            return k;
+    return 0;
+}
+
+/* ATMOS's SOURCE: where it stands (0 noise, 1 saws, 2 pad, 3 glass) and its blends, as k_atmos */
+static void pic_source(float sr, float *m, float *u, float *g)
+{
+    *m = sr < 0.5f ? 2.0f * sr : 1.0f;
+    *u = sr <= 0.5f ? 0.0f : sr >= 0.75f ? 1.0f : 4.0f * (sr - 0.5f);
+    *g = sr <= 0.75f ? 0.0f : 4.0f * (sr - 0.75f);
+}
+
+/* what a value does, u (0 .. 1) across its picture, from the eight values e: a sound's wave about the middle, or a
+ * shape from the foot; each after the voice's law, drawn larger where the change is small (DETUNE's beats) */
+static float pic_val(int kind, int t, const uint8_t *e, float u)
+{
+    const float x = (float)e[pic_e(kind, t)] * 0.01f, tau = 6.2831853f;
+    switch (kind) {
+    case PK_FM: {                      /* the carrier, two cycles, bent by its modulator (METAL's at RATIO) */
+        const float i = t == T_KICK ? 1.6f * x * x : t == T_LOW ? 3.0f * x * x : t == T_TOM ? 2.0f * x * x : 6.0f * x,
+                    r = t == T_METAL ? wz_partial(t, e, 0) : 1.0f;
+        return fm_sinf(tau * 2.0f * u + i * fm_sinf(tau * 2.0f * r * u));
+    }
+    case PK_SUB:                       /* the wave, and a sine an octave under it */
+        return 0.55f * wz_wave(t, e, 4.0f * u - (float)(int)(4.0f * u)) + 0.45f * x * fm_sinf(tau * 2.0f * u);
+    case PK_DETUNE: {                  /* two oscillators apart: their beats (drawn ten times as wide) */
+        const float d = (t == T_LOW ? 0.012f : t == T_LOOP ? 0.015f : 0.02f) * 10.0f * x;
+        return 0.5f * (fm_sinf(tau * 6.0f * u) + fm_sinf(tau * 6.0f * (1.0f + d) * u));
+    }
+    case PK_NOISE:                     /* the tone, noise over it */
+        return (1.0f - 0.6f * x) * fm_sinf(tau * 3.0f * u) + 0.8f * x * pic_nz(u);
+    case PK_SNARE:                     /* the clap's noise, the snare's tone under it */
+        return 0.45f * pic_nz(u) * fm_expf(-6.0f * u) + 0.75f * x * fm_sinf(tau * 5.0f * u) * fm_expf(-2.5f * u);
+    case PK_TONEHZ:                    /* CLAP's BODY: the snare's tone at its pitch (120 .. 320 Hz: 3 .. 8 cycles) */
+        return 0.8f * fm_sinf(tau * (120.0f + 200.0f * x) * (1.0f / 40.0f) * u);
+    case PK_CLICK: {                   /* KICK's first 30 ms: the click bends the sine and a little noise on its start */
+        const float tone = 1.6f * (float)e[3] * (float)e[3] * 0.0001f, i = tone + 2.0f * x * fm_expf(-9.0f * u),
+                    ph = tau * 1.5f * u;
+        return fm_sinf(ph + i * fm_sinf(ph)) * 0.8f + (u < 0.13f ? 0.5f * x * pic_nz(u) * (1.0f - u / 0.13f) : 0.0f);
+    }
+    case PK_RUMBLE:                    /* the kick, and the low smear after it */
+        return 0.7f * fm_expf(-6.0f * u) * fm_sinf(tau * 2.5f * u) +
+               0.6f * x * (1.0f - fm_expf(-15.0f * u)) * fm_expf(-1.2f * u) * fm_sinf(tau * 1.3f * u + 1.0f);
+    case PK_GLIDE: {                   /* the pitch over 300 ms, a step up then down: how it slides */
+        const float tc = x > 0.01f ? (0.003f + (t == T_LOW ? 0.15f : 0.12f) * x) / 0.3f : 0.0f;
+        float y1;
+        if (u < 0.1f)
+            return -0.6f;
+        y1 = tc > 0.0f ? 0.6f - 1.2f * fm_expf(-(u - 0.1f) / tc) : 0.6f;
+        if (u < 0.55f)
+            return y1;
+        y1 = tc > 0.0f ? 0.6f - 1.2f * fm_expf(-0.45f / tc) : 0.6f;
+        return tc > 0.0f ? -0.6f + (y1 + 0.6f) * fm_expf(-(u - 0.55f) / tc) : -0.6f;
+    }
+    case PK_RING:                      /* TOM's ring: the tone ringing on */
+        return 0.85f * fm_sinf(tau * 5.0f * u) * fm_expf(-u / (0.06f + 0.9f * x * x + 0.02f));
+    case PK_BELL:                      /* the hats' squares, a bell's partial over them */
+        return 0.35f * pic_cluster(u) * fm_expf(-4.0f * u) +
+               0.6f * x * fm_sinf(tau * 6.0f * u + 0.6f * fm_sinf(tau * 6.0f * 2.76f * u)) * fm_expf(-1.5f * u);
+    case PK_CLUSTER:                   /* the hats' METAL: the squares .. noise */
+        return 0.8f * ((1.0f - x) * pic_cluster(u) + x * pic_nz(u));
+    case PK_SOURCE: {                  /* ATMOS's SOURCE: noise .. saws .. pad .. glass, two cycles */
+        float m, uu, g, ph = 2.0f * u - (float)(int)(2.0f * u), saw, pad, gl;
+        pic_source(x, &m, &uu, &g);
+        saw = 2.0f * ph - 1.0f;
+        pad = 0.75f * (fm_sinf(tau * ph) + 0.3f * fm_sinf(2.0f * tau * ph) + 0.1f * fm_sinf(3.0f * tau * ph));
+        gl = 0.7f * fm_sinf(tau * ph) + 0.3f * fm_sinf(7.0f * tau * ph);
+        return 0.8f * ((1.0f - m) * pic_nz(u) + m * ((1.0f - g) * ((1.0f - uu) * saw + uu * pad) + g * gl));
+    }
+    case PK_MOTION: {                  /* how the band-passes sway over ten seconds */
+        const float rate = 0.02f + 0.5f * x * x;
+        return 0.8f * fm_sinf(tau * rate * 10.0f * u);
+    }
+    case PK_DRONE:                     /* the drone low and steady, the air over it as it is less */
+        return 0.8f * x * fm_sinf(tau * 2.0f * u) + 0.25f * (1.0f - x) * pic_nz(u);
+    case PK_DUCK: {                    /* the other tracks' level over two beats, under each kick */
+        const float b = 2.0f * u - (float)(int)(2.0f * u), d = b < 0.03f ? b / 0.03f : fm_expf(-(b - 0.03f) * 8.0f);
+        return 1.0f - 0.8f * x * d;
+    }
+    case PK_COLOR: {                   /* CLAP's noise, its band (TONE) and the brightness COLOR adds: 100 Hz .. 16 kHz */
+        const float f0 = 600.0f * fm_exp2f(2.3f * (float)e[0] * 0.01f), f = 100.0f * fm_exp2f(7.32f * u), r = f / f0,
+                    q = 1.6f, bp = 1.0f / fm_sqrtf(1.0f + q * q * (r - 1.0f / r) * (r - 1.0f / r)),
+                    hp = r * r / fm_sqrtf((1.0f - r * r) * (1.0f - r * r) + r * r / (q * q)),
+                    db = 20.0f * fm_log2f(2.0f * bp + 0.6f * x * hp + 1e-4f) * 0.30103f;
+        return (db + 30.0f) / 42.0f;
+    }
+    case PK_ACCENT: {                  /* LOOP's notes, the accented ones (the 2nd and 6th) up */
+        const int i = (int)(u * 8.0f);
+        const float in = u * 8.0f - (float)i;
+        if (in > 0.7f)
+            return 0.0f;
+        return i == 1 || i == 5 ? 0.4f + 0.55f * x : 0.4f;
+    }
+    default: return 0.0f;
+    }
+}
+
 
 /* a curve picture's heights, one a pixel (n of them) for the eight values e: from the foot (0 .. PH - 1), or about the
  * middle (+-(PH / 2 - 2)) for the waves and the curves */
@@ -2281,7 +2416,9 @@ static void pic_curve(int kind, int t, const uint8_t *e, int n, int8_t *y)
                         db = wz_filter_db(&f, hz);
             y[i] = (int8_t)clampi((int)((db + 36.0f) * (float)(PH - 1) / 60.0f + 0.5f), 0, PH - 1);
         }
-    } else if (kind == PK_BURST2) {    /* CLAP: its first 120 ms */
+    } else if (kind == PK_BURST2 || kind == PK_HOLD || kind == PK_ROOM) {   /* CLAP: its first 120 ms; KICK's HOLD,
+                                        * CLAP's ROOM: the sound's first 600 ms */
+        const float span = kind == PK_BURST2 ? 0.12f : 0.6f;
         uint8_t par[WZ_NPAR];
         wz_env_t en;
         for (i = 0; i < WZ_NPAR; i++)
@@ -2290,8 +2427,12 @@ static void pic_curve(int kind, int t, const uint8_t *e, int n, int8_t *y)
             par[P_E0 + i] = e[i];
         wz_env(t, par, &en);
         for (i = 0; i < n; i++)
-            y[i] = (int8_t)clampi((int)((float)(PH - 1) * wz_env_amp(&en, 0.12f * ((float)i + 0.5f) / (float)n) + 0.5f),
+            y[i] = (int8_t)clampi((int)((float)(PH - 1) * wz_env_amp(&en, span * ((float)i + 0.5f) / (float)n) + 0.5f),
                                   0, PH - 1);
+    } else if (pic_foot(kind)) {
+        for (i = 0; i < n; i++)
+            y[i] = (int8_t)clampi((int)((float)(PH - 1) * pic_val(kind, t, e, (float)i / (float)(n - 1)) + 0.5f), 0,
+                                  PH - 1);
     } else {                           /* about the middle */
         float v[112], top = 0.0f;
         const int m = PH / 2 - 2, g = kind == PK_GRIT, hold = kind == PK_STAIR ? wz_hold((float)e[7] * 0.01f) : 1;
@@ -2302,12 +2443,14 @@ static void pic_curve(int kind, int t, const uint8_t *e, int n, int8_t *y)
                 v[i] = wz_wave(t, e, u);
             else if (kind == PK_STAIR)  /* (a cycle, each sample held) */
                 v[i] = fm_sinf(6.2831853f * (float)((i / step) * step) / (float)n);
+            else if (pic_mid(kind))
+                v[i] = pic_val(kind, t, e, u);
             else                        /* DRIVE, GRIT: out against in, -1 .. 1 */
                 v[i] = wz_shape(g, (float)e[g ? 7 : DRIVE_E[t]] * 0.01f, 2.0f * u - 1.0f);
             top = fm_maxf(top, fm_fabsf(v[i]));
         }
         if (kind != PK_WAVE)
-            top = 1.0f;                 /* (the curves at their own size: DRIVE keeps the loudness) */
+            top = fm_maxf(top, 1.0f);   /* (the curves at their own size: DRIVE keeps the loudness) */
         for (i = 0; i < n && i < 112; i++)
             y[i] = (int8_t)(int)(v[i] / (top > 0.0f ? top : 1.0f) * (float)m + (v[i] < 0.0f ? -0.5f : 0.5f));
     }
@@ -2323,6 +2466,8 @@ static void pic_line(int x, int n, int b, const int8_t *y, uint16_t c)
         prev = a;
     }
 }
+
+static void time_text(float s, char *out);   /* (below) */
 
 /* a frequency: 350 HZ, 1.2 KHZ, 12 KHZ */
 static void hz_text(float hz, char *out)
@@ -2399,19 +2544,20 @@ static void draw_edit(uint32_t now)
         if (kind == PK_NONE)
             continue;
         txt[0] = 0;
-        if (kind == PK_FILT || kind == PK_FILT2 || kind == PK_PEAK || kind == PK_DARK || kind == PK_BURST2) {
+        const int filt = kind == PK_FILT || kind == PK_FILT2 || kind == PK_PEAK || kind == PK_DARK;
+        if (filt || kind == PK_BURST2 || pic_foot(kind)) {
             if (fresh[0])
                 pic_curve(kind, t, L, w, cy[0][k]);
             if (fresh[1])
                 pic_curve(kind, t, S, w, cy[1][k]);
-            if (kind != PK_BURST2)      /* (0 dB) */
+            if (filt)                   /* (0 dB) */
                 cv_rect(x, foot - 36 * (PH - 1) / 60, w, 1, C_LANE);
             for (i = 0; i < w; i++)
                 cv_rect(x + i, foot - cy[0][k][i], 1, cy[0][k][i] + 1, dim);
             if (!same)
                 pic_line(x, w, foot, cy[1][k], C_STEEL);
             pic_line(x, w, foot, cy[0][k], on);
-            if (kind != PK_BURST2 && kind != PK_PEAK) {   /* (its frequency under the cutoff's knob) */
+            if (filt && kind != PK_PEAK) {   /* (its frequency under the cutoff's knob) */
                 wz_filt_t f;
                 wz_filter(t, L, kind == PK_DARK, &f);
                 hz_text(f.hz, txt);
@@ -2426,7 +2572,8 @@ static void draw_edit(uint32_t now)
                 text_cat(u, hi >= 0 ? "+" : "-"), int_cat(u, hi >= 0 ? hi : -hi), text_cat(u, " DB");
                 cv_text(kind == PK_FILT2 ? x + 59 : x, PY + PH + 5, &FONT_T, u, hot ? C_HOT : C_LABEL);
             }
-        } else if (kind == PK_WAVE || kind == PK_DRIVE || kind == PK_GRIT || kind == PK_STAIR) {
+        } else if (kind == PK_WAVE || kind == PK_DRIVE || kind == PK_GRIT || kind == PK_STAIR || pic_mid(kind)) {
+            const float xv = (float)lv * 0.01f;
             if (fresh[0])
                 pic_curve(kind, t, L, w, cy[0][k]);
             if (fresh[1])
@@ -2437,6 +2584,16 @@ static void draw_edit(uint32_t now)
             if (!same)
                 pic_line(x, w, mid, cy[1][k], C_STEEL);
             pic_line(x, w, mid, cy[0][k], on);
+            if (kind == PK_TONEHZ)      /* (what each says under it: the tone's pitch, the slide's time, the source,
+                                         * the sway's period) */
+                hz_text(120.0f + 200.0f * xv, txt);
+            else if (kind == PK_GLIDE)
+                time_text(xv > 0.01f ? 0.003f + (t == T_LOW ? 0.15f : 0.12f) * xv : 0.0f, txt);
+            else if (kind == PK_SOURCE) {
+                static const char *const SN[4] = {"NOISE", "SAWS", "PAD", "GLASS"};
+                text_cat(txt, SN[xv < 0.25f ? 0 : xv < 0.625f ? 1 : xv < 0.875f ? 2 : 3]);
+            } else if (kind == PK_MOTION)
+                time_text(1.0f / (0.02f + 0.5f * xv * xv), txt);
         } else if (kind == PK_DOTS) {  /* ATMOS's GRIT: its crackles, as many as it is */
             uint32_t h = 0x9E3779B9u;
             cv_rect(x, mid, w, 1, C_LANE);
@@ -2499,15 +2656,46 @@ static void draw_edit(uint32_t now)
                 if (i == set && set != at)
                     cv_rect(x + i * bw, mid + 6, bw - 2, 1, C_STEEL);
             }
-        } else {                       /* a bar (the hats' PITCH its ratio under it) */
+        } else if (kind == PK_RATIO) { /* the hats' PITCH: their six squares (and the bell's partial, as loud as
+                                        * BELL) on 200 Hz .. 5 kHz, its ratio under it */
+            const int32_t r = (int32_t)(wz_tune(t, L) * 100.0f + 0.5f);
+            cv_rect(x, foot, w, 1, C_LANE);
+            for (i = 0; i < 7; i++) {
+                const float hs = i < 6 ? wz_partial(t, S, i) : 2637.0f * wz_tune(t, S),
+                            hl = i < 6 ? wz_partial(t, L, i) : 2637.0f * wz_tune(t, L);
+                const int xl = x + clampi((int)(fm_log2f(hl / 200.0f) / 4.644f * (float)(w - 1) + 0.5f), 0, w - 1),
+                          xs = x + clampi((int)(fm_log2f(hs / 200.0f) / 4.644f * (float)(w - 1) + 0.5f), 0, w - 1),
+                          hh = i < 6 ? PH - 10 : (PH - 10) * L[4] / 100;
+                if (!same && xs != xl)
+                    cv_rect(xs, foot - (PH - 10), 1, PH - 10, C_STEEL);
+                if (hh > 0)
+                    cv_rect(xl, foot - hh, 1, hh, i < 6 ? on : dim);
+            }
+            text_cat(txt, "X"), int_cat(txt, r / 100), text_cat(txt, "."), int_cat(txt, r % 100 / 10), int_cat(txt, r % 10);
+        } else if (kind == PK_MRATIO) { /* METAL's RATIO: the carrier and its sidebands, 1 +- n x RATIO apart, taller
+                                         * with INDEX; the ratio under it */
+            const float rl = wz_partial(t, L, 0), rs = wz_partial(t, S, 0), ix = (float)L[2] * 0.01f;
+            const int32_t r = (int32_t)(rl * 100.0f + 0.5f);
+            int n;
+            cv_rect(x, foot, w, 1, C_LANE);
+            for (n = -3; n <= 3; n++) {
+                const float fl = fm_fabsf(1.0f + (float)n * rl), fs = fm_fabsf(1.0f + (float)n * rs);
+                const int xl = x + clampi((int)(fl / 14.0f * (float)(w - 1) + 0.5f), 0, w - 1),
+                          xs = x + clampi((int)(fs / 14.0f * (float)(w - 1) + 0.5f), 0, w - 1),
+                          a = n < 0 ? -n : n,
+                          hh = n ? (int)((float)(PH - 8) * (0.15f + 0.7f * ix) * fm_exp2f(-0.7f * (float)(a - 1)))
+                                 : PH - 6;
+                if (!same && xs != xl)
+                    cv_rect(xs, foot - 6, 1, 6, C_STEEL);
+                cv_rect(xl, foot - hh, n ? 1 : 2, hh, n ? dim : on);
+                if (n)
+                    cv_rect(xl, foot - hh, 1, 2, on);
+            }
+            text_cat(txt, "X"), int_cat(txt, r / 100), text_cat(txt, "."), int_cat(txt, r % 100 / 10), int_cat(txt, r % 10);
+        } else {                       /* a bar */
             draw_bar(x, mid - 4, w, 8, lv, 100, hot ? heat(210 + lv / 2) : heat(70 + lv * 140 / 100));
             if (lv != v)
                 cv_rect(x + clampi(v, 0, 100) * (w - 1) / 100, mid - 7, 1, 15, C_STEEL);
-            if (kind == PK_RATIO) {
-                const int32_t r = (int32_t)(wz_tune(t, L) * 100.0f + 0.5f);
-                text_cat(txt, "X"), int_cat(txt, r / 100), text_cat(txt, "."), int_cat(txt, r % 100 / 10),
-                    int_cat(txt, r % 10);
-            }
         }
         if (txt[0])
             cv_text(x, PY + PH + 5, &FONT_T, txt, hot ? C_HOT : C_LABEL);

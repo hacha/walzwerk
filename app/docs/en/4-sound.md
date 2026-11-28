@@ -8,24 +8,35 @@ can hear what you do, also while the music is stopped.
 
 ## EDIT
 
-![The EDIT 1 page: the track STAB, its sound as a swinging line at the top; under it, over each knob, a picture: the chord's four notes lit on two octaves of keys, the filter's curve over CUTOFF and RES with 1.1 KHZ and +3 DB under it and a faint curve where it is set, a bar for DETUNE; below, the knobs Chord SUS, Cutoff 40, Res 34 and Detune 30](../img/screen-edit1.png "EDIT 1")
+![The EDIT 1 page: the track STAB, its sound as a swinging line at the top; under it, over each knob, a picture: the chord's four notes lit on two octaves of keys, the filter's curve over CUTOFF and RES with 1.1 KHZ and +3 DB under it and a faint curve where it is set, DETUNE's two oscillators swelling; below, the knobs Chord SUS, Cutoff 40, Res 34 and Detune 30](../img/screen-edit1.png "EDIT 1")
 
 EDIT has two pages of four knobs each, eight sound values for each track. At the top is the track's sound as it plays,
 a line that swings with it. Under it, over each knob, is a picture of what the knob does to the sound:
 
-- **A filter** (CUTOFF, CLAP's and the hats' TONE, COLOR, FILTER, LOWPASS, DARK): its curve, low sounds on the left and high ones on the
+- **A filter** (CUTOFF, CLAP's and the hats' TONE, ATMOS's COLOR, FILTER, LOWPASS, DARK): its curve, low sounds on the left and high ones on the
   right, its frequency under it. Where RES is the next knob, the curve spans both, and under RES is how high its peak
   rises. Where RES is further away, RES has its own picture: the peak alone.
-- **WAVE:** one cycle of the wave.
+- **WAVE:** one cycle of the wave. SUB adds a wave an octave under it. DETUNE shows the slow swell of two
+  oscillators set apart, drawn wider than it is. FM, KICK's and TOM's TONE and METAL's INDEX show the wave bent by
+  the one that moves it.
 - **DRIVE, and GRIT on KICK and TOM:** how the sound is bent, what goes in across and what comes out up. GRIT on HAT,
   OPEN and RIDE shows a wave made coarse; on ATMOS, its crackles.
-- **A pitch** (KICK's and TOM's TUNE, METAL's PITCH): its note and frequency. The hats' PITCH shows how far it is
-  raised or lowered, as a multiple.
+- **A pitch** (KICK's and TOM's TUNE, METAL's PITCH): its note and frequency.
+- **The partials:** the hats' PITCH, their six tones (and BELL's) from low to high, with how far it is raised or
+  lowered, as a multiple, under it; METAL's RATIO, its tone and the ones around it, the ratio under it.
 - **STAB's CHORD:** its notes over the root on two octaves of keys, as many as VOICES lets sound. VOICES shows how many.
 - **SPREAD:** how far each hit may stand from the track's place, between L and R. CLAP's SPREAD and BURSTS show its
   bursts one after another, over its first eighth of a second.
 - **The other choices** (LOOP's OCTAVE, ATMOS's TUNE): their places, the one playing lit.
-- **The rest:** a bar.
+- **A sound's start and tail:** KICK's CLICK (its first 30 ms), HOLD (its first 0.6 s) and RUMBLE (the low smear
+  after it); CLAP's SNARE (the tone under its noise), BODY (that tone's pitch, under it) and ROOM (its first 0.6 s);
+  TOM's RING; the hats' BELL over their tone.
+- **Noise:** TOM's and METAL's NOISE, and the hats' METAL: how much noise is in the tone. CLAP's COLOR: its noise
+  from low to high, how bright.
+- **GLIDE:** the pitch sliding up and down again, how long it takes under it.
+- **DUCK:** how the other tracks dip under two kicks. **LOOP's ACCENT:** its accented notes against the others.
+- **ATMOS:** MOTION how its sound sways over ten seconds (how long one sway takes, under it); DRONE the low tone under
+  the air; SOURCE its wave, from noise to saws, pad and glass (which, under it).
 
 The pictures move with the sound. When a step's lock, the LFO or the hands move a value, its picture follows, and a
 faint one stays where you set it. A value that is a choice (STAB's CHORD and VOICES, LOOP's OCTAVE, CLAP's BURSTS,
