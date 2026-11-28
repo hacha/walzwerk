@@ -98,3 +98,24 @@ turn K2 -2
 expect lockv 6
 turn K2 -1
 expect lockv -1
+# FX's K1 TIME: a place a notch, to the middle of the engine's place (v * 6 / 101), whatever its value was
+tap FX
+turn K1 -100
+expect echo 0
+turn K1 100
+expect echo 5
+expect echov 92
+turn K1 1
+expect echo 5
+turn K1 -1
+expect echo 4
+turn K1 -1
+expect echo 3
+turn K1 -2
+expect echo 1
+turn K1 -1
+expect echo 0
+turn K1 -1
+expect echo 0
+turn K1 1
+expect echo 1

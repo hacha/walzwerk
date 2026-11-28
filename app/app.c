@@ -580,6 +580,18 @@ static int place_step(int v, int n, int e)
     return w;
 }
 
+/* K1 TIME's place as the engine reads it (v * 6 / 101, not bin()'s), and the value e places on: the middle of that place */
+static int echo_bin(int v) { return clampi(v * 6 / 101, 0, 5); }
+static int echo_step(int v, int e)
+{
+    int b = clampi(echo_bin(v) + e, 0, 5), w = clampi((int)(100.0f * ((float)b + 0.5f) / 6.0f + 0.5f), 0, 100);
+    while (w < 100 && echo_bin(w) < b)
+        w++;
+    while (w > 0 && echo_bin(w) > b)
+        w--;
+    return w;
+}
+
 static void par_text(int t, int p, int v, char *out)
 {
     out[0] = 0;
@@ -696,7 +708,7 @@ static void knob_text(int page, int k, char *out)
     }
     case PG_LOCK * 4 + 2: text_cat(out, "LANE"); break;
     case PG_LOCK * 4 + 3: int_text(ui.lane + 1, out); break;
-    case PG_FX * 4 + 0: text_cat(out, ECHO_NAME[bin(wz.fxk[0], 6)]); break;
+    case PG_FX * 4 + 0: text_cat(out, ECHO_NAME[echo_bin(wz.fxk[0])]); break;
     case PG_FX * 4 + 1: int_text(wz.fxk[1], out); break;
     case PG_FX * 4 + 2: int_text(wz.fxk[2], out); break;
     case PG_FX * 4 + 3: int_text(wz.fxk[3], out); break;
@@ -1413,7 +1425,8 @@ static void knob_turn(int k, int e)
         break;
     }
     case PG_LOCK * 4 + 3: ui.lane = clampi(ui.lane + (e > 0 ? 1 : -1), 0, WZ_NLOCK - 1); break;
-    case PG_FX * 4 + 0: case PG_FX * 4 + 1: case PG_FX * 4 + 2: case PG_FX * 4 + 3:
+    case PG_FX * 4 + 0: wz.fxk[0] = (uint8_t)echo_step(wz.fxk[0], e > 0 ? 1 : -1); break;
+    case PG_FX * 4 + 1: case PG_FX * 4 + 2: case PG_FX * 4 + 3:
         wz.fxk[k] = (uint8_t)clampi(wz.fxk[k] + e, 0, 100);
         break;
     case PG_ARP * 4 + 0: case PG_ARP * 4 + 1: case PG_ARP * 4 + 2: case PG_ARP * 4 + 3:
@@ -3594,6 +3607,10 @@ int app_expect(const char *what, int *got)
         const int p = knob_par(ui.page, what[5] - '0'), n = p >= 0 ? par_places(ui.track, p) : 0;
         *got = n ? bin(sel_tr()->par[p], n) : -1;
     }
+    else if (!strcmp(what, "echo"))       /* FX's K1 TIME: its place as the engine reads it, and its value (echov) */
+        *got = echo_bin(wz.fxk[0]);
+    else if (!strcmp(what, "echov"))
+        *got = wz.fxk[0];
     else if (!strcmp(what, "lockv"))      /* LOCK: the selected step's value in the selected lane (-1: none) */
         *got = sel_tr()->lock[ui.lane][ui.step] == WZ_NOLOCK ? -1 : sel_tr()->lock[ui.lane][ui.step];
     else if (!strcmp(what, "lanelocks")) { /* LOCK: the selected lane's steps locked */
