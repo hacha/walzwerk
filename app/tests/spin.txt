@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# A value with many places, spun: one a notch when slow (80 ms a notch: exactly), further when the notches come fast
+# (10 ms apart); a turn begun after a rest starts slow. HOME's K1, PRESETS, the AUTO page's SEED, a track's value
+wait 2500
+tap HOME
+tap OCT-
+expect page 0
+turn K1 -100
+expect macro0 0
+turn K1 10
+expect macro0 10
+wait 400
+turn K1 10 10
+expect macro0 >30
+turn K1 -1
+expect macro0 >29
+wait 400
+turn K1 -3
+wait 400
+turn K1 -1
+expect macro0 >25
+preset HYP-15
+wait 1500
+expect preset 54
+turn PRESET 3
+expect preset 57
+wait 400
+turn PRESET 10 10
+expect preset >100
+wait 1500
+tap OCT+
+expect page 1
+turn K2 -1000 1
+expect seed 0
+wait 400
+turn K2 7
+expect seed 7
+wait 400
+turn K2 20 10
+expect seed >200
+tap HOME
+tap EDIT
+expect page 5
+turn K2 -100
+expect par1 0
+turn K2 5
+expect par1 5
+wait 400
+turn K2 10 10
+expect par1 >30

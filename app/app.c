@@ -1328,36 +1328,63 @@ static void arp_knob(int k, int e)    /* ARP on a pitched track: the notes */
     }
 }
 
+/* a value with many places, spun: how far a notch moves it, by the pace of the notches (each encoder its own). Slow,
+ * one a notch, so a value is met exactly; faster, 2, 4, 8, 16 a notch (no more than top). A turn begun (after a
+ * quarter second's rest) or turned back starts slow; a pace that slows is taken at once, one that quickens halfway */
+enum { SPIN_K1, SPIN_SELECT = 4, SPIN_PRESET, NSPIN };
+static struct {
+    uint32_t at;                       /* (the last notch) */
+    float ms;                          /* (the time between notches) */
+    int dir;
+} spin_st[NSPIN];
+
+static int spin_pace(int id, int e)    /* (the pace's step, 1 .. 16) */
+{
+    const uint32_t now = plat_ms(), gap = now - spin_st[id].at;
+    const int dir = e < 0 ? -1 : 1;
+    const float each = (float)gap / (float)(e < 0 ? -e : e);
+    float ms = spin_st[id].ms;
+    if (dir != spin_st[id].dir || gap > 250u)
+        ms = 100.0f;
+    else
+        ms = each >= ms ? each : 0.5f * (ms + each);
+    spin_st[id].at = now, spin_st[id].ms = ms, spin_st[id].dir = dir;
+    return ms > 50.0f ? 1 : ms > 33.0f ? 2 : ms > 20.0f ? 4 : ms > 12.5f ? 8 : 16;
+}
+
+static int spun(int e, int pace, int top) { return e * (pace < top ? pace : top); }
+
 static void knob_turn(int k, int e)
 {
     int page = ui.page, p = knob_par(page, k);
     wz_track_t *tr = sel_tr();
     wz_step_t *st = &tr->step[ui.step];
+    const int pace = spin_pace(SPIN_K1 + k, e);
     ui.turned_at[k] = plat_ms();
     if (p >= 0) {                      /* a track's value: a choice a place a notch, the rest faster when spun */
         const int n = par_places(ui.track, p);
         if (n)
             e = place_step(tr->par[p], n, e) - tr->par[p];
-        else if (e > 1 || e < -1)
-            e *= 2;
+        else
+            e = spun(e, pace, 4);
         par_turn(ui.track, p, e);
         return;
     }
     if ((page == PG_TRIG && k != 3) || page == PG_STEP || page == PG_LOCK || page == PG_LANES)
         wz_touched(ui.track);          /* (the pattern or its locks: the hands let the track play) */
     switch (page * 4 + k) {
-    case PG_HOME * 4 + 0: wz.macro[0] = (uint8_t)clampi(wz.macro[0] + e, 0, 100); break;
-    case PG_HOME * 4 + 1: wz.macro[1] = (uint8_t)clampi(wz.macro[1] + e, 0, 100); break;
-    case PG_HOME * 4 + 2: wz.macro[2] = (uint8_t)clampi(wz.macro[2] + e, 0, 100); break;
+    case PG_HOME * 4 + 0: case PG_HOME * 4 + 1: case PG_HOME * 4 + 2:
+        wz.macro[k] = (uint8_t)clampi(wz.macro[k] + spun(e, pace, 4), 0, 100);
+        break;
     case PG_HOME * 4 + 3: case PG_AUTO * 4 + 3:
         wz.mode = clampi(wz.mode + (e > 0 ? 1 : -1), 0, WZ_NMODE - 1);
         app_say("MODE", MODE_NAME[wz.mode]);
         break;
     case PG_AUTO * 4 + 0: wz.auto_len = (uint8_t)clampi(wz.auto_len + (e > 0 ? 1 : -1), 0, 3); break;
-    case PG_AUTO * 4 + 1: wz.auto_seed = (uint16_t)clampi(wz.auto_seed + e, 0, 999); break;
-    case PG_AUTO * 4 + 2: wz.auto_fx = (uint8_t)clampi(wz.auto_fx + e, 0, 100); break;
+    case PG_AUTO * 4 + 1: wz.auto_seed = (uint16_t)clampi(wz.auto_seed + spun(e, pace, 16), 0, 999); break;
+    case PG_AUTO * 4 + 2: wz.auto_fx = (uint8_t)clampi(wz.auto_fx + spun(e, pace, 4), 0, 100); break;
     case PG_TRIG * 4 + 0:
-        tr->len = (uint8_t)clampi(tr->len + e, 1, WZ_STEPS);
+        tr->len = (uint8_t)clampi(tr->len + spun(e, pace, 4), 1, WZ_STEPS);
         seq_fit();
         wz_touched(ui.track);
         break;
@@ -1378,15 +1405,17 @@ static void knob_turn(int k, int e)
         wz_touched(ui.track);
         break;
     }
-    case PG_TRIG * 4 + 2: tr->late = (uint8_t)clampi(tr->late + e, 0, 50); break;
-    case PG_TRIG * 4 + 3: case PG_GLO * 4 + 1: sel_song()->swing = (uint8_t)clampi(sel_song()->swing + e, 0, 100); break;
+    case PG_TRIG * 4 + 2: tr->late = (uint8_t)clampi(tr->late + spun(e, pace, 4), 0, 50); break;
+    case PG_TRIG * 4 + 3: case PG_GLO * 4 + 1:
+        sel_song()->swing = (uint8_t)clampi(sel_song()->swing + spun(e, pace, 4), 0, 100);
+        break;
     case PG_STEP * 4 + 0:
-        st->v = (uint8_t)((st->v & WZ_ON) | clampi((st->v & 127) + e * 2, 1, 127));
+        st->v = (uint8_t)((st->v & WZ_ON) | clampi((st->v & 127) + spun(e, pace, 4) * 2, 1, 127));
         wz_touched(ui.track);
         break;
-    case PG_STEP * 4 + 1: st->chance = (uint8_t)clampi(st->chance + e * 2, 0, 100); break;
+    case PG_STEP * 4 + 1: st->chance = (uint8_t)clampi(st->chance + spun(e, pace, 4) * 2, 0, 100); break;
     case PG_STEP * 4 + 2: st->ratchet = (uint8_t)clampi((st->ratchet ? st->ratchet : 1) + (e > 0 ? 1 : -1), 1, 4); break;
-    case PG_STEP * 4 + 3: st->note = (int8_t)clampi(st->note + e, -24, 24); break;
+    case PG_STEP * 4 + 3: st->note = (int8_t)clampi(st->note + spun(e, pace, 4), -24, 24); break;
     case PG_LANES * 4 + 0: case PG_LANES * 4 + 1: case PG_LANES * 4 + 2: case PG_LANES * 4 + 3: {
         /* the lane's value: none, or one of the track's not on another lane (a notch a place); NONE empties it */
         const int d = e > 0 ? 1 : -1;
@@ -1425,17 +1454,18 @@ static void knob_turn(int k, int e)
             const int n = par_places(ui.track, lp);
             if (v == WZ_NOLOCK) {
                 if (e > 0)
-                    tr->lock[k][ui.step] = (uint8_t)(n ? place_step(tr->par[lp], n, e) : clampi(tr->par[lp] + e, 0, 100));
+                    tr->lock[k][ui.step] =
+                        (uint8_t)(n ? place_step(tr->par[lp], n, e) : clampi(tr->par[lp] + spun(e, pace, 4), 0, 100));
             } else if ((n ? bin(v, n) : v) == 0 && e < 0)
                 tr->lock[k][ui.step] = WZ_NOLOCK;
             else
-                tr->lock[k][ui.step] = (uint8_t)(n ? place_step(v, n, e) : clampi(v + e, 0, 100));
+                tr->lock[k][ui.step] = (uint8_t)(n ? place_step(v, n, e) : clampi(v + spun(e, pace, 4), 0, 100));
         }
         break;
     }
     case PG_FX * 4 + 0: wz.fxk[0] = (uint8_t)echo_step(wz.fxk[0], e > 0 ? 1 : -1); break;
     case PG_FX * 4 + 1: case PG_FX * 4 + 2: case PG_FX * 4 + 3:
-        wz.fxk[k] = (uint8_t)clampi(wz.fxk[k] + e, 0, 100);
+        wz.fxk[k] = (uint8_t)clampi(wz.fxk[k] + spun(e, pace, 4), 0, 100);
         break;
     case PG_ARP * 4 + 0: case PG_ARP * 4 + 1: case PG_ARP * 4 + 2: case PG_ARP * 4 + 3:
         if (pitched(ui.track))
@@ -1925,14 +1955,15 @@ static void input(void)
     }
     if ((e = plat_enc(EN_SELECT)) != 0) {
         if (ui.page == PG_STEP || ui.page == PG_LOCK) {   /* along the sequence: the step, the window with it */
-            ui.step = clampi(ui.step + (int)e, 0, part_len(sel_tr()) - 1);
+            ui.step = clampi(ui.step + spun((int)e, spin_pace(SPIN_SELECT, (int)e), 4), 0, part_len(sel_tr()) - 1);
             ui.win[ui.track] = ui.step / 16;
             ui.step_keyed = 0;         /* (a step SELECT chose: its key chooses it first, then switches it) */
         } else if (ui.page == PG_TRIG || (ui.page == PG_ARP && pitched(ui.track)))   /* (the step along) */
             win_step((int)e);
     }
     if ((e = plat_enc(EN_PRESET)) != 0)
-        preset_turn(clampi(ui.preset + (int)e, back_has ? P_BACK : 0, NPRESET - 1), now);
+        preset_turn(clampi(ui.preset + spun((int)e, spin_pace(SPIN_PRESET, (int)e), 8), back_has ? P_BACK : 0, NPRESET - 1),
+                    now);
     if (ui.preset_shown && now - ui.preset_at > 900u) {   /* PRESETS left a moment: taken */
         int r = preset_take(ui.preset);
         if (r >= 0)
@@ -3891,6 +3922,12 @@ int app_expect(const char *what, int *got)
         *got = part_hits(sel_tr());       /* pattern (steps and rolls and notes), ACCENT's and VARY's values, NEW's turn */
     else if (!strcmp(what, "len"))
         *got = part_len(sel_tr());
+    else if (!strcmp(what, "preset"))     /* where PRESETS stands, the AUTO page's SEED, HOME's K1 */
+        *got = ui.preset;
+    else if (!strcmp(what, "seed"))
+        *got = wz.auto_seed;
+    else if (!strcmp(what, "macro0"))
+        *got = wz.macro[0];
     else if (!strcmp(what, "patsum")) {
         int i, m = 0;
         for (i = 0; i < WZ_STEPS; i++) {

@@ -98,6 +98,10 @@ The button is lit while one of its pages shows.
 | REC | Writes what you turn into a track (see [REC](3-seq.md)). |
 | PLAY | Plays or stops. It stops at the next beat: what is sounding fades away and the echo and the reverb ring on. While it waits, the PLAY light flickers; press PLAY again to stop at once. |
 
+A value with many places (a sound's value, the songs in PRESETS, SEED, a step along the track) moves one place a notch
+when you turn slowly, and further with each notch the faster you spin. A value that is a choice, and the tempo, always
+move one place a notch.
+
 No button needs to be held with another.
 
 ---
