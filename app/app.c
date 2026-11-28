@@ -2074,7 +2074,7 @@ static int track_next(int t)
 }
 
 /* HOME's lanes: each track's own steps from its first, sixteen at a time: the sixteen it is playing (stopped, the
- * first). Past the last step nothing, and a line at the end when it falls inside. On a near-black ground, each step a
+ * first). Past the last step nothing at all (the screen's black). On a near-black ground, each step a
  * slot (the beat's first lighter, the one playing lighter still), a step that sounds a steel tile. A track longer than
  * sixteen: between its name and its steps a short line for each sixteen, the one shown long */
 static void draw_lanes(uint32_t now, int y0, int h)
@@ -2084,12 +2084,13 @@ static void draw_lanes(uint32_t now, int y0, int h)
         const wz_track_t *tr = trk(t);
         int y = y0 + t * h, pos = wz_st.pos[t], sel = t == ui.track, len = tr->len ? tr->len : 16;
         int win = wz.playing ? pos / 16 : 0, muted = track_out(t);
+        const int used = len - win * 16 < 16 ? len - win * 16 : 16, bw = used == 16 ? 194 : 12 * used;   /* the steps' width */
         uint32_t since = now - ui.hit_at[t];   /* (muted: the name in steel, the slots darker, its tiles faint) */
         int glow = since < 160u ? 255 - (int)since * 255 / 160 : 0;
         uint16_t band = mix565(RGB(6, 7, 8), TEMPER[GROUP[t]], 10);
         cv_rect(0, y, 2, h - 1, sel ? C_ORANGE : mix565(C_LANE, TEMPER[GROUP[t]], muted ? 60 : 150));
         cv_text(4, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_HOT : muted ? C_STEEL : C_LABEL);
-        cv_rect(44, y, 194, h - 1, band);
+        cv_rect(44, y, bw, h - 1, band);   /* (only as far as its steps: past them, the screen's black) */
         if (len > 16) {                /* its sixteens: a short line each, the one shown long, two wide, a column a
                                         * sixteen (names end by x 30, a gap before the lane) */
             int n = (len + 15) / 16, i;
@@ -2101,25 +2102,25 @@ static void draw_lanes(uint32_t now, int y0, int h)
         }
         if (sel) {                     /* the selected lane: a thin frame */
             uint16_t f = mix565(C_LANE, C_ORANGE, 150);
-            cv_rect(44, y, 194, 1, f), cv_rect(44, y + h - 2, 194, 1, f);
-            cv_rect(44, y, 1, h - 1, f), cv_rect(237, y, 1, h - 1, f);
+            cv_rect(44, y, bw, 1, f), cv_rect(44, y + h - 2, bw, 1, f);
+            cv_rect(44, y, 1, h - 1, f), cv_rect(43 + bw, y, 1, h - 1, f);
         }
         if (wz_st.xf[t] > 8)           /* the hands playing it thin (its high-pass: coming back into the arrangement,
                                         * or in a move), the longer the thinner */
-            cv_rect(45, y + h - 2, 192 * wz_st.xf[t] / 255, 1, C_EMBER);
+            cv_rect(45, y + h - 2, (bw - 2) * wz_st.xf[t] / 255, 1, C_EMBER);
         for (s = 0; s < 16; s++) {
             int idx = win * 16 + s, x = 44 + s * 12, here = idx == pos, before = idx == (pos + len - 1) % len;
             const wz_step_t *st;
             uint16_t slot;
             if (idx >= len)            /* (past the end: the ground only) */
                 continue;
-            if (idx == len - 1 && s < 15)   /* the end, inside the sixteen */
-                cv_rect(x + 11, y + 1, 2, h - 3, muted ? C_STEEL : mix565(C_STEEL, C_LABEL, 150));
+            st = &tr->step[idx];
             slot = slot_col(t, s, muted);
             if (here && wz.playing)
                 slot = mix565(slot, C_LABEL, 30);
+            else if (!(st->v & WZ_ON))   /* (no hit: the slot a little darker) */
+                slot = mix565(slot, C_BLACK, 60);
             cv_rect(x + 1, y + 1, 10, h - 3, slot);
-            st = &tr->step[idx];
             if (st->v & WZ_ON) {       /* a tile; white-hot in an orange ring as it sounds, the one before cooling
                                         * to ember */
                 uint16_t c = tile_col(st->v & 127, muted);

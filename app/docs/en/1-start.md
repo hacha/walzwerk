@@ -52,8 +52,8 @@ Three ways to begin:
 
 The lanes of HOME are the heart of the screen: one lane for each of the eleven tracks, each with its steps from the
 first, sixteen at a time. A track longer than sixteen shows the sixteen it is playing. A shorter one ends where its
-slots end, with a thin light line, and goes round on its own. Each step has a dark slot, the first of each beat a little
-lighter, and the one playing lighter still; a step that sounds is a tile on it, brighter as it is louder. A step glows
+slots end, with nothing after them, and goes round on its own. Each step has a dark slot, the first of each beat a little
+lighter, and the one playing lighter still; a step with no hit is darker still; a step that sounds is a tile on it, brighter as it is louder. A step glows
 white-hot in an orange ring as it sounds, and the one before it cools to ember. A track longer than sixteen has a short
 line for each sixteen between its name and its steps: the sixteen it shows has a long one. The selected track has
 a thin frame. A track that is out (you muted it, or the hands
