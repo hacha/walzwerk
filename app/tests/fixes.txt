@@ -205,3 +205,26 @@ wait 1200
 turn PRESET 1
 wait 1200
 expect source 47
+# one saved with the ENVs' VELs (form 3) comes back with ENV 2's and 3's ATTACK at none; ENV 1's K4 is no knob
+tap ENV
+tap ENV
+expect page 13
+turn K1 30
+expect par0 30
+tap SAVE
+wait 200
+turn PRESET -1
+wait 1200
+turn PRESET 1
+wait 1200
+expect par0 30
+oldsave 1 47 3
+turn PRESET -1
+wait 1200
+turn PRESET 1
+wait 1200
+expect par0 0
+expect source 47
+tap ENV
+tap ENV
+expect par3 -1

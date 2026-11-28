@@ -51,28 +51,29 @@ again: it swells on from where it is, so a chord changes under it without a gap.
 
 ## ENV
 
-![The ENV 2 page: the track LOW, the shape of its sound over an eighth, its cutoff's line over it and a dashed line for its pitch, named at the top right; above the knobs +2.6 OCT and CUTOFF, 100 MS and 0.9 16THS, the three targets with the first lit, and a flat block for VEL; the knobs Amount 51, Time 26, Target CUTOFF and Vel 0](../img/screen-env.png "ENV 2")
+![The ENV 2 page: the track LOW, the shape of its sound over an eighth, its cutoff's line rising and falling over it and a dashed line for its pitch; at the top right the keys LEVEL, CUTOFF and PITCH; above the knobs 19 MS and 0.2 16THS, 119 MS and 1.1 16THS, +2.6 OCT, and the three targets with the first lit; the knobs Attack 25, Decay 26, Amount 51 and Target CUTOFF](../img/screen-env.png "ENV 2")
 
-ENV has three pages; press ENV again, or OCT- or OCT+, to go from one to the next. Each shows the shape of the sound as the track plays it, over
-a stretch of the music: from a sixteenth to sixteen bars, as long as the sound needs, with its sixteenths, beats or bars
-marked and its length at the top right. The orange mark under the shape is where the sound has died away, and a bright
-line runs across it each time the track sounds.
+ENV has three pages; press ENV again, or OCT- or OCT+, to go from one to the next. On all three, K1 is ATTACK and K2 is
+DECAY. Each page shows the shape of the sound as the track plays it, over a stretch of the music: from a sixteenth to
+sixteen bars, as long as the sound needs, with its sixteenths, beats or bars marked and its length at the top right. As
+the sound gets longer or shorter, the stretch widens or narrows smoothly. The orange mark under the shape is where the
+sound has died away, and a bright line runs across it each time the track sounds.
 
-Over the shape are the two envelopes of ENV 2 and ENV 3: ENV 2 a line, ENV 3 a dashed one. Each starts as high as its
-AMOUNT and falls back over its TIME. What each one moves is named at the top right. The page you are on is bright.
+The filled shape is the level, ENV 1. Over it are ENV 2, a line, and ENV 3, a dashed one. Each rises over its ATTACK as
+high as its AMOUNT, then falls back over its DECAY. The keys at the top right name them: LEVEL, then what ENV 2 and
+ENV 3 move. The page you are on is bright.
 
-- **ENV 1.** ATTACK and DECAY, the same for every track, and VEL: how much a step's velocity sets how loud it is. At
-  100 a soft step is quiet; at 0 every hit is as loud as a hard one.
-- **ENV 2 and ENV 3.** Two envelopes that work alike. AMOUNT is how far it moves, TIME how long it takes to fall back,
-  TARGET what it moves (the track's choices are in the last column of the table above), and VEL how much a step's
-  velocity sets how far it goes: at 0 every hit the same, at 100 a soft step moves it less. A new song has ENV 2 on the
-  track's first choice and ENV 3 on its second, ENV 3 at AMOUNT 0. When both move the same thing, they add up.
+- **ENV 1.** The level: ATTACK and DECAY, the same for every track. A step's velocity sets how loud it is. TARGET is
+  always LEVEL, so it is grey and does not turn.
+- **ENV 2 and ENV 3.** Two envelopes that work alike. ATTACK is how long it takes to rise (at 0 it starts at its
+  highest), DECAY how long it takes to fall back, AMOUNT how far it moves, and TARGET what it moves (the track's choices
+  are in the last column of the table above). A new song has ENV 2 on the track's first choice and ENV 3 on its second,
+  ENV 3 at AMOUNT 0. When both move the same thing, they add up.
 
-Above each knob is what it means. ATTACK, DECAY and TIME show how long, in milliseconds or seconds and in sixteenths,
-beats or bars at the tempo now (DECAY's is how long the sound lasts). AMOUNT shows how far and what it moves: octaves
-for a pitch or a filter; for DRIVE and DRONE how much is added to them; for KICK's TONE and METAL's INDEX how much
-harsher the tone gets. TARGET shows the track's choices, the chosen one lit. VEL shows how much a hit gets for each
-velocity, soft on the left and hard on the right.
+Above each knob is what it means. ATTACK and DECAY show how long, in milliseconds or seconds and in sixteenths, beats or
+bars at the tempo now (DECAY's is how long the whole shape lasts). AMOUNT shows how far and what it moves: octaves for a
+pitch or a filter; for DRIVE and DRONE how much is added to them; for KICK's TONE and METAL's INDEX how much harsher the
+tone gets. TARGET shows the track's choices, the chosen one lit.
 
 ## LFO
 

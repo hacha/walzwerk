@@ -530,8 +530,8 @@ static int knob_par(int page, int k)
     case PG_EDIT1: return P_E0 + k;
     case PG_EDIT2: return P_E4 + k;
     case PG_ENV: return k == 0 ? P_ATK : k == 1 ? P_DEC : -1;
-    case PG_ENV2: return k == 0 ? P_MOD : k == 1 ? P_MTIME : k == 2 ? P_MTGT : P_MATK;
-    case PG_ENV3: return P_MOD2 + k;
+    case PG_ENV2: return k == 0 ? P_MATK : k == 1 ? P_MTIME : k == 2 ? P_MOD : P_MTGT;
+    case PG_ENV3: return k == 0 ? P_MATK2 : k == 1 ? P_MTIME2 : k == 2 ? P_MOD2 : P_MTGT2;
     case PG_LFO: return P_LRATE + k;
     case PG_MIX: return P_LEVEL + k;
     default: return -1;
@@ -634,9 +634,9 @@ static const char *knob_label(int page, int k)
     static const char *const L[NPAGE][4] = {
         {"FILTER", "SPACE", "DRIVE", "MODE"}, {"LENGTH", "SEED", "HANDS", "MODE"},
         {"LENGTH", "ROTATE", "LATE", "SWING"}, {"VELOCITY", "CHANCE", "RATCHET", "NOTE"},
-        {"PARAM", "VALUE", "CLEAR", "LANE"}, {0}, {0}, {"ATTACK", "DECAY", "", ""}, {0}, {0},
+        {"PARAM", "VALUE", "CLEAR", "LANE"}, {0}, {0}, {"ATTACK", "DECAY", "", "TARGET"}, {0}, {0},
         {"TIME", "FEEDBACK", "SIZE", "RUMBLE"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "SWING", "LIGHTS", ""},
-        {"AMOUNT", "TIME", "TARGET", "ATTACK"}, {"AMOUNT", "TIME", "TARGET", "ATTACK"}};
+        {"ATTACK", "DECAY", "AMOUNT", "TARGET"}, {"ATTACK", "DECAY", "AMOUNT", "TARGET"}};
     int p = knob_par(page, k);
     if (page == PG_ENV || page == PG_ENV2 || page == PG_ENV3)   /* (the page tells which envelope; LOCK's lanes
                                                                    * name them whole: wz_par_name) */
@@ -706,6 +706,7 @@ static void knob_text(int page, int k, char *out)
             par_text(ui.track, lp, v, out);
         break;
     }
+    case PG_ENV * 4 + 3: text_cat(out, "LEVEL"); break;   /* (ENV 1's target, fixed) */
     case PG_LOCK * 4 + 2: text_cat(out, "LANE"); break;
     case PG_LOCK * 4 + 3: int_text(ui.lane + 1, out); break;
     case PG_FX * 4 + 0: text_cat(out, ECHO_NAME[echo_bin(wz.fxk[0])]); break;
@@ -1386,6 +1387,8 @@ static void knob_turn(int k, int e)
     case PG_LOCK * 4 + 0: {            /* the lane's parameter: none, or one of the track's twenty */
         int lp = tr->lock_par[ui.lane] < WZ_NPAR ? tr->lock_par[ui.lane] : -1;
         lp = clampi(lp + (e > 0 ? 1 : -1), -1, WZ_NPAR - 1);
+        if (lp == P_FREE)              /* (unused: past it) */
+            lp += e > 0 ? 1 : -1;
         tr->lock_par[ui.lane] = lp < 0 ? WZ_NOLOCK : (uint8_t)lp;
         break;
     }
@@ -2548,54 +2551,64 @@ static void beat_text(float s, char *out)
     int_cat(out, d / 10), text_cat(out, "."), int_cat(out, d % 10), text_cat(out, nm);
 }
 
-/* a velocity's say, 52 x 22 above a knob: how much a hit of each velocity (soft left, hard right) gets */
-static void draw_vel(int x, float vel, int level, int hot)
+/* ENV 2's or 3's height at s seconds (0..1): a straight rise over its ATTACK, then the fall, as the voices' menv */
+static float menv_at(const wz_menv_t *m, float s)
 {
-    enum { W = 52, H = 22, Y = 113 };
-    int i;
-    cv_rect(x, Y + H, W, 1, C_STEEL);
-    for (i = 0; i < W; i++) {
-        const float v = ((float)i + 0.5f) / (float)W, g = level ? v * v : v,   /* (the level's gain the square) */
-                    a = g + (1.0f - g) * (1.0f - vel);
-        const int y = (int)((float)H * a + 0.5f);
-        const uint16_t c = hot ? C_HOT : heat(90 + y * 140 / H);
-        if (y > 1)                     /* (its top bright, under it dim) */
-            cv_rect(x + i, Y + H - y + 2, 1, y - 2, mix565(C_LANE, c, 90));
-        if (y > 0)
-            cv_rect(x + i, Y + H - y, 1, 2, c);
-    }
+    return s < m->atk ? s / m->atk : fm_expf(-(s - m->atk) / m->tau);
 }
 
-/* ENV 1, 2, 3: the envelopes as the voice plays them, over a window of the music (a sixteenth .. sixteen bars, its
- * grid): the level filled, ENV 2 a line and ENV 3 a dashed one over it (the page's bright), their targets named at
- * the top right; the line where the track sounds now. Above the knobs what each is: ENV 1 the attack and the length
- * in time (ms and the music) and how the velocity sets the level; ENV 2 and 3 how far (in its unit), the time, the
- * target among the track's, how the velocity sets the depth */
+/* ENV 1, 2, 3: the envelopes as the voice plays them, over a window of the music (a sixteenth .. sixteen bars) that
+ * glides to a new length rather than jumping (and holds a while as the sound shortens), its grid (16ths, beats, bars,
+ * four bars) fading in as there is room: the level filled, ENV 2 a line and ENV 3 a dashed one over it (the page's
+ * bright), their keys at the top right (LEVEL and the targets); the line where the track sounds now. Above the knobs
+ * ATTACK and DECAY in time and in the music, on every page; ENV 2 and 3 how far (in its unit) and the target among
+ * the track's */
 static void draw_env(uint32_t now)
 {
     enum { X0 = 8, W = 224, Y0 = 26, YB = 106, H = YB - Y0 };
+    static int for_ = -1, ww;          /* (the window's track and page; its length, 2^ww sixteenths, and the one shown
+                                        * on its way there, 2^lw) */
+    static float lw;
+    static uint32_t at;
     const wz_track_t *tr = sel_tr();
     const int me = ui.page == PG_ENV2 ? 0 : ui.page == PG_ENV3 ? 1 : -1;
+    static const uint8_t GRID[4] = {1, 4, 16, 64};
     wz_env_t e;
-    float len, mlen[2], sp16 = 15.0f / (wz_st.bpm_now > 1.0f ? wz_st.bpm_now : 120.0f), win, vt, need;
-    int i, j, w, unit;
+    float len, mlen[2], sp16 = 15.0f / (wz_st.bpm_now > 1.0f ? wz_st.bpm_now : 120.0f), win, w16, vt, need;
+    int i, j, w, g;
     char t[24];
     wz_env(ui.track, tr->par, &e);
     len = wz_env_len(&e);
     need = len;
     for (j = 0; j < 2; j++) {
-        mlen[j] = 3.454f * e.m[j].tau;   /* (30 dB on its way: settled) */
+        mlen[j] = e.m[j].atk + 3.454f * e.m[j].tau;   /* (30 dB on its way down: settled) */
         if (e.m[j].far != 0.0f)
             need = fm_maxf(need, mlen[j]);
     }
     for (w = 0; w < 8 && (float)(1 << w) * sp16 < 1.15f * need; w++)
         ;
-    win = (float)(1 << w) * sp16;
-    for (unit = 1; unit < 64 && W * unit < 4 << w; unit *= 4)   /* (the grid: 16ths, beats, bars, four bars, 4 px apart) */
-        ;
-    for (i = 0; i <= (1 << w); i += unit) {
-        int x = X0 + i * (W - 1) / (1 << w);
-        cv_rect(x, Y0, 1, H, i % (unit * 4) == 0 || i % 16 == 0 ? mix565(C_LANE, C_STEEL, 90) : C_LANE);
+    if (for_ != ui.track * 32 + ui.page) {   /* (another track or page: at once) */
+        for_ = ui.track * 32 + ui.page;
+        ww = w, lw = (float)w;
+    } else {
+        const float dt = (float)(now - at), k = 1.0f - fm_expf(-dt * (1.0f / 90.0f));
+        if (w > ww || need < 0.3f * (float)(1 << ww) * sp16)
+            ww = w;
+        lw += ((float)ww - lw) * k;
+        if (fm_fabsf((float)ww - lw) < 0.01f)
+            lw = (float)ww;
+    }
+    at = now;
+    w16 = fm_exp2f(lw);
+    win = w16 * sp16;
+    for (g = 0; g < 4; g++) {          /* the grid, fine to coarse; each fades in from 4 px apart to 10 */
+        const float px = (float)W * (float)GRID[g] / w16, a = fm_minf(fm_maxf((px - 4.0f) / 6.0f, 0.0f), 1.0f);
+        const uint16_t c = mix565(C_BLACK, g >= 2 ? mix565(C_LANE, C_STEEL, g == 3 ? 150 : 90) : C_LANE,
+                                  (int)(a * 255.0f));
+        if (a <= 0.0f)
+            continue;
+        for (i = 0; (float)(i * GRID[g]) <= w16; i++)
+            cv_rect(X0 + (int)((float)(i * GRID[g]) / w16 * (float)(W - 1)), Y0, 1, H, c);
     }
     for (i = 0; i < W; i++) {          /* the level */
         float s = ((float)i + 0.5f) * win / (float)W;
@@ -2612,7 +2625,7 @@ static void draw_env(uint32_t now)
             continue;
         for (i = 0; i < W; i++) {
             float s = ((float)i + 0.5f) * win / (float)W;
-            int y = (int)((float)(H - 4) * fm_fabsf(m->far / m->full) * fm_expf(-s / m->tau) + 0.5f),
+            int y = (int)((float)(H - 4) * fm_fabsf(m->far / m->full) * menv_at(m, s) + 0.5f),
                 y0 = prev < 0 ? y : prev;
             if (jj == 0 || (i % 7) < 4)   /* (ENV 3 dashed) */
                 cv_rect(X0 + i, YB - (y > y0 ? y : y0) - 1, 1, (y > y0 ? y - y0 : y0 - y) + 2, c);
@@ -2621,54 +2634,50 @@ static void draw_env(uint32_t now)
     }
     cv_rect(X0, YB, W, 1, C_STEEL);
     cv_rect(X0 + (int)(fm_minf(len / win, 1.0f) * (float)(W - 2)), YB + 1, 2, 4, C_ORANGE);   /* its length */
-    cv_text(X0 + W - text_w(&FONT_T, RATE_NAME[w]), Y0, &FONT_T, RATE_NAME[w], C_STEEL);
-    for (j = 0; j < 2; j++) {          /* (the lines' keys, under the window's name: a black ground under them) */
-        const wz_menv_t *m = &e.m[j];
-        const int y = Y0 + 13 + j * 12, kx = X0 + W - text_w(&FONT_T, m->target);
-        const uint16_t c = m->far == 0.0f ? C_FAINT : j == me ? C_LABEL : C_STEEL;
+    cv_text(X0 + W - text_w(&FONT_T, RATE_NAME[ww]), Y0, &FONT_T, RATE_NAME[ww], C_STEEL);
+    for (j = -1; j < 2; j++) {         /* (the keys, under the window's name, on a black ground: the level, the lines) */
+        const char *nm = j < 0 ? "LEVEL" : e.m[j].target;
+        const int y = Y0 + 25 + j * 12, kx = X0 + W - text_w(&FONT_T, nm);
+        const uint16_t c = j < 0 ? (me < 0 ? C_LABEL : C_STEEL) : e.m[j].far == 0.0f ? C_FAINT : j == me ? C_LABEL
+                                                                                                   : C_STEEL;
         cv_rect(kx - 20, y - 1, X0 + W - kx + 20, 12, C_BLACK);
-        for (i = 0; i < 12; i++)
-            if (j == 0 || (i % 7) < 4)
-                cv_rect(kx - 17 + i, y + 5, 1, 2, c);
-        cv_text(kx, y, &FONT_T, m->target, c);
+        if (j < 0)
+            cv_rect(kx - 17, y + 2, 12, 7, me < 0 ? heat(200) : mix565(C_LANE, heat(200), 150));
+        else
+            for (i = 0; i < 12; i++)
+                if (j == 0 || (i % 7) < 4)
+                    cv_rect(kx - 17 + i, y + 5, 1, 2, c);
+        cv_text(kx, y, &FONT_T, nm, c);
     }
     vt = wz_st.vt[ui.track];
     if (vt >= 0.0f && vt < win && !track_next(ui.track))   /* (the next song's values shown: not its line) */
         cv_rect(X0 + (int)(vt / win * (float)W), Y0, 1, H, C_HOT);
     for (i = 0; i < 4; i++) {          /* above each knob */
         const int x = 6 + i * 59, hot = now - ui.turned_at[i] < 600u;
+        const wz_menv_t *m = me < 0 ? 0 : &e.m[me];
         char u[24];
         t[0] = u[0] = 0;
-        if (me < 0) {                  /* ENV 1: ATTACK, the length, VEL */
-            if (i >= 2)
-                continue;
-            time_text(i == 0 ? e.atk : len, t);
-            beat_text(i == 0 ? e.atk : len, u);
-        } else {                       /* ENV 2, 3: how far, the time, the target, VEL */
-            const wz_menv_t *m = &e.m[me];
-            if (i == 3)
-                continue;
-            if (i == 2) {              /* (the track's targets as places, the chosen lit) */
-                const int n = wz_targets(ui.track), bw = (52 + 2) / n;
-                int k;
-                for (k = 0; k < n; k++)
-                    cv_rect(x + k * bw, 117, bw - 2, 6, k == m->tg ? (hot ? C_HOT : C_ORANGE) : C_LANE);
-                continue;
-            }
-            if (i == 0) {
-                const int32_t d = (int32_t)(fm_fabsf(m->far) * (m->dec ? 10.0f : 1.0f) + 0.5f);
-                text_cat(t, m->far < 0.0f ? "-" : "+");
-                if (m->dec)
-                    int_cat(t, d / 10), text_cat(t, "."), int_cat(t, d % 10);
-                else
-                    int_cat(t, d);
-                if (m->unit[0])
-                    text_cat(t, " "), text_cat(t, m->unit);
-                text_cat(u, m->target);
-            } else {
-                time_text(mlen[me], t);
-                beat_text(mlen[me], u);
-            }
+        if (i < 2) {                   /* ATTACK, DECAY (the whole length) */
+            const float s = i == 0 ? (m ? m->atk : e.atk) : m ? mlen[me] : len;
+            time_text(s, t);
+            beat_text(s, u);
+        } else if (!m)                 /* (ENV 1: its target fixed, the level) */
+            continue;
+        else if (i == 3) {             /* TARGET: the track's targets as places, the chosen lit */
+            const int n = wz_targets(ui.track), bw = (52 + 2) / n;
+            int k;
+            for (k = 0; k < n; k++)
+                cv_rect(x + k * bw, 117, bw - 2, 6, k == m->tg ? (hot ? C_HOT : C_ORANGE) : C_LANE);
+            continue;
+        } else {                       /* AMOUNT: how far at the peak */
+            const int32_t d = (int32_t)(fm_fabsf(m->far) * (m->dec ? 10.0f : 1.0f) + 0.5f);
+            text_cat(t, m->far < 0.0f ? "-" : "+");
+            if (m->dec)
+                int_cat(t, d / 10), text_cat(t, "."), int_cat(t, d % 10);
+            else
+                int_cat(t, d);
+            if (m->unit[0])
+                text_cat(t, " "), text_cat(t, m->unit);
         }
         cv_text(x, 114, &FONT_T, t, hot ? C_HOT : C_ORANGE);
         cv_text(x, 127, &FONT_T, u, hot ? C_HOT : C_LABEL);
@@ -3184,16 +3193,18 @@ static void draw_knobs(uint32_t now)
     for (k = 0; k < 4; k++) {
         int hot = now - ui.turned_at[k] < 600u;
         const char *lab = knob_label(ui.page, k);
+        const int fixed = ui.page == PG_ENV && k == 3;   /* (ENV 1's target: the level, not turned) */
+        const uint16_t c = fixed ? C_STEEL : hot ? C_HOT : C_ORANGE;
         x = 6 + k * 59;
         if (!lab[0])
             continue;
-        cv_text(x, 18, &FONT_T, lab, C_LABEL);
+        cv_text(x, 18, &FONT_T, lab, fixed ? C_STEEL : C_LABEL);
         knob_text(ui.page, k, t);
         /* (a long value in the small letters: a gap kept to the next knob's) */
         if (text_w(&FONT_B, t) <= 52)
-            cv_text(x, 34, &FONT_B, t, hot ? C_HOT : C_ORANGE);
+            cv_text(x, 34, &FONT_B, t, c);
         else
-            cv_text(x, 37, &FONT_T, t, hot ? C_HOT : C_ORANGE);
+            cv_text(x, 37, &FONT_T, t, c);
     }
     cv_blit(0, 176);
 }

@@ -51,13 +51,13 @@ static const char *const PNAME[WZ_NTRACK][12] = {
     {"COLOR", "MOTION", "DRONE", "RES", "TUNE", "SOURCE", "DARK", "GRIT", "ATTACK", "DECAY", "BLOOM", "BLM TIME"},
 };
 static const char *const PNAME_REST[WZ_NPAR - 12] = {"RATE", "SHAPE", "DEST", "DEPTH", "LEVEL", "PAN", "ECHO", "REVERB",
-                                                     "ENV1 VEL", "ENV2 TGT", "ENV2 VEL", "ENV3 AMT", "ENV3 TIME",
-                                                     "ENV3 TGT", "ENV3 VEL"};
+                                                     "", "ENV2 TGT", "ENV2 ATK", "ENV3 AMT", "ENV3 DEC",
+                                                     "ENV3 TGT", "ENV3 ATK"};
 const char *wz_par_name(int t, int p)
 {
     if (t < 0 || t >= WZ_NTRACK || p < 0 || p >= WZ_NPAR)
         return "";
-    return p == P_MOD ? "ENV2 AMT" : p == P_MTIME ? "ENV2 TIME" : p < 12 ? PNAME[t][p] : PNAME_REST[p - 12];
+    return p == P_MOD ? "ENV2 AMT" : p == P_MTIME ? "ENV2 DEC" : p < 12 ? PNAME[t][p] : PNAME_REST[p - 12];
 }
 static const char *const STYLE[WZ_NSTYLE] = {"HYPNOTIC", "DEEP", "HARD GROOVE", "INDUSTRIAL", "ACID",
                                               "MINIMAL"};
