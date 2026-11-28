@@ -4442,8 +4442,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         return 1;
     }
     if (!strcmp(cmd, "wild")) {        /* wild SEED: both songs' every value, step and lock at random, often at its
-                                        * ends, notes to +-24, the macros, MASTER and the held effects too (a stress
-                                        * test) */
+                                        * ends, notes to +-24, the macros, MASTER, the held effects and AUTO PLAY's arc
+                                        * too (a stress test) */
         uint32_t r = (uint32_t)atoi(a) * 2654435761u + 1u;
         int sl, t, i, k;
 #define RND() (r = r * 1664525u + 1013904223u, r >> 8)
@@ -4478,6 +4478,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         }
         wz.fx_held = RND() % 4u ? 0u : (uint32_t)(RND() & 0xFFFFu);
         wz.bpm = (float)(80 + RND() % 101u);
+        for (i = 0; i < 16; i++)       /* (AUTO PLAY's arc, drawn) */
+            arc_drawn[i] = wz.arc[i] = (uint8_t)WILD();
+        arc_has = 1, arc_shape = ARC_DRAWN;
+        arc_take();
 #undef WILD
 #undef RND
         return 1;
