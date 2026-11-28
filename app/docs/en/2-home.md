@@ -9,11 +9,11 @@ HOME has the lanes and four knobs.
 - **K1 FILTER.** Turned left it is a low-pass filter, turned right a high-pass filter. In the middle it is open (OPEN).
 - **K2 SPACE.** How much of the echo and the reverb comes back.
 - **K3 DRIVE.** How hard the whole mix is driven.
-- **K4 MODE.** HAND, FLOW or AUTO.
+- **K4 MODE.** MANUAL, FLOW or AUTO.
 
 ### The three modes
 
-- **HAND.** Everything plays as written. Nothing is changed for you.
+- **MANUAL.** Everything plays as written. Nothing is changed for you.
 - **FLOW** (the default). The hands arrange the song. From PLAY it starts with the kick and the hats (and the
   atmosphere, in HYPNOTIC and DEEP songs), the bass joining after a phrase. Parts come in and drop out with the
   phrases, there are breaks, there are fills before a new phrase, and now and then an effect. A phrase is eight bars,
@@ -35,7 +35,7 @@ On HOME the white keys 1 to 4 are:
 | 3 DROP | At the start of the next four bars everything comes back at full strength. |
 | 4 NEXT | A new song like this one, blended in (the one it replaces stays as PRESETS' BACK, see [Songs](7-songs-glo.md)). In AUTO, the next song of the set, now. |
 
-In HAND, BREAK and DROP work at the start of the next bar instead, and a break lasts until you press DROP. HAND's
+In MANUAL, BREAK and DROP work at the start of the next bar instead, and a break lasts until you press DROP. MANUAL's
 phrase is four bars, counted from PLAY: a next song (PRESETS, NEXT) comes in from the next phrase.
 
 ---
@@ -44,7 +44,7 @@ phrase is four bars, counted from PLAY: a next song (PRESETS, NEXT) comes in fro
 
 AUTO PLAY is a DJ-like set. Press HOME again to reach the AUTO page. To start a set, turn MODE (K4, on HOME or on AUTO) to AUTO while the music plays, or set AUTO and press PLAY. The set begins at that point. Turn MODE to anything else and the set ends; the music keeps playing in that mode. PLAY stops the set too, and the next PLAY starts a new one.
 
-![The AUTO page: AUTO OFF, SONG 1 HARD GROOVE, 0 MIN, the shape of the set above, and the knobs Length 60 MIN, Seed NEW, Hands 50 and Mode HAND](../img/screen-auto.png "AUTO")
+![The AUTO page: AUTO OFF, SONG 1 HARD GROOVE, 0 MIN, the shape of the set above, and the knobs Length 60 MIN, Seed NEW, Hands 50 and Mode MANUAL](../img/screen-auto.png "AUTO")
 
 The page shows the song's number in the set and its style (while it blends into the next, SONG 1 > 2 and the next
 one's style), the minutes played, and the set's shape: its rise and fall, the part played lit.

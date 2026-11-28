@@ -28,7 +28,7 @@ says so and saves nothing: choose the slot to write over with PRESETS, then pres
 
 ## GLO
 
-![The GLO page: LOAD 0%, PEAK 0% and MAX 0%, 2 CORES and 0 XRUN, the load of each track and of the bus, and the knobs Tempo 133.0, Swing 39 and Lights LOW](../img/screen-glo.png "GLO")
+![The GLO page: LOAD 0%, PEAK 1% and MAX 1%, 2 CORES and 0 XRUN, the load of each track and of the bus, and the knobs Tempo 133.0, Swing 39 and Lights LOW](../img/screen-glo.png "GLO")
 
 - **K1 TEMPO.** The tempo, 80 to 180 beats per minute. In FLOW and AUTO, while one song blends into the next, the
   tempo glides to the new song's.

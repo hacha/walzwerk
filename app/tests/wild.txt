@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# Stress: both songs' every value, step and lock at random (host command wild), forty times, playing in HAND, FLOW and
+# Stress: both songs' every value, step and lock at random (host command wild), forty times, playing in MANUAL, FLOW and
 # AUTO; nothing not finite comes out of the engine. Best on a build with UBSan (see tools/fuzz.py)
 wait 2500
 tap PLAY

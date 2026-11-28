@@ -7,7 +7,7 @@ sixteenth steps: a kick, a bass, percussion, a hypnotic line, chords and a held 
 yourself, let "the hands" (see [HOME and the modes](en/2-home.md)) arrange the song as it plays, or start AUTO PLAY and let a whole set of songs play out, one
 blended into the next. Six styles, from sparse minimal and deep hypnotic to acid, hard and industrial, set what the songs sound like.
 
-![The HOME page while it plays: the song GRV-03, the mode HAND and the tempo 133 in the header, eleven lanes of steps from KICK to ATMOS with the KICK lane selected, a few steps glowing orange, and the four knobs Filter OPEN, Space 50, Drive 30 and Mode HAND](img/screen-home.png "HOME, playing")
+![The HOME page while it plays: the song GRV-03, the mode MANUAL and the tempo 133 in the header, eleven lanes of steps from KICK to ATMOS with the KICK lane selected, a few steps glowing orange, and the four knobs Filter OPEN, Space 50, Drive 30 and Mode MANUAL](img/screen-home.png "HOME, playing")
 
 ---
 
@@ -20,7 +20,7 @@ blended into the next. Six styles, from sparse minimal and deep hypnotic to acid
 5. Press EDIT, choose a track with a black key, and turn the knobs to change its sound. The white keys play the track, so you can hear what you do (see [Shaping the sound](en/4-sound.md)).
 6. On HOME, turn K4 (MODE) to AUTO and songs follow one another, each blended into the next. Turn MODE to anything else to end the set (see [AUTO PLAY](en/2-home.md)).
 7. Turn PRESETS to an empty U slot (NEW SONG), where only the kick plays. Pick a track with a black key, press SEQ, and on TRIG switch steps on with the white keys (see [Writing a pattern](en/3-seq.md)).
-8. If you want everything to play just as you wrote it, turn K4 on HOME to HAND (see [HOME and the modes](en/2-home.md)).
+8. If you want everything to play just as you wrote it, turn K4 on HOME to MANUAL (see [HOME and the modes](en/2-home.md)).
 9. Press SAVE to keep the song in the U slot that PRESETS shows (see [Songs](en/7-songs-glo.md)).
 
 ---

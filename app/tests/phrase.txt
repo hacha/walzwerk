@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# The phrase on the header's line (FLOW's eight bars from the song's start, HAND's four from PLAY) and a song waiting
+# The phrase on the header's line (FLOW's eight bars from the song's start, MANUAL's four from PLAY) and a song waiting
 # for its end: PRESETS' song waits (its name dim after a >, a mark at the line's end) and its move begins on the
 # phrase's first bar; PRESETS turned again replaces the one waiting; one chosen during a move waits for its end, then
 # for the phrase. HYP-15 at 129 BPM: a bar 1.86 s, PLAY at 2.5 s; then HYP-11, HYP-03 in its place, HYP-16 during the
-# move, and in HAND HYP-12
+# move, and in MANUAL HYP-12
 preset HYP-15
 wait 2500
 expect mode 1
@@ -47,7 +47,7 @@ expect nextnamed 16
 expect phrasemark 1
 wait 15000
 expect moving 1
-# HAND: four bars from PLAY
+# MANUAL: four bars from PLAY
 tap PLAY
 wait 2000
 tap HOME

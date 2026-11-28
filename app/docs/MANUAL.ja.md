@@ -7,7 +7,7 @@ Walzwerk は、M-VAVE FM-1 のためのテクノのグルーヴボックスで�
 アレンジさせることもできます。AUTO PLAY を始めれば、曲がひとつずつ次の曲へ溶け合いながら、セットまるごとが流れます。
 曲の響きは、まばらなミニマルや深く催眠的なものから、アシッド、硬くインダストリアルなものまで、6つのスタイルが決めます。
 
-![鳴っている HOME ページ。ヘッダーに曲名 GRV-03、モード HAND、テンポ 133。KICK から ATMOS までの11本のレーンで KICK が選ばれ、いくつかのステップがオレンジに光り、下に Filter OPEN、Space 50、Drive 30、Mode HAND の4つのノブ](img/screen-home.png "再生中の HOME")
+![鳴っている HOME ページ。ヘッダーに曲名 GRV-03、モード MANUAL、テンポ 133。KICK から ATMOS までの11本のレーンで KICK が選ばれ、いくつかのステップがオレンジに光り、下に Filter OPEN、Space 50、Drive 30、Mode MANUAL の4つのノブ](img/screen-home.png "再生中の HOME")
 
 ---
 
@@ -20,7 +20,7 @@ Walzwerk は、M-VAVE FM-1 のためのテクノのグルーヴボックスで�
 5. EDIT を押してから黒鍵でトラックを選び、ノブを回すと、そのトラックの音が変わります。白鍵でそのトラックを鳴らして、何をしているか聞けます（[音を作る](ja/4-sound.md) を参照）。
 6. HOME で K4（MODE）を AUTO に回すと、曲が次々に溶け合いながら続きます。AUTO 以外に回すとセットは終わります（[AUTO PLAY](ja/2-home.md) を参照）。
 7. PRESETS を空の U スロット（NEW SONG）まで回すと、キックだけが鳴ります。黒鍵でトラックを選び、SEQ を押して、TRIG で白鍵を使ってステップを入れていきます（[パターンを書く](ja/3-seq.md) を参照）。
-8. 書いたとおりにだけ鳴らしたいときは、HOME の K4 を HAND にします（[HOME とモード](ja/2-home.md) を参照）。
+8. 書いたとおりにだけ鳴らしたいときは、HOME の K4 を MANUAL にします（[HOME とモード](ja/2-home.md) を参照）。
 9. SAVE を押すと、PRESETS が示している U スロットに曲が保存されます（[曲](ja/7-songs-glo.md) を参照）。
 
 ---

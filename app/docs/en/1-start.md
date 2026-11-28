@@ -27,8 +27,8 @@ Three ways to begin:
   another song, or press the white key 4 (NEXT) on HOME for a new one like it.
 - **A set.** On HOME, turn K4 to AUTO and press PLAY. Songs follow one another until the set ends (see [AUTO PLAY](2-home.md)).
 - **Your own.** Turn PRESETS to an empty U slot (NEW SONG): only the kick plays. Pick a track with a black key, press
-  SEQ (see [Writing a pattern](3-seq.md)), and switch steps on with the white keys. Turn K4 on HOME to HAND if you want everything to play as you wrote
-  it. Press SAVE to keep the song.
+  SEQ (see [Writing a pattern](3-seq.md)), and switch steps on with the white keys. Turn K4 on HOME to MANUAL if you
+  want everything to play as you wrote it. Press SAVE to keep the song.
 
 ---
 
