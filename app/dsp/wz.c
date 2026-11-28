@@ -597,6 +597,9 @@ static void params(void)
     const float throw_ = held & (1u << FX_THROW) ? 0.7f : 0.0f,
                 wash = held & (1u << FX_WASH) ? 0.9f : 0.0f, dub = held & (1u << FX_DUB) ? 0.5f : 0.0f,
                 grab = frz_grab > 0.0f ? 0.9f : 0.0f;
+    /* HOME's SPACE past its middle: every track but the kick and the bass sent on further into the echo and the
+     * reverb (double at 100, and some of a track that sends none) */
+    const float sp_up = wz.macro[1] > 50 ? (float)(wz.macro[1] - 50) * 0.02f : 0.0f;
     {                                  /* FREEZE pressed: the reverb takes in the mix a moment, then holds it */
         static uint32_t was;
         if (held & ~was & (1u << FX_FREEZE))
@@ -683,6 +686,9 @@ static void params(void)
         if (t <= T_LOW) {              /* (no throws and washes into the low end: the mud) */
             e->ge = lv * raw[P_ECHO] * raw[P_ECHO];
             e->gv = lv * raw[P_REVERB] * raw[P_REVERB];
+        } else if (sp_up > 0.0f) {
+            e->ge = e->ge * (1.0f + sp_up) + lv * 0.15f * sp_up;
+            e->gv = e->gv * (1.0f + sp_up) + lv * 0.35f * sp_up;
         }
         e->hpf = HPF_MIN[t] * fm_exp2f(xh[t] * 7.0f);
     }
@@ -753,7 +759,13 @@ static void bus(float *l, float *r, uint32_t n)
     uint32_t i, j;
     float want_dly = sp16 * ECHO_DIV[clamp(wz.fxk[0] * 6 / 101, 0, 5)];
     float fb = 0.85f * (float)wz.fxk[1] * 0.01f, rfb = 0.3f + 0.18f * (float)wz.fxk[2] * 0.01f, rdamp = 0.45f;
-    float elp = 0.35f, drv = (float)wz.macro[2] * 0.01f, space = 0.4f + 1.2f * (float)wz.macro[1] * 0.01f;
+    /* HOME's SPACE: the echo's and the reverb's return, none at 0, as they are at 50, 1.6x at 100 (and past 50 the
+     * tracks send more: params). DRIVE: the drums' sum driven, and past 30 the whole mix too, the kick with it (at
+     * 100 1.6 times into the soft clip, the quiet parts 1.25x: the peaks held, the mix denser) */
+    float elp = 0.35f, drv = (float)wz.macro[2] * 0.01f,
+          space = wz.macro[1] >= 50 ? 0.4f + 1.2f * (float)wz.macro[1] * 0.01f : (float)wz.macro[1] * 0.02f;
+    const float md = wz.macro[2] > 30 ? (float)(wz.macro[2] - 30) * (1.0f / 70.0f) : 0.0f, mdg = 1.0f + 0.6f * md,
+                mdo = (1.0f + 0.25f * md) / mdg;
     const float kg = (ke->gl + ke->gr) * 0.5f, duckd = 0.8f * EF[T_KICK].p[6];
     const float rum = EF[T_KICK].p[5] * (float)wz.fxk[3] * 0.01f, kecho = ke->ge, krev = ke->gv;
     float lpc, hpc, rin = 1.0f, em = 0.0f, rm = 0.0f, fld[2] = {0.0f, 0.0f}, flstep[2] = {0.0f, 0.0f};
@@ -1018,6 +1030,10 @@ static void bus(float *l, float *r, uint32_t n)
             }
             ol = crush_h[0];
             or_ = crush_h[1];
+        }
+        if (md > 0.0f) {               /* (DRIVE past 30: the whole mix) */
+            ol = clip3(mdg * ol) * mdo;
+            or_ = clip3(mdg * or_) * mdo;
         }
         if (ms_on) {                   /* (MASTER on: its pass below) */
             l[i] = ol;

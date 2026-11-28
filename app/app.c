@@ -4419,8 +4419,8 @@ int app_expect(const char *what, int *got)
         *got = ui.preset;
     else if (!strcmp(what, "seed"))
         *got = wz.auto_seed;
-    else if (!strcmp(what, "macro0"))
-        *got = wz.macro[0];
+    else if (!strncmp(what, "macro", 5) && what[5] >= '0' && what[5] <= '2' && !what[6])   /* HOME's K1..K3 */
+        *got = wz.macro[what[5] - '0'];
     else if (!strncmp(what, "mst", 3) && what[3] >= '0' && what[3] <= '3' && !what[4])   /* MASTER's four */
         *got = wz.mst[what[3] - '0'];
     else if (!strcmp(what, "gluem"))      /* GLUE's turn down now (0..255: 12 dB) */
