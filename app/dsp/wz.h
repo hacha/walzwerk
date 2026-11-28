@@ -196,4 +196,19 @@ void wz_env(int t, const uint8_t *par, wz_env_t *o);
 float wz_env_amp(const wz_env_t *o, float s);   /* the level s seconds in, 0..1 */
 float wz_env_len(const wz_env_t *o);   /* s until it is 30 dB down */
 void wz_defaults(wz_track_t *tr, int t);
+
+/* EDIT's pictures: a track's sound from its eight values (0..100, as they play), as its voice makes it */
+enum { WZ_F_NONE, WZ_F_LP, WZ_F_HP, WZ_F_RIDE, WZ_F_CLAP, WZ_F_BPDRY, WZ_F_BP2 };
+typedef struct {
+    uint8_t form;                      /* WZ_F_: low-pass, high-pass, RIDE's band and high, CLAP's band and COLOR,
+                                        * METAL's band over the dry, ATMOS's two bands */
+    float hz, q, hz2, mix;             /* its frequency and q; ATMOS's second band; CLAP's COLOR */
+} wz_filt_t;
+void wz_filter(int t, const uint8_t *e8, int dark, wz_filt_t *f);   /* the track's filter (dark: ATMOS's DARK) */
+float wz_filter_db(const wz_filt_t *f, float hz);   /* its gain at hz, in dB */
+float wz_wave(int t, const uint8_t *e8, float ph);   /* LOW's, LOOP's and STAB's oscillator at ph (0..1 of a cycle) */
+float wz_shape(int grit, float v, float x);   /* DRIVE's curve at x for v (0..1); grit: KICK's and TOM's GRIT's */
+int wz_hold(float grit);               /* the hats' GRIT: each sample held this many */
+float wz_tune(int t, const uint8_t *e8);   /* KICK's and TOM's TUNE, METAL's PITCH in Hz; the hats' PITCH a ratio */
+int wz_chord(int ch, int i);           /* STAB's chord ch (0..7): its i-th note (0..3), semitones over the root */
 void wz_scale_notes(int scale, int8_t out[7]);

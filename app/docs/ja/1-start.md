@@ -56,7 +56,7 @@ HOME のレーンは画面の中心です。11のトラックにひとつずつ�
 | HOME | HOME、AUTO |
 | SEQ | TRIG、STEP、LOCK |
 | EDIT | EDIT 1、EDIT 2 |
-| ENV | ENV |
+| ENV | ENV 1、ENV 2、ENV 3 |
 | LFO | LFO |
 | SEL | MIX |
 | FX | FX |

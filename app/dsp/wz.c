@@ -227,6 +227,100 @@ static float env_far(int t, int k, float gf, float a)
     return k == TG_DRIVE || k == TG_DRONE ? 100.0f * gf * a : gf * a;
 }
 
+/* EDIT's pictures: the same expressions as the voices' (k_low, k_clap, k_metal, k_tom, k_fm3, k_loop, k_stab,
+ * k_atmos), from the eight values as 0..100 */
+void wz_filter(int t, const uint8_t *e8, int dark, wz_filt_t *f)
+{
+    float p[8];
+    int k;
+    for (k = 0; k < 8; k++)
+        p[k] = (float)e8[k] * 0.01f;
+    f->form = WZ_F_LP, f->hz2 = f->mix = 0.0f;
+    switch (t) {
+    case T_LOW: f->hz = 40.0f * fm_exp2f(p[1] * 7.0f), f->q = 0.6f + 7.0f * p[2] * p[2]; break;
+    case T_CLAP: f->form = WZ_F_CLAP, f->hz = 600.0f * fm_exp2f(2.3f * p[0]), f->q = 1.6f, f->mix = p[6]; break;
+    case T_HAT: case T_OPEN: case T_RIDE:
+        f->form = t == T_RIDE ? WZ_F_RIDE : WZ_F_HP;
+        f->hz = 2500.0f * fm_exp2f(2.4f * p[0]), f->q = 0.7f + 4.0f * p[2] * p[2];
+        break;
+    case T_TOM: f->hz = 150.0f * fm_exp2f(5.8f * p[4]), f->q = 0.8f; break;
+    case T_METAL: f->form = WZ_F_BPDRY, f->hz = 300.0f * fm_exp2f(5.5f * p[4]), f->q = 0.7f + 6.0f * p[5] * p[5]; break;
+    case T_LOOP: f->hz = 80.0f * fm_exp2f(p[1] * 6.5f), f->q = 0.6f + 11.0f * p[2] * p[2]; break;
+    case T_STAB: f->hz = 100.0f * fm_exp2f(p[1] * 6.5f), f->q = 0.6f + 6.0f * p[2] * p[2]; break;
+    case T_ATMOS:
+        if (dark)
+            f->hz = 150.0f * fm_exp2f(5.0f * p[6]), f->q = 0.8f;
+        else
+            f->form = WZ_F_BP2, f->hz = 400.0f * fm_exp2f(3.0f * p[0]), f->hz2 = 2.6f * f->hz, f->q = 1.0f + 10.0f * p[3];
+        break;
+    default: f->form = WZ_F_NONE, f->hz = 1000.0f, f->q = 0.7f; break;
+    }
+}
+
+/* the trapezoidal SVF is its analog prototype at w = tan(pi f / fs) / tan(pi fc / fs): 1 / d, jw / d, -w^2 / d with
+ * d = 1 - w^2 + jkw (low, band, high) */
+static void svf_resp(float hz, float fc, float q, float *lr, float *li, float *br, float *bi)
+{
+    const float ny = 0.49f * WZ_SR, w = fm_tanf(FM_PI * fm_minf(hz, ny) * DT) /
+                                        fm_tanf(FM_PI * clampf(fc, 20.0f, 18000.0f) * DT),
+                dr = 1.0f - w * w, di = w / q, m = 1.0f / (dr * dr + di * di);
+    *lr = dr * m, *li = -di * m;       /* 1 / d */
+    *br = w * di * m, *bi = w * dr * m;   /* jw / d */
+}
+float wz_filter_db(const wz_filt_t *f, float hz)
+{
+    float lr, li, br, bi, r, i;
+    svf_resp(hz, f->hz, f->q, &lr, &li, &br, &bi);
+    switch (f->form) {
+    case WZ_F_LP: r = lr, i = li; break;
+    case WZ_F_HP: r = 1.0f - lr - br / f->q, i = -li - bi / f->q; break;   /* x - k bp - lp */
+    case WZ_F_RIDE: r = br + 0.3f * (1.0f - lr), i = bi - 0.3f * li; break;   /* bp + 0.3 (x - lp) */
+    case WZ_F_CLAP:                    /* 2 bp + COLOR 0.6 (x - lp - 0.6 bp) */
+        r = 2.0f * br + f->mix * 0.6f * (1.0f - lr - 0.6f * br), i = 2.0f * bi + f->mix * 0.6f * (-li - 0.6f * bi);
+        break;
+    case WZ_F_BPDRY: r = 0.4f + br, i = bi; break;
+    case WZ_F_BP2: {                   /* the two bands' mean */
+        float l2r, l2i, b2r, b2i;
+        svf_resp(hz, f->hz2, f->q, &l2r, &l2i, &b2r, &b2i);
+        r = 0.5f * (br + b2r), i = 0.5f * (bi + b2i);
+        break;
+    }
+    default: return 0.0f;
+    }
+    return 3.0103f * fm_log2f(fm_maxf(r * r + i * i, 1e-9f));   /* (10 log10) */
+}
+
+float wz_wave(int t, const uint8_t *e8, float ph)
+{
+    const float wave = (float)e8[t == T_STAB ? 7 : 0] * 0.01f, y = 2.0f * ph - 1.0f;   /* (a saw) */
+    if (t == T_LOW) {                  /* the FM sine to the saws, and SUB an octave down */
+        const float fmi = 3.0f * (float)e8[4] * (float)e8[4] * 1e-4f, fm = tsin(ph + tsin01(ph) * fmi * 0.159155f);
+        return fm + wave * (y - fm) + (float)e8[5] * 0.01f * tsin01(0.5f * ph);
+    }
+    if (t == T_LOOP) {                 /* two saws to a saw less one half a turn on: a square */
+        const float s3 = 2.0f * (ph < 0.5f ? ph + 0.5f : ph - 0.5f) - 1.0f;
+        return 0.5f * (y + y + wave * (y - s3 - y - y));
+    }
+    return y + wave * (fm_fabsf(y) * 2.0f - 1.0f - y);   /* STAB: the saw to a triangle */
+}
+
+float wz_shape(int grit, float v, float x) { return grit ? x + v * (clip3(4.0f * x) * 0.6f - x) : drive(x, v); }
+int wz_hold(float grit) { return grit > 0.02f ? 1 + (int)(grit * 7.0f) : 1; }
+
+float wz_tune(int t, const uint8_t *e8)
+{
+    const float p0 = (float)e8[0] * 0.01f;
+    switch (t) {
+    case T_KICK: return 38.0f + 32.0f * p0;
+    case T_TOM: return 60.0f * fm_exp2f(2.3f * p0);
+    case T_METAL: return 100.0f * fm_exp2f(3.9f * p0);
+    case T_HAT: case T_OPEN: case T_RIDE: return 0.7f + 0.7f * (float)e8[3] * 0.01f;
+    default: return 0.0f;
+    }
+}
+
+int wz_chord(int ch, int i) { return CHORDS[clamp(ch, 0, 7)][clamp(i, 0, 3)]; }
+
 void wz_env(int t, const uint8_t *par, wz_env_t *o)
 {
     static const uint8_t AMT[2] = {P_MOD, P_MOD2}, TIME[2] = {P_MTIME, P_MTIME2}, TG[2] = {P_MTGT, P_MTGT2},

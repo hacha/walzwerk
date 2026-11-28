@@ -2199,17 +2199,115 @@ static void draw_track_title(void)
         cv_text(x + 40, 8, &FONT_T, "NEXT SONG", C_LABEL);
 }
 
-/* EDIT: the track's sound as it plays (a sample in six, from a rising crossing, its scale following its loudest),
- * and its eight values under it, EDIT 1's left and EDIT 2's right, the shown page's bright: each bar where the value
- * is as it plays now (the locks, the LFO, the hands' sweeps), a mark where it is set */
+/* EDIT's pictures, one over each knob: what the value does to the sound (a filter over its RES too where RES is the next
+ * knob; CLAP's bursts over SPREAD and BURSTS) */
+enum { PK_BAR, PK_NONE, PK_NOTE, PK_RATIO, PK_DRIVE, PK_GRIT, PK_STAIR, PK_DOTS, PK_WAVE, PK_FILT, PK_FILT2, PK_PEAK,
+       PK_DARK, PK_BURST2, PK_KEYS, PK_COUNT, PK_WIDTH, PK_PLACES };
+static const uint8_t PIC[WZ_NTRACK][8] = {
+    {PK_NOTE, PK_DRIVE, PK_BAR, PK_BAR, PK_BAR, PK_BAR, PK_BAR, PK_GRIT},              /* KICK */
+    {PK_WAVE, PK_FILT2, PK_NONE, PK_DRIVE, PK_BAR, PK_BAR, PK_BAR, PK_BAR},            /* LOW */
+    {PK_FILT, PK_BURST2, PK_NONE, PK_DRIVE, PK_BAR, PK_BAR, PK_BAR, PK_BAR},           /* CLAP */
+    {PK_FILT, PK_BAR, PK_PEAK, PK_RATIO, PK_BAR, PK_DRIVE, PK_WIDTH, PK_STAIR},        /* HAT */
+    {PK_FILT, PK_BAR, PK_PEAK, PK_RATIO, PK_BAR, PK_DRIVE, PK_WIDTH, PK_STAIR},        /* OPEN */
+    {PK_FILT, PK_BAR, PK_PEAK, PK_RATIO, PK_BAR, PK_DRIVE, PK_WIDTH, PK_STAIR},        /* RIDE */
+    {PK_NOTE, PK_BAR, PK_BAR, PK_DRIVE, PK_FILT, PK_WIDTH, PK_BAR, PK_GRIT},           /* TOM */
+    {PK_NOTE, PK_BAR, PK_BAR, PK_BAR, PK_FILT2, PK_NONE, PK_DRIVE, PK_WIDTH},          /* METAL */
+    {PK_WAVE, PK_FILT2, PK_NONE, PK_DRIVE, PK_BAR, PK_PLACES, PK_BAR, PK_BAR},         /* LOOP */
+    {PK_KEYS, PK_FILT2, PK_NONE, PK_BAR, PK_COUNT, PK_WIDTH, PK_DRIVE, PK_WAVE},       /* STAB */
+    {PK_FILT, PK_BAR, PK_BAR, PK_PEAK, PK_PLACES, PK_BAR, PK_DARK, PK_DOTS}};          /* ATMOS */
+enum { PY = 70, PH = 44, PW = 52 };    /* (the pictures' top, height, a knob's width) */
+static const uint8_t DRIVE_E[WZ_NTRACK] = {1, 3, 3, 5, 5, 5, 3, 6, 3, 6, 0};   /* (each track's DRIVE among the eight) */
+
+static int pic_wide(int kind) { return kind == PK_FILT2 || kind == PK_BURST2; }
+
+/* a curve picture's heights, one a pixel (n of them) for the eight values e: from the foot (0 .. PH - 1), or about the
+ * middle (+-(PH / 2 - 2)) for the waves and the curves */
+static void pic_curve(int kind, int t, const uint8_t *e, int n, int8_t *y)
+{
+    int i;
+    wz_filt_t f;
+    if (kind == PK_FILT || kind == PK_FILT2 || kind == PK_PEAK || kind == PK_DARK) {
+        wz_filter(t, e, kind == PK_DARK, &f);
+        for (i = 0; i < n; i++) {      /* (20 Hz .. 18 kHz, or three octaves either side of it; -36 .. +24 dB) */
+            const float u = (float)i / (float)(n - 1),
+                        hz = kind == PK_PEAK ? f.hz * fm_exp2f(6.0f * u - 3.0f) : 20.0f * fm_exp2f(9.8138f * u),
+                        db = wz_filter_db(&f, hz);
+            y[i] = (int8_t)clampi((int)((db + 36.0f) * (float)(PH - 1) / 60.0f + 0.5f), 0, PH - 1);
+        }
+    } else if (kind == PK_BURST2) {    /* CLAP: its first 120 ms */
+        uint8_t par[WZ_NPAR];
+        wz_env_t en;
+        for (i = 0; i < WZ_NPAR; i++)
+            par[i] = sel_tr()->par[i];
+        for (i = 0; i < 8; i++)
+            par[P_E0 + i] = e[i];
+        wz_env(t, par, &en);
+        for (i = 0; i < n; i++)
+            y[i] = (int8_t)clampi((int)((float)(PH - 1) * wz_env_amp(&en, 0.12f * ((float)i + 0.5f) / (float)n) + 0.5f),
+                                  0, PH - 1);
+    } else {                           /* about the middle */
+        float v[112], top = 0.0f;
+        const int m = PH / 2 - 2, g = kind == PK_GRIT, hold = kind == PK_STAIR ? wz_hold((float)e[7] * 0.01f) : 1;
+        const int step = hold > 1 ? (hold * 3) / 2 : 1;
+        for (i = 0; i < n && i < 112; i++) {
+            const float u = (float)i / (float)(n - 1);
+            if (kind == PK_WAVE)
+                v[i] = wz_wave(t, e, u);
+            else if (kind == PK_STAIR)  /* (a cycle, each sample held) */
+                v[i] = fm_sinf(6.2831853f * (float)((i / step) * step) / (float)n);
+            else                        /* DRIVE, GRIT: out against in, -1 .. 1 */
+                v[i] = wz_shape(g, (float)e[g ? 7 : DRIVE_E[t]] * 0.01f, 2.0f * u - 1.0f);
+            top = fm_maxf(top, fm_fabsf(v[i]));
+        }
+        if (kind != PK_WAVE)
+            top = 1.0f;                 /* (the curves at their own size: DRIVE keeps the loudness) */
+        for (i = 0; i < n && i < 112; i++)
+            y[i] = (int8_t)(int)(v[i] / (top > 0.0f ? top : 1.0f) * (float)m + (v[i] < 0.0f ? -0.5f : 0.5f));
+    }
+}
+
+/* a line through y from the foot b (b - y) */
+static void pic_line(int x, int n, int b, const int8_t *y, uint16_t c)
+{
+    int i, prev = y[0];
+    for (i = 0; i < n; i++) {
+        const int a = y[i], lo = a < prev ? a : prev, hi = a < prev ? prev : a;
+        cv_rect(x + i, b - hi, 1, hi - lo + 1, c);
+        prev = a;
+    }
+}
+
+/* a frequency: 350 HZ, 1.2 KHZ, 12 KHZ */
+static void hz_text(float hz, char *out)
+{
+    out[0] = 0;
+    if (hz < 999.5f)
+        int_cat(out, (int32_t)(hz + 0.5f)), text_cat(out, " HZ");
+    else if (hz < 9950.0f) {
+        const int32_t d = (int32_t)(hz * 0.01f + 0.5f);
+        int_cat(out, d / 10), text_cat(out, "."), int_cat(out, d % 10), text_cat(out, " KHZ");
+    } else
+        int_cat(out, (int32_t)(hz * 0.001f + 0.5f)), text_cat(out, " KHZ");
+}
+
+/* EDIT 1, EDIT 2: the track's sound as it plays at the top (a sample in six, from a rising crossing, its scale following
+ * its loudest), and over each of the page's four knobs a picture of what it does, from the values as they play now (the
+ * locks, the LFO, the hands' sweeps) bright, as set faint where they differ: the filter's curve over its cutoff (and its
+ * RES where that is the next knob; else RES's peak alone), WAVE a cycle, DRIVE and GRIT their curve (the hats' GRIT a
+ * cycle held, ATMOS's its crackles), a pitch its note, STAB's CHORD its notes on the keys (as many as VOICES), VOICES
+ * their count, SPREAD how far each hit may stand from the track's place, CLAP's SPREAD and BURSTS its bursts, the
+ * other choices their places, the rest a bar */
 static void draw_edit(uint32_t now)
 {
-    enum { SX = 8, SW = 224, SY = 24, SH = 44, MID = SY + SH / 2 };
-    static int8_t frame[WZ_SCOPE_N];
+    enum { SX = 8, SW = 224, SY = 22, SH = 40, MID = SY + SH / 2 };
+    static int8_t frame[WZ_SCOPE_N], cy[2][4][112];
+    static uint8_t key[2][12] = {{255}, {255}};   /* (what each curve was drawn from: the live values, the set) */
     static int pk = 16;
     const wz_track_t *tr = sel_tr();
-    const int nxt = track_next(ui.track);
-    int c, k, i, from = 0, top = 0, prev = 0;
+    const int nxt = track_next(ui.track), t = ui.track, c0 = ui.page == PG_EDIT2 ? 4 : 0;
+    uint8_t L[8], S[8];
+    int k, i, from = 0, top = 0, prev = 0, same = 1, fresh[2] = {0, 0};
+    char txt[24];
     draw_track_title();
     if (wz_scope_ready) {
         for (i = 0; i < WZ_SCOPE_N; i++)
@@ -2232,29 +2330,140 @@ static void draw_edit(uint32_t now)
         cv_rect(SX + i, MID - (y > y0 ? y : y0), 1, (y > y0 ? y - y0 : y0 - y) + 1, C_ORANGE);
         prev = y;
     }
-    for (c = 0; c < 2; c++) {
-        int pg = PG_EDIT1 + c, cur = pg == ui.page, x = 8 + c * 118;
-        for (k = 0; k < 4; k++) {
-            int p = knob_par(pg, k), y = 76 + k * 17, v = tr->par[p], lv = wz_st.live[ui.track][p - P_E0];
-            int hot = cur && now - ui.turned_at[k] < 600u, n = par_places(ui.track, p), bx = x + 46, bw = 60;
-            uint16_t on = hot ? C_HOT : cur ? C_ORANGE : C_STEEL;
-            if (nxt || (lv - v < 2 && v - lv < 2))   /* (as set, or the next song's shown: no mark) */
-                lv = v;
-            cv_text(x, y, &FONT_T, knob_label(pg, k), hot ? C_HOT : cur ? C_LABEL : C_STEEL);
-            if (n) {                   /* a choice: its places, the one playing lit, the set one marked */
-                int at = bin(lv, n), set = bin(v, n), w = (bw + 2) / n;
-                for (i = 0; i < n; i++) {
-                    cv_rect(bx + i * w, y + 3, w - 2, 6, i == at ? on : C_LANE);
-                    if (i == set && set != at)
-                        cv_rect(bx + i * w, y + 10, w - 2, 1, on);
+    for (k = 0; k < 8; k++) {          /* (as set, or within 1 of it, or the next song's shown: as set) */
+        const int v = tr->par[P_E0 + k], lv = wz_st.live[t][k];
+        S[k] = (uint8_t)v;
+        L[k] = (uint8_t)(nxt || (lv - v < 2 && v - lv < 2) ? v : lv);
+        same &= L[k] == S[k];
+    }
+    for (i = 0; i < 2; i++) {
+        const uint8_t *e = i ? S : L;
+        fresh[i] = key[i][0] != (uint8_t)t || key[i][1] != (uint8_t)c0 || key[i][10] != tr->par[P_ATK] ||
+                   key[i][11] != tr->par[P_DEC];   /* (CLAP's bursts: its ATTACK and DECAY too) */
+        key[i][0] = (uint8_t)t, key[i][1] = (uint8_t)c0, key[i][10] = tr->par[P_ATK], key[i][11] = tr->par[P_DEC];
+        for (k = 0; k < 8; k++)
+            fresh[i] |= key[i][2 + k] != e[k], key[i][2 + k] = e[k];
+    }
+    for (k = 0; k < 4; k++) {
+        const int kind = PIC[t][c0 + k], wide = pic_wide(kind), x = 6 + k * 59, w = wide ? PW + 59 : PW,
+                  hot = now - ui.turned_at[k] < 600u || (wide && k < 3 && now - ui.turned_at[k + 1] < 600u),
+                  lv = L[c0 + k], v = S[c0 + k], foot = PY + PH - 1, mid = PY + PH / 2;
+        const uint16_t on = hot ? C_HOT : C_ORANGE, dim = mix565(C_LANE, C_ORANGE, 70);
+        if (kind == PK_NONE)
+            continue;
+        txt[0] = 0;
+        if (kind == PK_FILT || kind == PK_FILT2 || kind == PK_PEAK || kind == PK_DARK || kind == PK_BURST2) {
+            if (fresh[0])
+                pic_curve(kind, t, L, w, cy[0][k]);
+            if (fresh[1])
+                pic_curve(kind, t, S, w, cy[1][k]);
+            if (kind != PK_BURST2)      /* (0 dB) */
+                cv_rect(x, foot - 36 * (PH - 1) / 60, w, 1, C_LANE);
+            for (i = 0; i < w; i++)
+                cv_rect(x + i, foot - cy[0][k][i], 1, cy[0][k][i] + 1, dim);
+            if (!same)
+                pic_line(x, w, foot, cy[1][k], C_STEEL);
+            pic_line(x, w, foot, cy[0][k], on);
+            if (kind != PK_BURST2 && kind != PK_PEAK) {   /* (its frequency under the cutoff's knob) */
+                wz_filt_t f;
+                wz_filter(t, L, kind == PK_DARK, &f);
+                hz_text(f.hz, txt);
+            }
+            if (kind == PK_FILT2 || kind == PK_PEAK) {    /* (its peak's height under RES) */
+                int hi = 0;
+                char u[16];
+                for (i = 0; i < w; i++)
+                    hi = cy[0][k][i] > hi ? cy[0][k][i] : hi;
+                hi = hi * 60 / (PH - 1) - 36;
+                u[0] = 0;
+                text_cat(u, hi >= 0 ? "+" : "-"), int_cat(u, hi >= 0 ? hi : -hi), text_cat(u, " DB");
+                cv_text(kind == PK_FILT2 ? x + 59 : x, PY + PH + 5, &FONT_T, u, hot ? C_HOT : C_LABEL);
+            }
+        } else if (kind == PK_WAVE || kind == PK_DRIVE || kind == PK_GRIT || kind == PK_STAIR) {
+            if (fresh[0])
+                pic_curve(kind, t, L, w, cy[0][k]);
+            if (fresh[1])
+                pic_curve(kind, t, S, w, cy[1][k]);
+            cv_rect(x, mid, w, 1, C_LANE);
+            if (kind == PK_DRIVE || kind == PK_GRIT)
+                cv_rect(x + w / 2, PY + 2, 1, PH - 4, C_LANE);
+            if (!same)
+                pic_line(x, w, mid, cy[1][k], C_STEEL);
+            pic_line(x, w, mid, cy[0][k], on);
+        } else if (kind == PK_DOTS) {  /* ATMOS's GRIT: its crackles, as many as it is */
+            uint32_t h = 0x9E3779B9u;
+            cv_rect(x, mid, w, 1, C_LANE);
+            for (i = 0; i < lv * 3 / 5; i++) {
+                int a;
+                h = h * 1664525u + 1013904223u;
+                a = 2 + (int)((h >> 20) % (uint32_t)(PH / 2 - 3));
+                cv_rect(x + (int)((h >> 8) % (uint32_t)w), mid - a, 1, 2 * a + 1, on);
+            }
+        } else if (kind == PK_NOTE) {  /* a pitch: its note, its frequency */
+            const float hz = wz_tune(t, L);
+            const int n = (int)(69.0f + 12.0f * fm_log2f(hz / 440.0f) + 0.5f);
+            txt[0] = 0;
+            text_cat(txt, NOTE_NAME[n % 12]), int_cat(txt, n / 12 - 1);
+            cv_text(x + 2, PY + 10, &FONT_B, txt, on);
+            hz_text(hz, txt);
+        } else if (kind == PK_KEYS) {  /* STAB's CHORD: its notes over the root on two octaves of keys */
+            const int nl = 1 + bin(L[4], 4), ns = 1 + bin(S[4], 4), chl = bin(lv, 8), chs = bin(v, 8);
+            for (i = 0; i < 25; i++) {
+                const int blk = (0x54A >> (i % 12)) & 1, kx = x + 1 + i * 2 + i / 12;   /* (the octaves apart) */
+                int n, lit = 0, set = 0;
+                for (n = 0; n < nl; n++)
+                    lit |= wz_chord(chl, n) == i;
+                for (n = 0; n < ns; n++)
+                    set |= wz_chord(chs, n) == i;
+                if (lit)                /* (a key 2 px: the white ones a faint ground, the black ones short and dark) */
+                    cv_rect(kx, PY + 4, 2, blk ? PH - 18 : PH - 8, on);
+                else
+                    cv_rect(kx, PY + 4, 2, blk ? PH - 18 : PH - 8, blk ? C_DARK : C_LANE);
+                if (set && !lit)
+                    cv_rect(kx, PY + PH - 3, 2, 2, C_STEEL);
+            }
+        } else if (kind == PK_COUNT) { /* VOICES: how many notes sound, each a saw */
+            const int nl = 1 + bin(lv, 4), ns = 1 + bin(v, 4);
+            for (i = 0; i < 4; i++) {
+                int j;
+                for (j = 0; j < 10; j++) {
+                    const int hh = 2 + j * 18 / 9;
+                    cv_rect(x + 2 + i * 13 + j, PY + PH - 8 - hh, 1, hh, i < nl ? on : C_LANE);
                 }
-            } else {
-                draw_bar(bx, y + 3, bw, 6, lv, 100,
-                         hot ? heat(210 + lv / 2) : cur ? heat(70 + lv * 140 / 100) : mix565(C_LANE, C_STEEL, 150));
-                if (lv != v)
-                    cv_rect(bx + clampi(v, 0, 100) * (bw - 1) / 100, y + 1, 1, 10, on);
+                if (i == ns - 1 && ns != nl)
+                    cv_rect(x + 2 + i * 13, PY + PH - 4, 10, 1, C_STEEL);
+            }
+        } else if (kind == PK_WIDTH) { /* SPREAD: how far from the track's place each hit may stand */
+            const int pc = x + tr->par[P_PAN] * (w - 1) / 100, sl = lv * 6 * (w - 1) / 2000, ss = v * 6 * (w - 1) / 2000;
+            cv_rect(x, mid, w, 1, C_STEEL);
+            cv_rect(clampi(pc - sl, x, x + w - 1), mid - 5, clampi(pc + sl, x, x + w - 1) - clampi(pc - sl, x, x + w - 1) + 1,
+                    11, dim);
+            if (!same && ss != sl) {
+                cv_rect(clampi(pc - ss, x, x + w - 1), mid - 7, 1, 15, C_STEEL);
+                cv_rect(clampi(pc + ss, x, x + w - 1), mid - 7, 1, 15, C_STEEL);
+            }
+            cv_rect(pc, mid - 9, 1, 19, on);
+            cv_text(x, PY + PH + 5, &FONT_T, "L", C_STEEL);
+            cv_text(x + w - text_w(&FONT_T, "R"), PY + PH + 5, &FONT_T, "R", C_STEEL);
+        } else if (kind == PK_PLACES) { /* a choice: its places, the one playing lit, the set one marked */
+            const int n = par_places(t, P_E0 + c0 + k), at = bin(lv, n), set = bin(v, n), bw = (w + 2) / n;
+            for (i = 0; i < n; i++) {
+                cv_rect(x + i * bw, mid - 4, bw - 2, 8, i == at ? on : C_LANE);
+                if (i == set && set != at)
+                    cv_rect(x + i * bw, mid + 6, bw - 2, 1, C_STEEL);
+            }
+        } else {                       /* a bar (the hats' PITCH its ratio under it) */
+            draw_bar(x, mid - 4, w, 8, lv, 100, hot ? heat(210 + lv / 2) : heat(70 + lv * 140 / 100));
+            if (lv != v)
+                cv_rect(x + clampi(v, 0, 100) * (w - 1) / 100, mid - 7, 1, 15, C_STEEL);
+            if (kind == PK_RATIO) {
+                const int32_t r = (int32_t)(wz_tune(t, L) * 100.0f + 0.5f);
+                text_cat(txt, "X"), int_cat(txt, r / 100), text_cat(txt, "."), int_cat(txt, r % 100 / 10),
+                    int_cat(txt, r % 10);
             }
         }
+        if (txt[0])
+            cv_text(x, PY + PH + 5, &FONT_T, txt, hot ? C_HOT : C_LABEL);
     }
 }
 

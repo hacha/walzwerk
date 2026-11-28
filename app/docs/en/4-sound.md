@@ -8,17 +8,29 @@ can hear what you do, also while the music is stopped.
 
 ## EDIT
 
-![The EDIT 1 page: the track ATMOS, its sound as a swinging line at the top, under it its eight values as bars, the bright four on the left (COLOR, MOTION, DRONE and RES) and the dim four of EDIT 2 on the right (TUNE, SOURCE, DARK and GRIT), COLOR's bar short of the thin mark where it is set; below, the knobs Color 61, Motion 8, Drone 74 and Res 16](../img/screen-edit1.png "EDIT 1")
+![The EDIT 1 page: the track STAB, its sound as a swinging line at the top; under it, over each knob, a picture: the chord's four notes lit on two octaves of keys, the filter's curve over CUTOFF and RES with 1.1 KHZ and +3 DB under it and a faint curve where it is set, a bar for DETUNE; below, the knobs Chord SUS, Cutoff 40, Res 34 and Detune 30](../img/screen-edit1.png "EDIT 1")
 
 EDIT has two pages of four knobs each, eight sound values for each track. At the top is the track's sound as it plays,
-a line that swings with it. Under it are all eight values: EDIT 1's four on the left, EDIT 2's four on the right, the
-page you are on bright and the other dim. The knobs turn the bright four, and their numbers are under the knobs.
+a line that swings with it. Under it, over each knob, is a picture of what the knob does to the sound:
 
-Each bar shows its value as it plays now. When a step's lock, the LFO or the hands move it, the bar moves with it and a
-thin mark stays where you set it. A value that is a choice (STAB's CHORD and VOICES, LOOP's OCTAVE, CLAP's BURSTS,
-ATMOS's TUNE: the drone's second note, FIFTH, OCTAVE, FOURTH, SEVENTH, THIRD or UNISON) shows its places instead: the
-one playing is lit, with a line under the one you set when they differ. Each notch of its knob moves it one place, on
-LOCK too. The names differ from track to track.
+- **A filter** (CUTOFF, TONE, COLOR, FILTER, LOWPASS, DARK): its curve, low sounds on the left and high ones on the
+  right, its frequency under it. Where RES is the next knob, the curve spans both, and under RES is how high its peak
+  rises. Where RES is further away, RES has its own picture: the peak alone.
+- **WAVE:** one cycle of the wave.
+- **DRIVE, and GRIT on KICK and TOM:** how the sound is bent, what goes in across and what comes out up. GRIT on HAT,
+  OPEN and RIDE shows a wave made coarse; on ATMOS, its crackles.
+- **A pitch** (KICK's and TOM's TUNE, METAL's PITCH): its note and frequency. The hats' PITCH shows how far it is
+  raised or lowered, as a multiple.
+- **STAB's CHORD:** its notes over the root on two octaves of keys, as many as VOICES lets sound. VOICES shows how many.
+- **SPREAD:** how far each hit may stand from the track's place, between L and R. CLAP's SPREAD and BURSTS show its
+  bursts one after another, over its first eighth of a second.
+- **The other choices** (LOOP's OCTAVE, ATMOS's TUNE): their places, the one playing lit.
+- **The rest:** a bar.
+
+The pictures move with the sound. When a step's lock, the LFO or the hands move a value, its picture follows, and a
+faint one stays where you set it. A value that is a choice (STAB's CHORD and VOICES, LOOP's OCTAVE, CLAP's BURSTS,
+ATMOS's TUNE: the drone's second note, FIFTH, OCTAVE, FOURTH, SEVENTH, THIRD or UNISON) moves one place with each notch
+of its knob, on LOCK too. The names differ from track to track.
 
 | Track | EDIT 1 | EDIT 2 | ENV 2, ENV 3: TARGET |
 | --- | --- | --- | --- |
@@ -41,7 +53,7 @@ again: it swells on from where it is, so a chord changes under it without a gap.
 
 ![The ENV 2 page: the track LOW, the shape of its sound over an eighth, its cutoff's line over it and a dashed line for its pitch, named at the top right; above the knobs +2.6 OCT and CUTOFF, 100 MS and 0.9 16THS, the three targets with the first lit, and a flat block for VEL; the knobs Amount 51, Time 26, Target CUTOFF and Vel 0](../img/screen-env.png "ENV 2")
 
-ENV has three pages; tap ENV to go from one to the next. Each shows the shape of the sound as the track plays it, over
+ENV has three pages; press ENV again, or OCT- or OCT+, to go from one to the next. Each shows the shape of the sound as the track plays it, over
 a stretch of the music: from a sixteenth to sixteen bars, as long as the sound needs, with its sixteenths, beats or bars
 marked and its length at the top right. The orange mark under the shape is where the sound has died away, and a bright
 line runs across it each time the track sounds.
