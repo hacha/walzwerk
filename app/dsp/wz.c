@@ -502,6 +502,11 @@ static void sequence(uint32_t n)
     if (wz.playing) {
         for (s = 0; s < n / CR; s++) {
             if (pos16 >= sp16) {
+                if (wz.stop_beat && (s16 & 3u) == 0u) {   /* STOP waited for this beat: here, before it sounds */
+                    wz.stop_beat = 0;
+                    wz.playing = 0;
+                    break;
+                }
                 pos16 -= sp16;
                 if ((s16 & 15u) == 0u)
                     hands_bar();
@@ -1025,6 +1030,7 @@ void wz_init(void)
     for (t = 0; t < SINT_N + 2; t++)
         SINT[t] = fm_sin_turns((float)t / (float)SINT_N);
     wz.playing = 0;
+    wz.stop_beat = 0;
     wz.mode = MODE_FLOW;
     wz.bpm = 130.0f;
     wz.macro[0] = 50;
@@ -1042,7 +1048,8 @@ void wz_init(void)
     hands_init();
 }
 
-/* STOP: the parts still sounding fade out (a quarter second), then fall silent; the echo and the reverb ring on */
+/* STOP: the parts still sounding fade out over two beats (a short hit has died away by then), then fall silent; the
+ * echo and the reverb ring on */
 static void stop_fade(int n)
 {
     int t, s;
@@ -1060,7 +1067,7 @@ static void stop_fade(int n)
             stop_g[t] = 1.0f;
             stop_fading &= ~(1u << t);
         } else
-            stop_g[t] = fm_maxf(stop_g[t] - (float)n / (0.25f * WZ_SR), 0.0f);
+            stop_g[t] = fm_maxf(stop_g[t] - (float)n / (8.0f * sp16), 0.0f);
     }
 }
 
@@ -1084,8 +1091,9 @@ void wz_render(float *l, float *r, uint32_t n)
                 nev = 0;
                 rep_on = 0;            /* (a REPEAT held over STOP starts again from the first sixteenth) */
                 hands_stop();
-                wz.fx_latch = 0;       /* (the kept effects off: a latched FREEZE or DUB would ring on) */
-                thr_tail = dub_tail = 0.0f, gate8 = 0;
+                wz.fx_latch = 0;       /* (the kept effects off: a latched FREEZE or DUB would ring on; THROW's and
+                                        * DUB's echoes ring their bar out) */
+                gate8 = 0;
                 if (!set_ended) {      /* the parts still sounding fade out (see stop_fade) */
                     int t;
                     for (t = 0; t < WZ_NTRACK; t++)

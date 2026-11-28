@@ -77,7 +77,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         lr[2 * i + 1] = (int32_t)(eng_r[i] * gain_now);
     }
 }
-void app_panic(void) { wz.playing = 0; }
+void app_panic(void) { wz.playing = 0, wz.stop_beat = 0; }
 void app_overload(void) { st_over++; }
 
 /* --------------------------------------------------------------- settings --- */
@@ -1831,8 +1831,14 @@ static void button_down(int b)
     switch (b) {
     case B_PLAY:
         wz.stir = wz.stir * 2654435761u + plat_ms();   /* (a human's timing: the only thing that differs at boot) */
-        wz.playing = !wz.playing;
-        app_say(wz.playing ? "PLAY" : "STOP", "");
+        if (!wz.playing) {             /* (PLAY; STOP: at the next beat, or pressed again while it waits, at once) */
+            wz.stop_beat = 0;
+            wz.playing = 1;
+        } else if (!wz.stop_beat)
+            wz.stop_beat = 1;
+        else
+            wz.stop_beat = 0, wz.playing = 0;
+        app_say(wz.playing && !wz.stop_beat ? "PLAY" : "STOP", "");
         break;
     case B_OCTDN: page_step(-1); break;
     case B_OCTUP: page_step(1); break;
@@ -3214,7 +3220,7 @@ static void lights(uint32_t now)
 {
     uint32_t b = 1u << PAGE_BTN[ui.page], keys = 0, dimk = 0, dimb = 0;
     int i;
-    if (wz.playing)
+    if (wz.playing && !(wz.stop_beat && (now / 60u) & 1u))   /* (waiting for the beat to stop: flickering) */
         b |= 1u << B_PLAY;
     if (rec.state == 2 || (rec.state == 1 && (now / 200u) & 1u))
         b |= 1u << B_REC;

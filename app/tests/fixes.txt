@@ -228,3 +228,18 @@ expect source 47
 tap ENV
 tap ENV
 expect par3 -1
+# STOP waits for the next beat (the PLAY light flickering), and stops at once when pressed again while it waits
+tap PLAY
+wait 1000
+expect playing 1
+tap PLAY
+expect playing 1
+wait 600
+expect playing 0
+tap PLAY
+wait 1000
+tap PLAY
+wait 5
+tap PLAY
+wait 5
+expect playing 0
