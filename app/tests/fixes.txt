@@ -55,22 +55,30 @@ expect steps 4401
 tap SEQ
 expect page 4
 tapkey w0
+tap OCT+
 turn K1 4
-turn K2 -1
+turn K2 2
+tap OCT-
+turn K1 -1
 expect lockv -1
-turn K2 -10
+turn K1 -10
 expect lockv -1
-turn K2 3
+turn K1 3
 expect lockv >0
-turn K4 1
-turn K1 2
 turn K2 5
 expect lockv >0
-turn K4 -1
-turn K3 3
-turn K4 1
-turn K3 1
+# LANES: a lane turned back to NONE is emptied, the others kept; a value on another lane is passed over
+tap OCT+
+turn K1 -4
+expect lock0 -1
+tap OCT-
+turn K1 1
+expect lockv -1
+turn K2 1
 expect lanelocks 1
+tap OCT+
+turn K1 2
+expect lock0 2
 tapkey b8
 tap ARP
 turn K3 1
@@ -153,20 +161,23 @@ expect page 3
 tap OCT+
 expect page 4
 tap OCT+
+expect page 15
+tap OCT+
+expect page 15
+turn K4 1
+tap OCT-
 expect page 4
 tapkey w2
 expect step 2
 turn SELECT 20
 expect step 22
 expect win 1
-turn K4 3
-turn K1 1
-turn K2 4
+turn K4 4
 expect lockv >0
 expect lanelocks 1
-turn K4 -3
+turn K1 3
 expect lanelocks >1
-turn K4 3
+turn K4 1
 expect lanelocks 1
 tap OCT-
 expect page 3

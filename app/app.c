@@ -345,11 +345,11 @@ static void user_scan(void)
 /* --------------------------------------------------------------------- UI --- */
 /* (ENV 2 and 3 last: the pages before keep their numbers; a button's pages follow each other in this order) */
 enum { PG_HOME, PG_AUTO, PG_TRIG, PG_STEP, PG_LOCK, PG_EDIT1, PG_EDIT2, PG_ENV, PG_LFO, PG_MIX, PG_FX, PG_ARP, PG_GLO,
-       PG_ENV2, PG_ENV3, NPAGE };
+       PG_ENV2, PG_ENV3, PG_LANES, NPAGE };
 static const char *const PAGE_NAME[NPAGE] = {"HOME", "AUTO", "TRIG", "STEP", "LOCK", "EDIT 1", "EDIT 2", "ENV 1", "LFO",
-                                             "MIX", "FX", "ARP", "GLOBAL", "ENV 2", "ENV 3"};
+                                             "MIX", "FX", "ARP", "GLOBAL", "ENV 2", "ENV 3", "LANES"};
 static const uint8_t PAGE_BTN[NPAGE] = {B_HOME, B_HOME, B_SEQ, B_SEQ, B_SEQ, B_EDIT, B_EDIT, B_ENV, B_LFO, B_SEL, B_FX,
-                                        B_ARP, B_GLO, B_ENV, B_ENV};
+                                        B_ARP, B_GLO, B_ENV, B_ENV, B_SEQ};
 
 static struct {
     int page, track, step, lane;         /* the page, the selected track, STEP's step, LOCK's lane */
@@ -634,10 +634,15 @@ static const char *knob_label(int page, int k)
     static const char *const L[NPAGE][4] = {
         {"FILTER", "SPACE", "DRIVE", "MODE"}, {"LENGTH", "SEED", "HANDS", "MODE"},
         {"LENGTH", "ROTATE", "LATE", "SWING"}, {"VELOCITY", "CHANCE", "RATCHET", "NOTE"},
-        {"PARAM", "VALUE", "CLEAR", "LANE"}, {0}, {0}, {"ATTACK", "DECAY", "", "TARGET"}, {0}, {0},
+        {0}, {0}, {0}, {"ATTACK", "DECAY", "", "TARGET"}, {0}, {0},
         {"TIME", "FEEDBACK", "SIZE", "RUMBLE"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "SWING", "LIGHTS", ""},
-        {"ATTACK", "DECAY", "AMOUNT", "TARGET"}, {"ATTACK", "DECAY", "AMOUNT", "TARGET"}};
+        {"ATTACK", "DECAY", "AMOUNT", "TARGET"}, {"ATTACK", "DECAY", "AMOUNT", "TARGET"},
+        {"LANE 1", "LANE 2", "LANE 3", "LANE 4"}};
     int p = knob_par(page, k);
+    if (page == PG_LOCK) {             /* (a lane a knob: named by what it locks) */
+        const int lp = sel_tr()->lock_par[k];
+        return lp < WZ_NPAR ? wz_par_name(ui.track, lp) : L[PG_LANES][k];
+    }
     if (page == PG_ENV || page == PG_ENV2 || page == PG_ENV3)   /* (the page tells which envelope; LOCK's lanes
                                                                    * name them whole: wz_par_name) */
         return L[page][k];
@@ -693,13 +698,13 @@ static void knob_text(int page, int k, char *out)
             text_cat(out, "+");
         int_cat(out, st->note);
         break;
-    case PG_LOCK * 4 + 0: {
-        int lp = tr->lock_par[ui.lane];
+    case PG_LANES * 4 + 0: case PG_LANES * 4 + 1: case PG_LANES * 4 + 2: case PG_LANES * 4 + 3: {
+        int lp = tr->lock_par[k];
         text_cat(out, lp < WZ_NPAR ? wz_par_name(ui.track, lp) : "NONE");
         break;
     }
-    case PG_LOCK * 4 + 1: {
-        int lp = tr->lock_par[ui.lane], v = tr->lock[ui.lane][ui.step];
+    case PG_LOCK * 4 + 0: case PG_LOCK * 4 + 1: case PG_LOCK * 4 + 2: case PG_LOCK * 4 + 3: {
+        int lp = tr->lock_par[k], v = tr->lock[k][ui.step];
         if (lp >= WZ_NPAR || v == WZ_NOLOCK)
             text_cat(out, "-");
         else
@@ -707,8 +712,6 @@ static void knob_text(int page, int k, char *out)
         break;
     }
     case PG_ENV * 4 + 3: text_cat(out, "LEVEL"); break;   /* (ENV 1's target, fixed) */
-    case PG_LOCK * 4 + 2: text_cat(out, "LANE"); break;
-    case PG_LOCK * 4 + 3: int_text(ui.lane + 1, out); break;
     case PG_FX * 4 + 0: text_cat(out, ECHO_NAME[echo_bin(wz.fxk[0])]); break;
     case PG_FX * 4 + 1: int_text(wz.fxk[1], out); break;
     case PG_FX * 4 + 2: int_text(wz.fxk[2], out); break;
@@ -1340,8 +1343,8 @@ static void knob_turn(int k, int e)
         par_turn(ui.track, p, e);
         return;
     }
-    if ((page == PG_TRIG && k != 3) || page == PG_STEP || (page == PG_LOCK && k != 3))
-        wz_touched(ui.track);          /* (the pattern or its locks: the hands let the track play; not LOCK's lane) */
+    if ((page == PG_TRIG && k != 3) || page == PG_STEP || page == PG_LOCK || page == PG_LANES)
+        wz_touched(ui.track);          /* (the pattern or its locks: the hands let the track play) */
     switch (page * 4 + k) {
     case PG_HOME * 4 + 0: wz.macro[0] = (uint8_t)clampi(wz.macro[0] + e, 0, 100); break;
     case PG_HOME * 4 + 1: wz.macro[1] = (uint8_t)clampi(wz.macro[1] + e, 0, 100); break;
@@ -1384,50 +1387,52 @@ static void knob_turn(int k, int e)
     case PG_STEP * 4 + 1: st->chance = (uint8_t)clampi(st->chance + e * 2, 0, 100); break;
     case PG_STEP * 4 + 2: st->ratchet = (uint8_t)clampi((st->ratchet ? st->ratchet : 1) + (e > 0 ? 1 : -1), 1, 4); break;
     case PG_STEP * 4 + 3: st->note = (int8_t)clampi(st->note + e, -24, 24); break;
-    case PG_LOCK * 4 + 0: {            /* the lane's parameter: none, or one of the track's twenty */
-        int lp = tr->lock_par[ui.lane] < WZ_NPAR ? tr->lock_par[ui.lane] : -1;
-        lp = clampi(lp + (e > 0 ? 1 : -1), -1, WZ_NPAR - 1);
-        if (lp == P_FREE)              /* (unused: past it) */
-            lp += e > 0 ? 1 : -1;
-        tr->lock_par[ui.lane] = lp < 0 ? WZ_NOLOCK : (uint8_t)lp;
+    case PG_LANES * 4 + 0: case PG_LANES * 4 + 1: case PG_LANES * 4 + 2: case PG_LANES * 4 + 3: {
+        /* the lane's value: none, or one of the track's not on another lane (a notch a place); NONE empties it */
+        const int d = e > 0 ? 1 : -1;
+        int lp = tr->lock_par[k] < WZ_NPAR ? tr->lock_par[k] : -1, i, j, had = 0;
+        ui.lane = k;
+        for (i = lp + d; i >= -1 && i < WZ_NPAR; i += d) {
+            int used = i == P_FREE;
+            for (j = 0; j < WZ_NLOCK && i >= 0; j++)
+                used |= j != k && tr->lock_par[j] == i;
+            if (!used)
+                break;
+        }
+        if (i < -1 || i >= WZ_NPAR)    /* (none free that way: it stays) */
+            break;
+        if (i < 0) {
+            for (j = 0; j < WZ_STEPS; j++) {
+                had |= tr->lock[k][j] != WZ_NOLOCK;
+                tr->lock[k][j] = WZ_NOLOCK;
+            }
+            if (had)
+                app_say(knob_label(PG_LANES, k), "CLEARED");
+        }
+        tr->lock_par[k] = i < 0 ? WZ_NOLOCK : (uint8_t)i;
         break;
     }
-    case PG_LOCK * 4 + 1: {
-        int lp = tr->lock_par[ui.lane], v = tr->lock[ui.lane][ui.step];
-        if (lp < WZ_NPAR) {            /* (none: from the track's value; at 0 turned on down: none again; a choice a
-                                        * place a notch) */
+    case PG_LOCK * 4 + 0: case PG_LOCK * 4 + 1: case PG_LOCK * 4 + 2: case PG_LOCK * 4 + 3: {
+        /* the selected step's value in lane k (none: from the track's value; at 0 turned on down: none again; a choice
+         * a place a notch) */
+        const int lp = tr->lock_par[k], v = tr->lock[k][ui.step];
+        ui.lane = k;
+        if (lp >= WZ_NPAR) {
+            app_say(knob_label(PG_LANES, k), "CHOOSE ON LANES");
+            break;
+        }
+        {
             const int n = par_places(ui.track, lp);
             if (v == WZ_NOLOCK) {
                 if (e > 0)
-                    tr->lock[ui.lane][ui.step] = (uint8_t)(n ? place_step(tr->par[lp], n, e)
-                                                             : clampi(tr->par[lp] + e, 0, 100));
-            }
-            else if ((n ? bin(v, n) : v) == 0 && e < 0)
-                tr->lock[ui.lane][ui.step] = WZ_NOLOCK;
+                    tr->lock[k][ui.step] = (uint8_t)(n ? place_step(tr->par[lp], n, e) : clampi(tr->par[lp] + e, 0, 100));
+            } else if ((n ? bin(v, n) : v) == 0 && e < 0)
+                tr->lock[k][ui.step] = WZ_NOLOCK;
             else
-                tr->lock[ui.lane][ui.step] = (uint8_t)(n ? place_step(v, n, e) : clampi(v + e, 0, 100));
+                tr->lock[k][ui.step] = (uint8_t)(n ? place_step(v, n, e) : clampi(v + e, 0, 100));
         }
         break;
     }
-    case PG_LOCK * 4 + 2: {            /* (turned on a while, not nudged: four notches within a second) */
-        static uint32_t at;
-        static int n, of = -1;
-        uint32_t now = plat_ms();
-        int i, here = ui.track * WZ_NLOCK + ui.lane;
-        n = now - at < 1000u && of == here ? n + (e < 0 ? -e : e) : (e < 0 ? -e : e);
-        at = now;
-        of = here;
-        if (n < 4) {
-            app_say("LANE", "TURN ON TO CLEAR");
-            break;
-        }
-        n = 0;
-        for (i = 0; i < WZ_STEPS; i++)
-            tr->lock[ui.lane][i] = WZ_NOLOCK;
-        app_say("LANE", "CLEARED");
-        break;
-    }
-    case PG_LOCK * 4 + 3: ui.lane = clampi(ui.lane + (e > 0 ? 1 : -1), 0, WZ_NLOCK - 1); break;
     case PG_FX * 4 + 0: wz.fxk[0] = (uint8_t)echo_step(wz.fxk[0], e > 0 ? 1 : -1); break;
     case PG_FX * 4 + 1: case PG_FX * 4 + 2: case PG_FX * 4 + 3:
         wz.fxk[k] = (uint8_t)clampi(wz.fxk[k] + e, 0, 100);
@@ -1754,6 +1759,7 @@ static void key_down(uint32_t key, int vel)
         }
         break;
     case PG_EDIT1: case PG_EDIT2: case PG_ENV: case PG_ENV2: case PG_ENV3: case PG_LFO: case PG_MIX: case PG_ARP:
+    case PG_LANES:
         audition(w, vel);
         break;
     default: break;
@@ -2858,48 +2864,44 @@ static void draw_step(void)
     cv_text(5, top + 12, &FONT_T, t, C_HOT);
 }
 
-/* LOCK: under the track whole, the four lanes for the window's sixteen: each lane's value over its bars, with its value
- * at the selected step on the right; the bars as high as the lock, the selected lane bright with a long orange line on
- * the left, the selected step's bar outlined orange */
-static void draw_lock(void)
+/* LOCK: under the track whole, the four lanes for the window's sixteen, one a knob (K1..K4): each named by the value
+ * it locks (chosen on LANES), its value at the selected step on the right, a bar a step as high as its lock (past the
+ * track's end nothing); an empty lane says where it is chosen. The selected step outlined in each; the lane last
+ * turned bright a moment */
+static void draw_lock(uint32_t now)
 {
     const wz_track_t *tr = sel_tr();
     int s, k, win = ui.win[ui.track], len = tr->len ? tr->len : 16, top = draw_seq_whole(1);
     char t[24];
     for (k = 0; k < WZ_NLOCK; k++) {
-        int lp = tr->lock_par[k], y = top + k * 24, sel = k == ui.lane, by = y + 12, bh = 9;
-        int has = lp < WZ_NPAR, sv = ui.step < len && has ? tr->lock[k][ui.step] : WZ_NOLOCK;
-        if (sel)
-            cv_rect(37, y, 2, 22, C_ORANGE);
-        else
-            cv_rect(37, by + 3, 2, 3, C_STEEL);
-        cv_text(44, y, &FONT_T, has ? wz_par_name(ui.track, lp) : "NONE", sel ? C_HOT : has ? C_LABEL : C_STEEL);
+        const int lp = tr->lock_par[k], y = top + k * 24, by = y + 12, bh = 9, has = lp < WZ_NPAR,
+                  hot = now - ui.turned_at[k] < 600u, sv = ui.step < len && has ? tr->lock[k][ui.step] : WZ_NOLOCK;
+        cv_rect(37, by + 2, 2, 5, hot ? C_HOT : has ? C_STEEL : C_FAINT);
+        if (!has) {
+            cv_text(44, y + 6, &FONT_T, "NONE  (CHOOSE ON LANES)", C_FAINT);
+            continue;
+        }
+        cv_text(44, y, &FONT_T, wz_par_name(ui.track, lp), hot ? C_HOT : C_LABEL);
         t[0] = 0;
         if (sv != WZ_NOLOCK)
-            int_cat(t, sv);
+            par_text(ui.track, lp, sv, t);
         else
             text_cat(t, "-");
-        cv_text(236 - text_w(&FONT_T, t), y, &FONT_T, t, sel ? C_HOT : C_STEEL);
+        cv_text(236 - text_w(&FONT_T, t), y, &FONT_T, t, hot ? C_HOT : sv != WZ_NOLOCK ? C_ORANGE : C_STEEL);
         for (s = 0; s < 16; s++) {
             int idx = win * 16 + s, x = 44 + s * 12, v;
-            if (idx >= len) {          /* (a step it has not: an outline) */
-                uint16_t o = RGB(26, 28, 32);
-                cv_rect(x + 1, by, 10, 1, o), cv_rect(x + 1, by + bh - 1, 10, 1, o);
-                cv_rect(x + 1, by, 1, bh, o), cv_rect(x + 10, by, 1, bh, o);
-                continue;
-            }
+            if (idx >= len)            /* (a step it has not: nothing) */
+                break;
             v = tr->lock[k][idx];
             cv_rect(x + 1, by, 10, bh, slot_col(ui.track, s, 0));
-            if (idx == len - 1)        /* the end */
-                cv_rect(x + 11, by, 2, bh, C_ORANGE);
-            if (has && v != WZ_NOLOCK) {
+            if (v != WZ_NOLOCK) {
                 int h = 1 + (bh - 1) * v / 100;
-                cv_rect(x + 1, by + bh - h, 10, h, sel ? mix565(RGB(78, 84, 92), RGB(198, 203, 210), 160) : C_STEEL);
+                cv_rect(x + 1, by + bh - h, 10, h, hot ? RGB(198, 203, 210) : mix565(C_STEEL, C_LABEL, 110));
             }
             if (wz.playing && idx == wz_st.pos[ui.track])
                 cv_rect(x + 1, by - 1, 10, 1, C_HOT);
             if (idx == ui.step) {
-                uint16_t f = sel ? C_ORANGE : mix565(C_LANE, C_ORANGE, 110);
+                uint16_t f = hot ? C_HOT : C_ORANGE;
                 cv_rect(x, by - 1, 12, 1, f), cv_rect(x, by + bh, 12, 1, f);
                 cv_rect(x, by - 1, 1, bh + 2, f), cv_rect(x + 11, by - 1, 1, bh + 2, f);
             }
@@ -2911,6 +2913,44 @@ static void draw_lock(void)
     text_cat(t, "/");
     int_cat(t, len);
     cv_text(5, top + 12, &FONT_T, t, C_HOT);
+}
+
+/* LANES: what each of the four lanes locks (K1..K4), how many of the track's steps it holds, and its locks over the
+ * whole track, a bar a step as high as its value; the lane last turned bright a moment */
+static void draw_lock_lanes(uint32_t now)
+{
+    enum { X0 = 8, W = 224 };
+    const wz_track_t *tr = sel_tr();
+    const int len = tr->len ? tr->len : 16;
+    int k, i;
+    char t[24];
+    for (k = 0; k < WZ_NLOCK; k++) {
+        const int lp = tr->lock_par[k], has = lp < WZ_NPAR, y = 30 + k * 28, hot = now - ui.turned_at[k] < 600u;
+        int n = 0;
+        t[0] = 0;
+        int_cat(t, k + 1);
+        cv_text(X0, y, &FONT_T, t, hot ? C_HOT : C_STEEL);
+        cv_text(X0 + 14, y, &FONT_T, has ? wz_par_name(ui.track, lp) : "NONE", hot ? C_HOT : has ? C_LABEL : C_FAINT);
+        if (!has)
+            continue;
+        for (i = 0; i < len; i++) {
+            const int x = X0 + i * W / len, w = X0 + (i + 1) * W / len - x - 1, v = tr->lock[k][i];
+            cv_rect(x, y + 13, w, 10, i / 16 == ui.win[ui.track] ? mix565(C_LANE, C_STEEL, 40) : C_LANE);
+            if (v != WZ_NOLOCK) {
+                const int h = 1 + 9 * v / 100;
+                n++;
+                cv_rect(x, y + 23 - h, w, h, hot ? RGB(198, 203, 210) : mix565(C_STEEL, C_LABEL, 110));
+            }
+            if (wz.playing && i == wz_st.pos[ui.track])
+                cv_rect(x, y + 12, w, 1, C_HOT);
+        }
+        t[0] = 0;
+        if (n)
+            int_cat(t, n), text_cat(t, n == 1 ? " STEP" : " STEPS");
+        else
+            text_cat(t, "NO STEPS");
+        cv_text(X0 + W - text_w(&FONT_T, t), y, &FONT_T, t, n ? C_LABEL : C_STEEL);
+    }
 }
 
 static void draw_auto(void)
@@ -3115,7 +3155,8 @@ static void draw_main(uint32_t now)
     case PG_TRIG: draw_trig(now); break;
     case PG_AUTO: draw_auto(); break;
     case PG_STEP: draw_step(); break;
-    case PG_LOCK: draw_lock(); break;
+    case PG_LOCK: draw_lock(now); break;
+    case PG_LANES: draw_track_title(); draw_lock_lanes(now); break;
     case PG_EDIT1: case PG_EDIT2: draw_edit(now); break;
     case PG_ENV: case PG_ENV2: case PG_ENV3: draw_track_title(); draw_env(now); break;
     case PG_LFO: draw_track_title(); draw_lfo(); draw_gauges(now, 72); break;
@@ -3200,7 +3241,9 @@ static void draw_knobs(uint32_t now)
     for (k = 0; k < 4; k++) {
         int hot = now - ui.turned_at[k] < 600u;
         const char *lab = knob_label(ui.page, k);
-        const int fixed = ui.page == PG_ENV && k == 3;   /* (ENV 1's target: the level, not turned) */
+        const int fixed = (ui.page == PG_ENV && k == 3) ||   /* (ENV 1's target: the level, not turned; LOCK's empty
+                                                                * lanes) */
+                          (ui.page == PG_LOCK && sel_tr()->lock_par[k] >= WZ_NPAR);
         const uint16_t c = fixed ? C_STEEL : hot ? C_HOT : C_ORANGE;
         x = 6 + k * 59;
         if (!lab[0])

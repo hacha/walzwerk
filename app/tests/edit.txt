@@ -33,14 +33,19 @@ turn K1 -10
 turn K2 -10
 turn K3 2
 shot step.png
-# LOCK: lane 1 locks TONE (E3 is KICK's TONE: param 3); the first step's value up
+# LOCK: lane 1 locks TONE (E3 is KICK's TONE: param 3), chosen on LANES; the first step's value up on LOCK's K1
 tap SEQ
 expect page 4
+tap OCT+
+expect page 15
 turn K1 4
 expect lock0 3
-turn K2 20
+shot lanes.png
+tap OCT-
+expect page 4
+turn K1 20
+expect lockv >0
 shot lock.png
-turn K3 1
 # REC: tapped, from the next bar, KICK's DRIVE turned while it takes
 tap PLAY
 tap EDIT

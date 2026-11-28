@@ -2,8 +2,8 @@
 
 [Contents](../MANUAL.md) · Previous: [HOME](2-home.md) · Next: [Shaping the sound](4-sound.md) · [日本語](../ja/3-seq.md)
 
-The SEQ button has three pages: TRIG, STEP and LOCK. They work on the selected track (ALGORITHM or a black key picks it).
-They share the window, the sixteen steps the white keys work on, and the chosen step, which STEP and LOCK open on. While
+The SEQ button has four pages: TRIG, STEP, LOCK and LANES. They work on the selected track (ALGORITHM or a black key picks
+it). They share the window, the sixteen steps the white keys work on, and the chosen step, which STEP and LOCK open on. While
 one song is blended into the next, the tracks go over one by one: a track that has gone over before the kick shows NEXT
 under its name (NEXT SONG on the sound pages).
 
@@ -44,21 +44,30 @@ hear it only once the step is on.
 
 ## LOCK
 
-![The LOCK page: the track LOW whole and small at the top, below it four empty lanes with step 6 outlined, and the knobs Param NONE, Value -, Clear LANE and Lane 1](../img/screen-lock.png "LOCK")
+![The LOCK page: the track LOW whole and small at the top; below it the lanes CUTOFF and FM with a bar on each locked step and step 6 outlined, CUTOFF's value 100 at the right, and two empty lanes; the knobs Cutoff 100, FM -, Lane 3 - and Lane 4 -](../img/screen-lock.png "LOCK")
 
 A lock gives one step its own value for one of the sound's values (see [Shaping the sound](4-sound.md)). A track can lock up to four
-values, one in each lane. The white keys or SELECT choose the step; SELECT goes on into the next 16 steps. K4 chooses
-the lane.
+values, one in each lane, and each lane has its own knob: K1 is lane 1, K4 lane 4. What each lane locks is chosen on
+LANES, the next page. The white keys or SELECT choose the step; SELECT goes on into the next 16 steps.
 
 At the top is the whole track, as on STEP. Below are the four lanes for the window: each shows the value it locks, the
-selected step's value on the right, and a bar for each step as high as its lock. The selected lane is bright, with a
-long orange line on its left, and the selected step is outlined in orange.
+selected step's value on the right, and a bar for each step as high as its lock. The selected step is outlined in
+orange, and the lane you turn lights up. An empty lane says NONE.
 
-- **K1 PARAM.** Which value the lane locks. The steps keep their values when you change it.
-- **K2 VALUE.** The value of this step. A step with no lock takes one when you turn it up. Turn it down past 0 and
-  the step has no lock again.
-- **K3 CLEAR.** Turn it on, a few notches, to clear the lane. A small nudge does nothing.
-- **K4 LANE.** Which lane, 1 to 4.
+- **K1 to K4.** The selected step's value in each lane; the knob is named after what the lane locks. A step with no
+  lock takes one when you turn it up, starting from the track's own value. Turn it down past 0 and the step has no lock
+  again.
+
+## LANES
+
+![The LANES page: lane 1 CUTOFF with 4 steps and lane 2 FM with 2 steps, each with its locks over the whole track, lanes 3 and 4 NONE; the knobs Lane 1 CUTOFF, Lane 2 FM, Lane 3 NONE and Lane 4 NONE](../img/screen-lanes.png "LANES")
+
+What each lane locks. Each lane shows its locks over the whole track, the window you are in a little brighter, and how
+many steps it holds. The white keys play the track.
+
+- **K1 to K4 LANE 1 to 4.** What the lane locks: any of the track's values, from EDIT, ENV, LFO and MIX. A value already
+  on another lane is passed over. Changing it keeps the steps' values. Turn it back to NONE and the lane is emptied, its
+  steps' values gone.
 
 ## REC
 
