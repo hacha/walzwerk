@@ -190,6 +190,9 @@ typedef struct {
 typedef struct { float dl[MAXN], dr[MAXN], sl[MAXN], sr[MAXN], echo[MAXN], rev[MAXN]; } acc_t;
 static acc_t ACC[2];
 static float kick_mono[MAXN], kick_env[NSEG];
+static float scope_buf[MAXN], scope_junk[2][MAXN];   /* the scoped voice's sound this block; the others' (unread) */
+volatile int8_t wz_scope[WZ_SCOPE_N];
+volatile uint8_t wz_scope_ready;
 static voice_t V[WZ_NTRACK];
 static eff_t EF[WZ_NTRACK];
 static uint8_t trig[WZ_NTRACK][NSEG], trv[WZ_NTRACK][NSEG];   /* this block's hits: 1 + a MIDI note; velocity */
@@ -476,6 +479,8 @@ static void params(void)
                                    0.0f, 1.0f);
         if (dest == LD_DRIVE)
             e->p[DRIVE_PAR[t]] = clampf(e->p[DRIVE_PAR[t]] + 0.5f * depth * lfo, 0.0f, 1.0f);
+        for (k = 0; k < 8; k++)
+            wz_st.live[t][k] = (uint8_t)(e->p[k] * 100.0f + 0.5f);
         e->atk = raw[P_ATK];
         e->dec = clampf(raw[P_DEC] + (dest == LD_DECAY ? 0.4f * depth * lfo : 0.0f), 0.0f, 1.0f);
         e->mod = clampf(raw[P_MOD] + (dest == LD_MOD ? 0.5f * depth * lfo : 0.0f), 0.0f, 1.0f);
@@ -882,6 +887,7 @@ void wz_init(void)
     wz.fxk[3] = 60;
     wz.auto_len = 1;
     wz.auto_fx = 50;
+    wz.scope_t = 255;
     wz.two = 1;
     sp16 = WZ_SR * 60.0f / 130.0f * 0.25f;
     hands_init();
@@ -947,6 +953,11 @@ void wz_render(float *l, float *r, uint32_t n)
     stop_fade(n);
     glides();
     params();
+    if (wz.scope_t < WZ_NTRACK) {      /* (a silent segment writes nothing) */
+        uint32_t i;
+        for (i = 0; i < n; i++)
+            scope_buf[i] = 0.0f;
+    }
     on2 = wz.two && plat_cpu2_on() && plat_cpu2_run(job2, n);
     voices(0, n);
     if (on2) {
@@ -956,6 +967,19 @@ void wz_render(float *l, float *r, uint32_t n)
         job2(n);
     }
     used_two = on2;
+    {                                  /* EDIT's picture: a sample in six of the scoped track, a frame at a time */
+        static uint32_t pos, ph;
+        const uint32_t st = wz.scope_t;
+        if (st < WZ_NTRACK && !wz_scope_ready) {
+            const float *src = st == T_KICK ? kick_mono : scope_buf;
+            uint32_t i;
+            for (i = ph; i < n && pos < WZ_SCOPE_N; i += 6u)
+                wz_scope[pos++] = (int8_t)clamp((int)(src[i] * 96.0f), -127, 127);
+            ph = i >= n ? i - n : 0u;
+            if (pos >= WZ_SCOPE_N)
+                wz_scope_ready = 1, pos = 0, ph = 0;
+        }
+    }
     t0 = plat_ticks24();
     bus(l, r, n);
     wz_st.ticks[WZ_TICK_BUS] += plat_ticks24() - t0;

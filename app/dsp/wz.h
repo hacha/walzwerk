@@ -100,6 +100,7 @@ typedef struct {
     volatile uint8_t auto_fx;          /* how much it plays the effects (0..100) */
     volatile uint8_t lights_unused;
     volatile int two;                  /* hand half the voices to the second core (when it runs) */
+    volatile uint8_t scope_t;          /* the track whose sound wz_scope takes (EDIT open; 255: none) */
 } wz_ctl_t;
 extern wz_ctl_t wz;
 enum { CUE_NONE, CUE_FILL, CUE_BREAK, CUE_DROP, CUE_NEXT };
@@ -115,6 +116,8 @@ typedef struct {
     volatile uint32_t amute;           /* the hands' mutes (the arrangement), 1 << T_* */
     volatile uint32_t fx_auto;         /* the effects the hands play now (bit FX_*) */
     volatile float vt[WZ_NTRACK];      /* each voice's time since its hit, s (< 0: silent; ENV's line) */
+    volatile uint8_t live[WZ_NTRACK][8];   /* each track's eight sound values as they play now (the locks, the LFO,
+                                            * the hands' sweeps), 0..100 (EDIT's marks) */
     volatile uint8_t echo_m, rev_m;    /* what comes back from the echo, and the reverb with the rumble: 0..255 (held a
                                         * while; FX shows them) */
     volatile uint8_t xf[WZ_NTRACK];    /* 0..255: each track's high-pass, the hands playing it thin (coming back
@@ -131,6 +134,9 @@ typedef struct {
                                                * (plat_ticks24: the UI takes and clears them) */
 } wz_stat_t;
 extern wz_stat_t wz_st;
+#define WZ_SCOPE_N 400                 /* wz.scope_t's sound, a sample in six (54 ms): EDIT's picture */
+extern volatile int8_t wz_scope[WZ_SCOPE_N];
+extern volatile uint8_t wz_scope_ready; /* 1: a frame in wz_scope (the UI takes it and clears this) */
 enum { SEC_GROOVE, SEC_BREAK, SEC_BUILD, SEC_INTRO, SEC_OUTRO, SEC_MOVE };
 #define WZ_TICK_BUS (WZ_NTRACK + 1)
 

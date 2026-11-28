@@ -8,10 +8,19 @@
  * What a voice reads: its hits this block (trig: 1 + a MIDI note, trv: the velocity), and EF[t], its values for the
  * block (wz.c's params(): the song's, the locks', the LFO's, 0..1). */
 
+/* where a voice's sound goes for EDIT's picture: the scope's block if it is the track shown, else its core's
+ * junk (a store either way: no branch in the voices' loops) */
+static AI float *scope_out(const voice_t *v, const acc_t *a)
+{
+    const uint32_t st = wz.scope_t;
+    return st < WZ_NTRACK && v == &V[st] ? scope_buf : scope_junk[a == &ACC[1]];
+}
+
 /* the strip: STRIP_DECL as the voice begins, STRIP_SEG(s) at each segment (the gains move a segment at a time to
  * the block's), STRIP_OUT(y, j) each sample, STRIP_END after */
 #define STRIP_DECL(v, e, a, drum, n)                                                                                  \
     float *restrict ol = (drum) ? (a)->dl : (a)->sl, *restrict orr = (drum) ? (a)->dr : (a)->sr;                    \
+    float *restrict osc = scope_out(v, a);                                                                          \
     float *restrict oe = (a)->echo, *restrict orv = (a)->rev;                                                       \
     const float g0l = (v)->gl, g0r = (v)->gr, g0e = (v)->ge, g0v = (v)->gv, rseg = (float)CR / (float)(n);          \
     const float dgl = ((e)->gl - g0l) * rseg, dgr = ((e)->gr - g0r) * rseg, dge = ((e)->ge - g0e) * rseg,           \
@@ -32,6 +41,7 @@
         orr[j] += gr * h_;                                                                                          \
         oe[j] += ge * h_;                                                                                           \
         orv[j] += gv * h_;                                                                                          \
+        osc[j] = h_;                                                                                                \
     } while (0)
 #define STRIP_END(v, e) ((v)->dj.s1 = flushf(hs1), (v)->dj.s2 = flushf(hs2), (v)->gl = (e)->gl, (v)->gr = (e)->gr, \
                          (v)->ge = (e)->ge, (v)->gv = (e)->gv)

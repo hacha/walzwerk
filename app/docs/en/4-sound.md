@@ -8,11 +8,16 @@ can hear what you do, also while the music is stopped.
 
 ## EDIT
 
-![The EDIT 1 page: the track LOW with its eight sound values, the bright four on the left (WAVE 36, CUTOFF 46, RES 55 and DRIVE 34) and the dim four of EDIT 2 on the right (FM, SUB, DETUNE and GLIDE)](../img/screen-edit1.png "EDIT 1")
+![The EDIT 1 page: the track ATMOS, its sound as a swinging line at the top, under it its eight values as bars, the bright four on the left (COLOR, MOTION, DRONE and RES) and the dim four of EDIT 2 on the right (TUNE, SOURCE, DARK and GRIT), COLOR's bar short of the thin mark where it is set; below, the knobs Color 61, Motion 8, Drone 74 and Res 16](../img/screen-edit1.png "EDIT 1")
 
-EDIT has two pages of four knobs each, eight sound values for each track. The page shows all eight: EDIT 1's four on
-the left, EDIT 2's four on the right, the page you are on bright and the other dim. The knobs turn the bright four. The
-names differ from track to track.
+EDIT has two pages of four knobs each, eight sound values for each track. At the top is the track's sound as it plays,
+a line that swings with it. Under it are all eight values: EDIT 1's four on the left, EDIT 2's four on the right, the
+page you are on bright and the other dim. The knobs turn the bright four, and their numbers are under the knobs.
+
+Each bar shows its value as it plays now. When a step's lock, the LFO or the hands move it, the bar moves with it and a
+thin mark stays where you set it. A value that is a choice (STAB's CHORD and VOICES, LOOP's OCTAVE, CLAP's BURSTS)
+shows its places instead: the one playing is lit, with a line under the one you set when they differ. The names differ
+from track to track.
 
 | Track | EDIT 1 | EDIT 2 | ENV: K3, K4 |
 | --- | --- | --- | --- |

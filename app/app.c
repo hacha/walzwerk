@@ -2117,26 +2117,76 @@ static void draw_track_title(void)
         cv_text(x + 40, 8, &FONT_T, "NEXT SONG", C_LABEL);
 }
 
-/* EDIT: the track's eight sound values, EDIT 1's left and EDIT 2's right, the shown page's bright */
+/* a value's places, for the ones that are a choice (STAB's chord and voices, LOOP's octave, CLAP's bursts); 0: a
+ * level */
+static int par_places(int t, int p)
+{
+    if (t == T_STAB && p == P_E0)
+        return 8;
+    if (t == T_STAB && p == P_E4)
+        return 4;
+    if (t == T_LOOP && p == P_E5)
+        return 4;
+    if (t == T_CLAP && p == P_E2)
+        return 5;
+    return 0;
+}
+
+/* EDIT: the track's sound as it plays (a sample in six, from a rising crossing, its scale following its loudest),
+ * and its eight values under it, EDIT 1's left and EDIT 2's right, the shown page's bright: each bar where the value
+ * is as it plays now (the locks, the LFO, the hands' sweeps), a mark where it is set */
 static void draw_edit(uint32_t now)
 {
-    int c, k;
-    char t[16];
+    enum { SX = 8, SW = 224, SY = 24, SH = 44, MID = SY + SH / 2 };
+    static int8_t frame[WZ_SCOPE_N];
+    static int pk = 16;
+    const wz_track_t *tr = sel_tr();
+    const int nxt = track_next(ui.track);
+    int c, k, i, from = 0, top = 0, prev = 0;
     draw_track_title();
+    if (wz_scope_ready) {
+        for (i = 0; i < WZ_SCOPE_N; i++)
+            frame[i] = wz_scope[i];
+        wz_scope_ready = 0;
+    }
+    for (i = 1; i < WZ_SCOPE_N - SW; i++)   /* (the first rising crossing) */
+        if (frame[i - 1] < 0 && frame[i] >= 0) {
+            from = i;
+            break;
+        }
+    for (i = 0; i < SW; i++) {
+        int a = frame[from + i] < 0 ? -frame[from + i] : frame[from + i];
+        top = a > top ? a : top;
+    }
+    pk = top > pk ? top : pk - (pk >> 5) > 16 ? pk - (pk >> 5) : 16;
+    cv_rect(SX, MID, SW, 1, C_LANE);
+    for (i = 0; i < SW; i++) {
+        int y = frame[from + i] * (SH / 2 - 1) / pk, y0 = i ? prev : y;
+        cv_rect(SX + i, MID - (y > y0 ? y : y0), 1, (y > y0 ? y - y0 : y0 - y) + 1, C_ORANGE);
+        prev = y;
+    }
     for (c = 0; c < 2; c++) {
         int pg = PG_EDIT1 + c, cur = pg == ui.page, x = 8 + c * 118;
         for (k = 0; k < 4; k++) {
-            int p = knob_par(pg, k), y = 46 + k * 19, v = p >= 0 ? sel_tr()->par[p] : 0;
-            int hot = cur && now - ui.turned_at[k] < 600u;
-            int w, bw;
+            int p = knob_par(pg, k), y = 76 + k * 17, v = tr->par[p], lv = wz_st.live[ui.track][p - P_E0];
+            int hot = cur && now - ui.turned_at[k] < 600u, n = par_places(ui.track, p), bx = x + 46, bw = 60;
+            uint16_t on = hot ? C_HOT : cur ? C_ORANGE : C_STEEL;
+            if (nxt || (lv - v < 2 && v - lv < 2))   /* (as set, or the next song's shown: no mark) */
+                lv = v;
             cv_text(x, y, &FONT_T, knob_label(pg, k), hot ? C_HOT : cur ? C_LABEL : C_STEEL);
-            knob_text(pg, k, t);
-            w = text_w(&FONT_T, t);
-            bw = w > 20 ? clampi(62 - w, 12, 44) : 44;   /* (a long value, as OCTAVES: the bar shorter, the value
-                                                       * clear of the next column) */
-            draw_bar(x + 46, y + 3, bw, 6, v, 100,
-                     hot ? heat(210 + v / 2) : cur ? heat(70 + v * 140 / 100) : mix565(C_LANE, C_STEEL, 150));
-            cv_text(w > 20 ? x + 50 + bw : x + 94, y, &FONT_T, t, hot ? C_HOT : cur ? C_ORANGE : C_STEEL);
+            if (n) {                   /* a choice: its places, the one playing lit, the set one marked */
+                int at = bin(lv, n), set = bin(v, n), w = (bw + 2) / n;
+                for (i = 0; i < n; i++) {
+                    cv_rect(bx + i * w, y + 3, w - 2, 6, i == at ? on : C_LANE);
+                    if (i == set && set != at)
+                        cv_rect(bx + i * w, y + 10, w - 2, 1, on);
+                }
+            } else {
+                draw_bar(bx, y + 3, bw, 6, lv, 100,
+                         hot ? heat(210 + lv / 2) : cur ? heat(70 + lv * 140 / 100) : mix565(C_LANE, C_STEEL, 150));
+                if (lv != v)
+                    cv_rect(bx + clampi(v, 0, 100) * (bw - 1) / 100, y + 1, 1, 10, on);
+            }
         }
     }
 }
@@ -2681,8 +2731,10 @@ static void draw_presets(void)
 
 static void draw_main(uint32_t now)
 {
+    const int listed = list_shown(now);
+    wz.scope_t = (uint8_t)(!listed && (ui.page == PG_EDIT1 || ui.page == PG_EDIT2) ? ui.track : 255);
     cv_begin(240, 144, C_BLACK);
-    if (list_shown(now)) {
+    if (listed) {
         draw_presets();
         cv_blit(0, 32);
         return;
