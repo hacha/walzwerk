@@ -1603,7 +1603,7 @@ static void knob_turn(int k, int e)
         const int lp = tr->lock_par[k], v = tr->lock[k][ui.step];
         ui.lane = k;
         if (lp >= WZ_NPAR) {
-            app_say(knob_label(PG_LANES, k), "CHOOSE ON LANES: OCT+");
+            app_say(knob_label(PG_LANES, k), "CHOOSE ON NEXT PAGE");
             break;
         }
         {
@@ -3352,7 +3352,7 @@ static void draw_step(void)
 
 /* LOCK: under the track whole, the four lanes for the window's sixteen, one a knob (K1..K4): each named by the value
  * it locks (chosen on LANES), its value at the selected step on the right, a bar a step as high as its lock (past the
- * track's end nothing); an empty lane says NONE and where it is chosen (LANES, OCT+). The selected step outlined in
+ * track's end nothing); an empty lane says NONE and CHOOSE ON NEXT PAGE (LANES). The selected step outlined in
  * each; the lane last turned bright a moment */
 static void draw_lock(uint32_t now)
 {
@@ -3364,7 +3364,7 @@ static void draw_lock(uint32_t now)
                   hot = now - ui.turned_at[k] < 600u, sv = ui.step < len && has ? tr->lock[k][ui.step] : WZ_NOLOCK;
         cv_rect(37, by + 2, 2, 5, hot ? C_HOT : has ? C_STEEL : C_FAINT);
         if (!has) {
-            const char *hint = "CHOOSE ON LANES: OCT+";
+            const char *hint = "CHOOSE ON NEXT PAGE";
             cv_text(44, y + 6, &FONT_T, "NONE", C_STEEL);
             cv_text(236 - text_w(&FONT_T, hint), y + 6, &FONT_T, hint, C_LABEL);
             continue;

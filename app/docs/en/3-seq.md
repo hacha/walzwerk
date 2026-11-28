@@ -44,7 +44,7 @@ hear it only once the step is on.
 
 ## LOCK
 
-![The LOCK page: the track LOW whole and small at the top; below it the lanes CUTOFF and FM with a bar on each locked step and step 6 outlined, CUTOFF's value 100 at the right, and two empty lanes; the knobs Cutoff 100, FM -, Lane 3 - and Lane 4 -](../img/screen-lock.png "LOCK")
+![The LOCK page in MANUAL mode: the track LOW whole and small at the top with step 6 outlined; below it the lanes CUTOFF, with bars on steps 1, 3, 6 and 8 and its value 55 at the right, and FM, with bars on steps 3 and 8 and a dash at the right; lanes 3 and 4 show NONE and CHOOSE ON NEXT PAGE; the knobs Cutoff 55, FM -, Lane 3 NONE and Lane 4 NONE](../img/screen-lock.png "LOCK")
 
 A lock gives one step its own value for one of the sound's values (see [Shaping the sound](4-sound.md)). A track can lock up to four
 values, one in each lane, and each lane has its own knob: K1 is lane 1, K4 lane 4. What each lane locks is chosen on
@@ -52,7 +52,8 @@ LANES, the next page. The white keys or SELECT choose the step; SELECT goes on i
 
 At the top is the whole track, as on STEP. Below are the four lanes for the window: each shows the value it locks, the
 selected step's value on the right, and a bar for each step as high as its lock. The selected step is outlined in
-orange, and the lane you turn lights up. A lane with nothing chosen says NONE, and where to choose it: on LANES, OCT+ away.
+orange, and the lane you turn lights up. A lane with nothing chosen shows NONE and CHOOSE ON NEXT PAGE: what it
+locks is chosen on LANES, the next page (OCT+).
 
 - **K1 to K4.** The selected step's value in each lane; the knob is named after what the lane locks. A step with no
   lock takes one when you turn it up, starting from the track's own value. Turn it down past 0 and the step has no lock
