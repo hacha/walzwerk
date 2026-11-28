@@ -243,3 +243,18 @@ wait 5
 tap PLAY
 wait 5
 expect playing 0
+# MIX (SEL): a black key selects the track; the selected track's key mutes and unmutes it
+tap SEL
+tapkey b3
+expect track 3
+expect mute 0
+tapkey b3
+expect mute 8
+tapkey b5
+expect track 5
+expect mute 8
+tapkey b3
+expect track 3
+expect mute 8
+tapkey b3
+expect mute 0

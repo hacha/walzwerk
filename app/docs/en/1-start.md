@@ -93,7 +93,7 @@ The button is lit while one of its pages shows.
 | K1 to K4 | The four knobs of the page that is shown. |
 | OCT- · OCT+ | The next or the previous page of the button, on every page: on SEQ, TRIG, STEP and LOCK. They do nothing on a button with one page. |
 | White keys | Their job depends on the page (see the pages). |
-| Black keys | Pick the track: KICK to ATMOS, from left to right. On FX and MIX they mute and unmute the tracks instead (see [MIX](4-sound.md) and [FX](5-fx.md)); there, ALGORITHM picks the track. |
+| Black keys | Pick the track: KICK to ATMOS, from left to right. On MIX, the chosen track's key mutes and unmutes it (see [MIX](4-sound.md)). On FX they mute and unmute the tracks instead, and ALGORITHM picks the track (see [FX](5-fx.md)). |
 | SAVE | Saves (see [Songs](7-songs-glo.md)). |
 | REC | Writes what you turn into a track (see [REC](3-seq.md)). |
 | PLAY | Plays or stops. It stops at the next beat: what is sounding fades away and the echo and the reverb ring on. While it waits, the PLAY light flickers; press PLAY again to stop at once. |

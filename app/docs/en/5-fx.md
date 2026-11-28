@@ -33,7 +33,7 @@ To keep an effect on after you let go, hold the FX button and press its key. Do 
 | | GATE | Chops each sixteenth. |
 | | CRUSH | A rougher, lo-fi sound. |
 
-On this page (and on MIX) the black keys mute and unmute the tracks. The strip under the effects shows them: a track you muted is
+On this page the black keys mute and unmute the tracks. The strip under the effects shows them: a track you muted is
 dark, and a track the hands keep out for now is grey.
 
 In FLOW and AUTO the hands sometimes play some of the effects themselves, as often as HANDS on the AUTO page says (see

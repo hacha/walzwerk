@@ -1680,7 +1680,8 @@ static void key_down(uint32_t key, int vel)
         if (BK[i] == key)
             b = i;
     if (b >= 0) {
-        if (ui.page == PG_FX || ui.page == PG_MIX) {   /* FX, MIX: the tracks muted and back */
+        if (ui.page == PG_FX || (ui.page == PG_MIX && b == ui.track)) {   /* FX: the tracks muted and back; MIX:
+                                                                            * the selected one's (a key selects) */
             wz.mute ^= 1u << b;
             app_say(wz_track_name(b), wz.mute >> b & 1u ? "MUTED" : wz_st.amute >> b & 1u ? "ON, HANDS HAVE IT OUT" : "ON");
         } else {
@@ -3235,6 +3236,19 @@ static void lights(uint32_t now)
         for (i = 0; i < WZ_NTRACK; i++)
             if (!(wz.mute >> i & 1u))
                 keys |= 1u << BK[i];
+        if (ui.page == PG_MIX) {       /* (the selected track's key blinking with the beat: lit .. dim, or dim .. dark
+                                        * muted) */
+            const uint32_t on = wz.playing ? (wz_st.s16 & 3u) < 2u
+                                           : !((uint32_t)((float)now * wz_st.bpm_now * (2.0f / 60000.0f)) & 1u);
+            const uint32_t k = 1u << BK[ui.track];
+            if (!on) {
+                if (keys & k)
+                    keys &= ~k, dimk |= k;
+                else
+                    dimk &= ~k;
+            } else if (!(keys & k))
+                dimk |= k;
+        }
     } else {
         keys |= 1u << BK[ui.track];
         for (i = 0; i < WZ_NTRACK; i++)

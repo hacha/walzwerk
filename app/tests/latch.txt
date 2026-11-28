@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# FX latch (hold the FX button, press an effect's key: it stays on) and the black keys' mutes on MIX
+# FX latch (hold the FX button, press an effect's key: it stays on) and the black keys on MIX (select, then mute)
 wait 2500
 tap PLAY
 wait 3000
@@ -44,7 +44,10 @@ tap SEL
 expect page 9
 expect track 0
 tapkey b2
+expect track 2
+expect mute 0
+tapkey b2
 expect mute 4
 tapkey b2
 expect mute 0
-expect track 0
+expect track 2
