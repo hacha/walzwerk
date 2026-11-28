@@ -50,6 +50,8 @@ On HOME the white keys 1 to 4 are:
 | 3 DROP | At the start of the next four bars everything comes back at full strength. |
 | 4 NEXT | A new song like this one, blended in (the one it replaces stays as PRESETS' BACK, see [Songs](7-songs-glo.md)). In AUTO, the next song of the set, now. |
 
+The other white keys do nothing on HOME.
+
 In MANUAL, BREAK and DROP work at the start of the next bar instead, and a break lasts until you press DROP. MANUAL's
 phrase is four bars, counted from PLAY: a next song (PRESETS, NEXT) comes in from the next phrase.
 
@@ -83,8 +85,8 @@ now.
 
 Songs follow one another. Each is blended into the next a part at a time over about a minute and a half (into a hard
 groove or industrial song, sometimes in half that): hats first, then the percussion, the lines and chords, and last the
-bass and the kick together, after a bar with the lows cut (a song without a bass, as some acid songs are, its line
-the bass: the line goes with them, so two basses never play at once). The tempo rises through the set and eases at the end. The
+bass and the kick together, after a bar with the lows cut (in a song with no LOW, as some acid
+songs are, the line is the bass: it changes over with them, so two basses never play at once). The tempo rises through the set and eases at the end. The
 styles move from deep and hypnotic (now and then minimal) towards hard groove and industrial, and back, with an acid
 song now and then in the middle or at the peak. The last song plays out, thinning to
 the kick (with the hats or the atmosphere, in some songs), and the set stops.

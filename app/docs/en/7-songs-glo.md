@@ -28,7 +28,7 @@ says so and saves nothing: choose the slot to write over with PRESETS, then pres
 
 ## GLO
 
-![The GLO page: LOAD 0%, PEAK 1% and MAX 1%, 2 CORES and 0 XRUN, the load of each track and of the bus, and the knobs Tempo 133.0, Swing 39 and Lights LOW](../img/screen-glo.png "GLO")
+![The GLO page (GLOBAL on the screen): LOAD 0%, PEAK 1% and MAX 1%, 2 CORES and 0 XRUN, the load of each track and of the bus, and the knobs Tempo 133.0, Swing 39 and Lights LOW](../img/screen-glo.png "GLO")
 
 - **K1 TEMPO.** The tempo, 80 to 180 beats per minute. In FLOW and AUTO, while one song blends into the next, the
   tempo glides to the new song's.
@@ -41,7 +41,7 @@ they near 90%, the sound may break up. When it comes that close, a `!` shows in 
 page, and the bottom of this page counts the times (BLOCKS OVER 90%). XRUN counts the times the sound did break.
 
 SAVE on this page keeps the settings: the mode, the AUTO settings, the arc (see [AUTO ARC](2-home.md)), the knobs of HOME
-(SPACE and DRIVE) and FX, MASTER, the lights, and the song to start with (see Songs above). ENERGY is not kept: it is
+(SPACE and DRIVE) and FX, MASTER, the lights, and the song to start with: the one PRESETS shows when you press SAVE. ENERGY is not kept: it is
 back at 0 at every start.
 
 ---

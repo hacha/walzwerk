@@ -48,9 +48,8 @@ and LOW CUT for the bar before the bass and the kick go over to the next song.
 
 ![The MASTER page: a curve over the low-to-high sounds, the WIDTH bar, the strip of the eleven tracks, the GLUE bar, and the knobs Filter HP 8, Tone BRIGHT 16, Glue 40 and Width 120%](../img/screen-master.png "MASTER")
 
-MASTER is FX's second page: press FX again (or OCT- or OCT+) on FX to reach it, and press FX on MASTER to go back. The
-page changes when you let go of FX, so holding FX and pressing a white key still keeps an effect on, as before,
-without changing the page.
+MASTER is FX's second page: press FX again (or OCT- or OCT+) on FX to reach it, and press FX on MASTER to go back. Holding
+FX and pressing a white key keeps an effect on here too, and the page stays.
 
 MASTER shapes the whole mix.
 

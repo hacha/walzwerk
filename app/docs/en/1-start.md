@@ -28,7 +28,7 @@ The first song is the first MINIMAL song, the quietest of them all (see Tracks a
 
 Three ways to begin:
 
-- **Listen.** Press PLAY. In FLOW, the mode it starts in (see [HOME and the modes](2-home.md)), the hands arrange the song as it plays. Turn PRESETS for
+- **Listen.** Press PLAY. In FLOW, the mode it starts in unless you saved another on GLO (see [HOME and the modes](2-home.md)), the hands arrange the song as it plays. Turn PRESETS for
   another song, or press the white key 4 (NEXT) on HOME for a new one like it.
 - **A set.** On HOME, turn K4 to AUTO and press PLAY. Songs follow one another until the set ends (see [AUTO PLAY](2-home.md)).
 - **Your own.** Turn PRESETS to an empty U slot (NEW SONG): only the kick plays. Pick a track with a black key, press
@@ -75,7 +75,8 @@ and opens. The kick and the bass change straight over, so they have no line then
 
 ## Controls
 
-**Every button opens what its print says.** Press it again, or press OCT- or OCT+, for the button's next page.
+**Every button opens what its print says.** Press it again, or press OCT+, for the button's next page; OCT- goes
+back a page.
 The button is lit while one of its pages shows.
 
 | Button | Pages |
@@ -88,16 +89,16 @@ The button is lit while one of its pages shows.
 | SEL | MIX |
 | FX | FX, MASTER |
 | ARP | ARP |
-| GLO | GLO |
+| GLO | GLOBAL |
 
 | Control | What it does |
 | --- | --- |
-| MASTER | The volume. |
-| SELECT | Moves along the selected track: the step on STEP and LOCK, the window of 16 steps on TRIG and on ARP's notes. The window follows the step. |
+| MASTER | The volume. (The MASTER page, for the sound of the whole mix, is FX's second page.) |
+| SELECT | Moves along the selected track: the step on STEP and LOCK, the window of 16 steps on TRIG and on ARP's notes (see [SEQ](3-seq.md)). The window follows the step. |
 | ALGORITHM | Picks the track, on every page. |
 | PRESETS | Picks the song (see [Songs](7-songs-glo.md)). |
 | K1 to K4 | The four knobs of the page that is shown. |
-| OCT- · OCT+ | The next or the previous page of the button, on every page: on SEQ, TRIG, STEP, LOCK and LANES. After the last page comes the first again, and before the first, the last. They do nothing on a button with one page. |
+| OCT- · OCT+ | The previous (OCT-) or the next (OCT+) page of the button, on every page: on SEQ, for instance, they go round TRIG, STEP, LOCK and LANES. After the last page comes the first again, and before the first, the last. They do nothing on a button with one page. |
 | White keys | Their job depends on the page (see the pages). |
 | Black keys | Pick the track: KICK to ATMOS, from left to right. On MIX, the chosen track's key mutes and unmutes it (see [MIX](4-sound.md)). On FX and MASTER they mute and unmute the tracks instead, and ALGORITHM picks the track (see [FX](5-fx.md)). |
 | SAVE | Saves (see [Songs](7-songs-glo.md)). |
@@ -108,7 +109,7 @@ A value with many places (a sound's value, the songs in PRESETS, SEED, a step al
 when you turn slowly, and further with each notch the faster you spin. A value that is a choice, and the tempo, always
 move one place a notch.
 
-No button needs to be held with another.
+No button needs to be held with another, except to keep an effect on (see [FX](5-fx.md)).
 
 ---
 

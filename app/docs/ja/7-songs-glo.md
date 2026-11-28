@@ -18,7 +18,7 @@ GLO での SAVE は設定を保存します（下の GLO を参照）。
 
 ## GLO
 
-![GLO ページ。LOAD 0%、PEAK 1%、MAX 1%、2 CORES と 0 XRUN、各トラックとバスの負荷、下に Tempo 133.0、Swing 39、Lights LOW のノブ](../img/screen-glo.png "GLO")
+![GLO ページ（画面では GLOBAL）。LOAD 0%、PEAK 1%、MAX 1%、2 CORES と 0 XRUN、各トラックとバスの負荷、下に Tempo 133.0、Swing 39、Lights LOW のノブ](../img/screen-glo.png "GLO")
 
 - **K1 TEMPO。** テンポ。1分あたりの拍数で、80〜180。FLOW と AUTO では、曲が次の曲へ溶け合う間、テンポは新しい曲のテンポへ滑らかに移ります。
 - **K2 SWING。** 曲のスウィング。
@@ -26,7 +26,7 @@ GLO での SAVE は設定を保存します（下の GLO を参照）。
 
 LOAD と PEAK は、音を作るのに FM-1 がどれだけ忙しいかを、全体とトラックごとに示します。MAX は、最後に PLAY を押してからの PEAK のいちばん高い値です。ほかのページを開いていた間も数えるので、あとでここで確かめられます。90% に近づくと、音が崩れることがあります。そこまで近づいたときは、どのページでも、ヘッダーに `!` が数秒出ます。その回数は、このページの下に出ます（BLOCKS OVER 90%）。XRUN は、音が実際に途切れた回数です。
 
-このページの SAVE は、設定を保存します。モード、AUTO の設定、アーク（[AUTO ARC](2-home.md) を参照）、HOME（SPACE と DRIVE）と FX のノブ、MASTER、光の強さ、そして開始曲です（上の 曲 を参照）。ENERGY は保存されず、起動のたびに 0 に戻ります。
+このページの SAVE は、設定を保存します。モード、AUTO の設定、アーク（[AUTO ARC](2-home.md) を参照）、HOME（SPACE と DRIVE）と FX のノブ、MASTER、光の強さ、そして開始曲（SAVE を押したときに PRESETS が示している曲）です。ENERGY は保存されず、起動のたびに 0 に戻ります。
 
 ---
 
