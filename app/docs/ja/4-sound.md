@@ -59,14 +59,20 @@ ENV は3ページあり、ENV をもう一度押すか、OCT- か OCT+ を押す
 
 ## LFO
 
-![LFO ページ。HAT トラック、上に波形、下に Rate 8 BARS、Shape TRI、Dest TONE、Depth 10 のノブ](../img/screen-lfo.png "LFO")
+![LFO 1 ページ。HAT トラック、上に波形、下に Rate 8 BARS、Shape TRI、Dest TONE、Depth 10 のノブ](../img/screen-lfo.png "LFO 1")
 
-選んでいるトラックにかける、音楽に合ったゆっくりした動きです。
+選んでいるトラックにかける、音楽に合ったゆっくりした動きです。LFO ボタンで LFO 1 が開き、もう一度押すか OCT- か OCT+ を押すと LFO 2 になります。
 
 - **K1 RATE。** 16分音符ひとつぶんから16小節まで。
 - **K2 SHAPE。** SINE、TRI、DOWN、UP、SQUARE、RANDOM。
 - **K3 DEST。** 行き先。TONE、DECAY、PITCH、LEVEL、PAN、ECHO、MOD、DRIVE。
 - **K4 DEPTH。** かかる深さ。
+
+![LFO 2 ページ。HAT トラック、上に LFO 2 の矩形波と、灰色の点線の LFO 1 の波。下に Rate 1/2、Shape SQUARE、Dest LEVEL、Depth 40 のノブ](../img/screen-lfo2.png "LFO 2")
+
+LFO 2 には LFO 1 と同じ4つのノブと選択肢があり、LFO 1 と同じく選んでいるトラックにかかります。新しい曲の LFO 2 は DEPTH 0 で、止まっています。2つの LFO が同じ DEST に向かうと、動きは足し合わされます。
+それぞれのページには、そのページの LFO の波が出ます。もう一方の LFO が動いているとき（DEPTH が 0 より上）は、その波も灰色の点線で出ます。
+LFO 2 の値も、ほかと同じようにロックできます（[LOCK と LANES](3-seq.md) では LFO2 RATE、LFO2 SHP、LFO2 DEST、LFO2 DPT）。曲といっしょに保存されます。
 
 ## MIX
 

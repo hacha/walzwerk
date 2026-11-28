@@ -7,7 +7,7 @@ Walzwerk は、M-VAVE FM-1 のためのテクノのグルーヴボックスで�
 アレンジさせることもできます。AUTO PLAY を始めれば、曲がひとつずつ次の曲へ溶け合いながら、セットまるごとが流れます。
 曲の響きは、まばらなミニマルや深く催眠的なものから、アシッド、硬くインダストリアルなものまで、6つのスタイルが決めます。
 
-![鳴っている HOME ページ。ヘッダーに曲名 GRV-03、モード MANUAL、テンポ 133。KICK から ATMOS までの11本のレーンで KICK が選ばれ、いくつかのステップがオレンジに光り、下に Filter OPEN、Space 50、Drive 30、Mode MANUAL の4つのノブ](img/screen-home.png "再生中の HOME")
+![鳴っている HOME ページ。ヘッダーに曲名 GRV-03、モード MANUAL、テンポ 133。KICK から ATMOS までの11本のレーンで KICK が選ばれ、いくつかのステップがオレンジに光り、下に Energy 0、Space 50、Drive 30、Mode MANUAL の4つのノブ](img/screen-home.png "再生中の HOME")
 
 ---
 
@@ -28,9 +28,9 @@ Walzwerk は、M-VAVE FM-1 のためのテクノのグルーヴボックスで�
 ## ページ
 
 - [はじめに](ja/1-start.md) — インストール、起動、画面、操作、トラックとスタイル。
-- [HOME](ja/2-home.md) — HOME ページ、3つのモードと白鍵、AUTO PLAY。
+- [HOME](ja/2-home.md) — HOME ページ、3つのモードと白鍵、AUTO PLAY、ARC。
 - [SEQ](ja/3-seq.md) — パターンを書く。TRIG、STEP、LOCK、LANES、REC。
-- [音を作る](ja/4-sound.md) — EDIT、ENV、LFO、MIX。
-- [FX](ja/5-fx.md) — エフェクト、エコー、リバーブ。
+- [音を作る](ja/4-sound.md) — EDIT、ENV、LFO 1 と 2、MIX。
+- [FX](ja/5-fx.md) — エフェクト、エコー、リバーブ、MASTER。
 - [ARP](ja/6-arp.md) — トラックのノートとリズム。
 - [曲と GLO](ja/7-songs-glo.md) — 曲の保存と選択、GLO ページ、ライセンス。

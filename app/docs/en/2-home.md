@@ -6,10 +6,17 @@
 
 HOME has the lanes and four knobs.
 
-- **K1 FILTER.** Turned left it is a low-pass filter, turned right a high-pass filter. In the middle it is open (OPEN).
+- **K1 ENERGY.** How much of the song plays. In the middle it shows 0; turned left it shows -1 to -50, turned right +1
+  to +50. In FLOW and AUTO, turned up, the parts that wait for more energy come in sooner and more of the song plays;
+  turned down, they drop out and the song thins. It answers from the next bar. In MANUAL, turned down, the tracks that
+  need more energy fall silent, more of them the further you turn (the kick always stays); a track you have just
+  edited keeps playing. Turned up does nothing in MANUAL. ENERGY is not kept: it is back at 0 every time the FM-1
+  starts.
 - **K2 SPACE.** How much of the echo and the reverb comes back.
 - **K3 DRIVE.** How hard the whole mix is driven.
 - **K4 MODE.** MANUAL, FLOW or AUTO.
+
+The filter for the whole mix is on MASTER (see [MASTER](5-fx.md)).
 
 ### The three modes
 
@@ -44,19 +51,25 @@ phrase is four bars, counted from PLAY: a next song (PRESETS, NEXT) comes in fro
 
 AUTO PLAY is a DJ-like set. Press HOME again to reach the AUTO page. To start a set, turn MODE (K4, on HOME or on AUTO) to AUTO while the music plays, or set AUTO and press PLAY. The set begins at that point. Turn MODE to anything else and the set ends; the music keeps playing in that mode. PLAY stops the set too, and the next PLAY starts a new one.
 
-![The AUTO page: AUTO OFF, SONG 1 HARD GROOVE, 0 MIN, the shape of the set above, and the knobs Length 60 MIN, Seed NEW, Hands 50 and Mode MANUAL](../img/screen-auto.png "AUTO")
+![The AUTO page: AUTO OFF, SONG 1 HARD GROOVE, the time 0:00 / 60:00, the arc of the set above, not yet lit, and the knobs Length 60 MIN, Seed NEW, Hands 50 and Mode MANUAL](../img/screen-auto.png "AUTO")
 
 The page shows the song's number in the set and its style (while it blends into the next, SONG 1 > 2 and the next
-one's style), the minutes played, and the set's shape: its rise and fall, the part played lit.
+one's style), the time played and the length of the set (12:34 / 60:00, say), and the set's arc, the part played lit.
+With ENDLESS it shows the time played with hours (1:23:45) and no length, and the arc shows the half hour gone, lit,
+and the half hour to come, with now in the middle.
 
-- **K1 LENGTH.** The set lasts 30, 60 or 90 minutes, or goes on without end. It counts from the next set you start.
+- **K1 LENGTH.** The set lasts 30 MIN, 60 MIN or 90 MIN, or goes on without end (ENDLESS). It works while a set plays,
+  too: the change takes effect at once, and the arc is stretched or squeezed from where the set is to the new end. If
+  you turn it shorter than the time already played, the song playing becomes the last one and plays out. Turned to
+  ENDLESS, the set simply goes on.
 - **K2 SEED.** NEW plays a different set each time; while it plays, the knob shows its number (NEW 27, say). A number
   plays the same set again, if it starts from the same song. It counts from the next set you start.
 - **K3 HANDS.** How often the hands play effects in FLOW and AUTO, 0 to 100 (default 50; at 0 they play none). See
   [FX](5-fx.md).
 - **K4 MODE.** As on HOME.
 
-The shape on the page is the set's arc: how its energy rises and falls over its length, lit where the set has already gone.
+The shape on the page is the set's arc: how its energy rises and falls over its length, lit where the set has already
+gone. You draw it yourself on the next page (see ARC below). With ENDLESS, the arc goes round once an hour.
 
 Songs follow one another. Each is blended into the next a part at a time over about a minute and a half (into a hard
 groove or industrial song, sometimes in half that): hats first, then the percussion, the lines and chords, and last the
@@ -67,6 +80,39 @@ song now and then in the middle or at the peak. The last song plays out, thinnin
 the kick (with the hats or the atmosphere, in some songs), and the set stops.
 
 NEXT on HOME takes the next song of the set at once (see HOME and the modes above).
+
+---
+
+## ARC
+
+![The ARC page during a set: the header GRV-N3 > HYP-N4, AUTO and 133; sixteen columns rising and falling, the first ones glowing and a line at now, the twelfth column chosen in orange and framed, a line running through the tops, 41:15 - 45:00 under the chosen column and 0:00 and 60:00 at the ends; the knobs Height 80, Shape ARC, Smooth 50 and Mode AUTO](../img/screen-arc.png "ARC")
+
+ARC is the set's arc, which you can draw. Press HOME again on AUTO (or press OCT) to reach it; one more press goes back
+to HOME.
+
+The arc has sixteen columns. Each column is a sixteenth of the set (with ENDLESS, a sixteenth of an hour, round and
+round), and its height is the set's energy at that point. A line runs through the columns: that is what the set
+follows. Where the arc is high, the set moves to faster tempos and harder styles; where it is low, to slower, deeper and
+more hypnotic ones (see AUTO PLAY above: the styles and the tempo of each next song follow the arc). It also nudges the
+energy of each phrase a little, so more or fewer parts play. Only the part still to come matters: changing a column
+already played does nothing to the set.
+
+The white keys 1 to 16 choose a column. Its key is lit, the others dim.
+
+- **K1 HEIGHT.** The height of the chosen column, 0 to 100. Its neighbours follow, less the further away they are, as
+  much as SMOOTH says.
+- **K2 SHAPE.** A ready-made arc, which replaces all sixteen columns: ARC (the default: it rises for about two thirds of
+  the set, then falls), RISE (climbs to the end), EARLY (peaks early, about a third in, then falls away), TWO (two
+  peaks), WAVE (three waves) or FLAT (level). Once you turn a column away from the shape, the knob shows DRAWN.
+- **K3 SMOOTH.** 0 to 100 (default 50). At 0, HEIGHT moves only the chosen column; the higher it is, the more the
+  neighbours move with it.
+- **K4 MODE.** As on HOME.
+
+The page shows the columns, the chosen one framed and orange, and the line. Below them are the start of the set (0:00),
+its end (60:00; with ENDLESS, 60:00 ...), and in orange the time span of the chosen column (41:15 - 45:00, say). While a
+set plays, a line marks now, the columns already played glow, and the ones to come are grey.
+
+SAVE on GLO keeps the arc, the shape and SMOOTH (see [GLO](7-songs-glo.md)).
 
 ---
 

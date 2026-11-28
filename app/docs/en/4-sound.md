@@ -88,14 +88,22 @@ tone gets. TARGET shows the track's choices, the chosen one lit.
 
 ## LFO
 
-![The LFO page: the track HAT, a wave above, and the knobs Rate 8 BARS, Shape TRI, Dest TONE and Depth 10](../img/screen-lfo.png "LFO")
+![The LFO 1 page: the track HAT, a wave above, and the knobs Rate 8 BARS, Shape TRI, Dest TONE and Depth 10](../img/screen-lfo.png "LFO 1")
 
-A slow movement for the selected track, in time with the music.
+A slow movement for the selected track, in time with the music. The LFO button opens LFO 1; press LFO again, or OCT- or
+OCT+, for LFO 2.
 
 - **K1 RATE.** From a sixteenth step to 16 bars.
 - **K2 SHAPE.** SINE, TRI, DOWN, UP, SQUARE or RANDOM.
 - **K3 DEST.** Where it goes: TONE, DECAY, PITCH, LEVEL, PAN, ECHO, MOD or DRIVE.
 - **K4 DEPTH.** How much.
+
+![The LFO 2 page: the track HAT, LFO 2's square wave above with LFO 1's wave dotted in grey, and the knobs Rate 1/2, Shape SQUARE, Dest LEVEL and Depth 40](../img/screen-lfo2.png "LFO 2")
+
+LFO 2 has the same four knobs, with the same choices, for the same selected track. A new song's LFO 2 is still, at
+DEPTH 0. When both LFOs go to the same DEST, their movements add up. Each page shows its own LFO's wave; when the other
+LFO is moving (its DEPTH above 0), its wave is shown too, dotted in grey. LFO 2's values can be locked like the others
+(LFO2 RATE, LFO2 SHP, LFO2 DEST and LFO2 DPT on [LOCK and LANES](3-seq.md)), and they are saved with the song.
 
 ## MIX
 

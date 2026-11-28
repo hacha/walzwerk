@@ -75,13 +75,13 @@ The button is lit while one of its pages shows.
 
 | Button | Pages |
 | --- | --- |
-| HOME | HOME, AUTO |
+| HOME | HOME, AUTO, ARC |
 | SEQ | TRIG, STEP, LOCK, LANES |
 | EDIT | EDIT 1, EDIT 2 |
 | ENV | ENV 1, ENV 2, ENV 3 |
-| LFO | LFO |
+| LFO | LFO 1, LFO 2 |
 | SEL | MIX |
-| FX | FX |
+| FX | FX, MASTER |
 | ARP | ARP |
 | GLO | GLO |
 
@@ -94,7 +94,7 @@ The button is lit while one of its pages shows.
 | K1 to K4 | The four knobs of the page that is shown. |
 | OCT- · OCT+ | The next or the previous page of the button, on every page: on SEQ, TRIG, STEP, LOCK and LANES. After the last page comes the first again, and before the first, the last. They do nothing on a button with one page. |
 | White keys | Their job depends on the page (see the pages). |
-| Black keys | Pick the track: KICK to ATMOS, from left to right. On MIX, the chosen track's key mutes and unmutes it (see [MIX](4-sound.md)). On FX they mute and unmute the tracks instead, and ALGORITHM picks the track (see [FX](5-fx.md)). |
+| Black keys | Pick the track: KICK to ATMOS, from left to right. On MIX, the chosen track's key mutes and unmutes it (see [MIX](4-sound.md)). On FX and MASTER they mute and unmute the tracks instead, and ALGORITHM picks the track (see [FX](5-fx.md)). |
 | SAVE | Saves (see [Songs](7-songs-glo.md)). |
 | REC | Writes what you turn into a track (see [REC](3-seq.md)). |
 | PLAY | Plays or stops. It stops at the next beat: what is sounding fades away and the echo and the reverb ring on. While it waits, the PLAY light flickers; press PLAY again to stop at once. Hold PLAY for a moment while it plays, and it stops where the phrase ends instead (the line under the header): the PLAY light blinks with the beats, and a square marks the end of the line. Hold PLAY again, or ask for something else meanwhile (a cue on HOME, a song from PRESETS, another mode), and the music plays on; tap PLAY and it stops at the next beat. |

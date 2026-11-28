@@ -7,7 +7,7 @@ sixteenth steps: a kick, a bass, percussion, a hypnotic line, chords and a held 
 yourself, let "the hands" (see [HOME and the modes](en/2-home.md)) arrange the song as it plays, or start AUTO PLAY and let a whole set of songs play out, one
 blended into the next. Six styles, from sparse minimal and deep hypnotic to acid, hard and industrial, set what the songs sound like.
 
-![The HOME page while it plays: the song GRV-03, the mode MANUAL and the tempo 133 in the header, eleven lanes of steps from KICK to ATMOS with the KICK lane selected, a few steps glowing orange, and the four knobs Filter OPEN, Space 50, Drive 30 and Mode MANUAL](img/screen-home.png "HOME, playing")
+![The HOME page while it plays: the song GRV-03, the mode MANUAL and the tempo 133 in the header, eleven lanes of steps from KICK to ATMOS with the KICK lane selected, a few steps glowing orange, and the four knobs Energy 0, Space 50, Drive 30 and Mode MANUAL](img/screen-home.png "HOME, playing")
 
 ---
 
@@ -28,9 +28,9 @@ blended into the next. Six styles, from sparse minimal and deep hypnotic to acid
 ## Pages
 
 - [Getting started](en/1-start.md) — Install, starting up, the screen, the controls, the tracks and the styles.
-- [HOME](en/2-home.md) — The HOME page, its three modes and white keys, and AUTO PLAY.
+- [HOME](en/2-home.md) — The HOME page, its three modes and white keys, AUTO PLAY and ARC.
 - [SEQ](en/3-seq.md) — Writing a pattern: TRIG, STEP, LOCK, LANES and REC.
-- [Shaping the sound](en/4-sound.md) — EDIT, ENV, LFO and MIX.
-- [FX](en/5-fx.md) — The effects, the echo and the reverb.
+- [Shaping the sound](en/4-sound.md) — EDIT, ENV, LFO 1 and 2, and MIX.
+- [FX](en/5-fx.md) — The effects, the echo and the reverb, and MASTER.
 - [ARP](en/6-arp.md) — The notes and the rhythm of a track.
 - [Songs and GLO](en/7-songs-glo.md) — Saving and choosing songs, the GLO page, and the licence.
