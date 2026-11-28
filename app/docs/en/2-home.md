@@ -59,12 +59,13 @@ phrase is four bars, counted from PLAY: a next song (PRESETS, NEXT) comes in fro
 
 AUTO PLAY is a DJ-like set. Press HOME again to reach the AUTO page. To start a set, turn MODE (K4, on HOME or on AUTO) to AUTO while the music plays, or set AUTO and press PLAY. The set begins at that point. Turn MODE to anything else and the set ends; the music keeps playing in that mode. PLAY stops the set too, and the next PLAY starts a new one.
 
-![The AUTO page: AUTO OFF, SONG 1 HARD GROOVE, the time 0:00 / 60:00, the arc of the set above, not yet lit, and the knobs Length 60 MIN, Seed NEW, Hands 50 and Mode MANUAL](../img/screen-auto.png "AUTO")
+![The AUTO page during a set: the header GRV-N4, AUTO and 133; the top line AUTO PLAY and 24:00 / 60:00; SONG 5 HARD GROOVE; sixteen columns rising to a peak about two thirds along and then falling, those already played glowing orange and a line at now; under them a strip with a mark where each of the five songs began, the fifth in orange, and 0:00 and 60:00 at the ends; the knobs Length 60 MIN, Seed NEW 585, Hands 50 and Mode AUTO](../img/screen-auto.png "AUTO")
 
-The page shows the song's number in the set and its style (while it blends into the next, SONG 1 > 2 and the next
-one's style), the time played and the length of the set (12:34 / 60:00, say), and the set's arc, the part played lit.
-With ENDLESS it shows the time played with hours (1:23:45) and no length, and the arc shows the half hour gone, lit,
-and the half hour to come, with now in the middle.
+The top line is the same as on AUTO ARC: AUTO PLAY while MODE is AUTO (AUTO OFF otherwise), and the time played and
+the length of the set (12:34 / 60:00, say; with ENDLESS, the time with hours, 1:23:45, and no length). Under it are the
+song's number in the set and its style (while it blends into the next, SONG 1 > 2 and the next one's style). Then come
+the set's arc, the same sixteen columns as on AUTO ARC, those already played lit and a line at now, and under the
+columns a strip with a mark where each song of the set began, the one playing in orange.
 
 - **K1 LENGTH.** The set lasts 30 MIN, 60 MIN or 90 MIN, or goes on without end (ENDLESS). It works while a set plays,
   too: the change takes effect at once, and the arc is stretched or squeezed from where the set is to the new end. If
@@ -76,8 +77,9 @@ and the half hour to come, with now in the middle.
   [FX](5-fx.md).
 - **K4 MODE.** As on HOME.
 
-The shape on the page is the set's arc: how its energy rises and falls over its length, lit where the set has already
-gone. You draw it yourself on the next page (see AUTO ARC below). With ENDLESS, the arc goes round once an hour.
+The columns are the set's arc: how its energy rises and falls over its length. You draw it yourself on the next page
+(see AUTO ARC below). With ENDLESS, the arc goes round once an hour, and the strip shows the songs of the hour playing
+now.
 
 Songs follow one another. Each is blended into the next a part at a time over about a minute and a half (into a hard
 groove or industrial song, sometimes in half that): hats first, then the percussion, the lines and chords, and last the
@@ -114,7 +116,7 @@ The white keys 1 to 16 choose a column. Its key is lit, the others dim.
 - **K2 HEIGHT.** The height of the chosen column, 0 to 100. Its neighbours follow, less the further away they are.
 - **K4 MODE.** As on HOME.
 
-The page shows the columns, the chosen one framed and orange, and the line. Below them are the start of the set (0:00),
+The page shows the columns, the chosen one orange on a lighter ground, and the line. Below them are the start of the set (0:00),
 its end (60:00; with ENDLESS, 60:00 ...), and in orange the time span of the chosen column (41:15 - 45:00, say). While a
 set plays, a line marks now, the columns already played glow, and the ones to come are grey.
 
