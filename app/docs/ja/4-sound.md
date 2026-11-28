@@ -16,30 +16,33 @@ EDIT は4つのノブのページが2つあり、トラックごとに8つの音
 選ぶ種類の値（STAB の CHORD と VOICES、LOOP の OCTAVE、CLAP の BURSTS、ATMOS の TUNE: ドローンの2つ目の音で FIFTH、OCTAVE、FOURTH、SEVENTH、THIRD、UNISON）は、バーの代わりに選べる数だけ区切りが並びます。いま鳴っているものが光り、設定したものと違うときは、設定したものの下に線が出ます。
 ノブを1段回すと1つ隣へ移ります（LOCK でも同じ）。名前はトラックごとに違います。
 
-| トラック | EDIT 1 | EDIT 2 | ENV の K3、K4 |
+| トラック | EDIT 1 | EDIT 2 | ENV 2・ENV 3 の TARGET |
 | --- | --- | --- | --- |
-| KICK | TUNE, DRIVE, CLICK, TONE | HOLD, RUMBLE, DUCK, GRIT | PUNCH, SWEEP |
-| LOW | WAVE, CUTOFF, RES, DRIVE | FM, SUB, DETUNE, GLIDE | ENV AMT, ENV TIME |
-| CLAP | TONE, SPREAD, BURSTS, DRIVE | SNARE, BODY, COLOR, ROOM | BEND, BEND TIME |
-| HAT, OPEN, RIDE | TONE, METAL, RES, PITCH | BELL, DRIVE, SPREAD, GRIT | SWEEP, SWP TIME |
-| TOM | TUNE, TONE, NOISE, DRIVE | LOWPASS, SPREAD, RING, GRIT | BEND, BEND TIME |
-| METAL | PITCH, RATIO, INDEX, NOISE | FILTER, RES, DRIVE, SPREAD | STRIKE, STRK TIME |
-| LOOP | WAVE, CUTOFF, RES, DRIVE | DETUNE, OCTAVE, ACCENT, GLIDE | ENV AMT, ENV TIME |
-| STAB | CHORD, CUTOFF, RES, DETUNE | VOICES, SPREAD, DRIVE, WAVE | ENV AMT, ENV TIME |
-| ATMOS | COLOR, MOTION, DRONE, RES | TUNE, SOURCE, DARK, GRIT | BLOOM, BLM TIME |
+| KICK | TUNE, DRIVE, CLICK, TONE | HOLD, RUMBLE, DUCK, GRIT | PITCH, TONE, DRIVE |
+| LOW | WAVE, CUTOFF, RES, DRIVE | FM, SUB, DETUNE, GLIDE | CUTOFF, PITCH, DRIVE |
+| CLAP | TONE, SPREAD, BURSTS, DRIVE | SNARE, BODY, COLOR, ROOM | PITCH, TONE, DRIVE |
+| HAT, OPEN, RIDE | TONE, METAL, RES, PITCH | BELL, DRIVE, SPREAD, GRIT | TONE, PITCH, DRIVE |
+| TOM | TUNE, TONE, NOISE, DRIVE | LOWPASS, SPREAD, RING, GRIT | PITCH, LOWPASS, DRIVE |
+| METAL | PITCH, RATIO, INDEX, NOISE | FILTER, RES, DRIVE, SPREAD | INDEX, PITCH, FILTER, DRIVE |
+| LOOP | WAVE, CUTOFF, RES, DRIVE | DETUNE, OCTAVE, ACCENT, GLIDE | CUTOFF, PITCH, DRIVE |
+| STAB | CHORD, CUTOFF, RES, DETUNE | VOICES, SPREAD, DRIVE, WAVE | CUTOFF, PITCH, DRIVE |
+| ATMOS | COLOR, MOTION, DRONE, RES | TUNE, SOURCE, DARK, GRIT | COLOR, PITCH, DRONE |
 
 ATMOS の SOURCE は、揺れる2つのフィルターに通すものです。0 ではノイズで風に、50 ではドローン自身のノコギリ波2つで声や響きに、75 ではノコギリ波を1音につき3つずつ少しずらして重ねたパッドに、100 では鐘のようなガラスの音になります。間では、隣り合う2つが混ざります。50 から右では、ドローンも同じ音でできています。ATMOS が鳴っている間に次のステップが来ると、音を始め直さずに音程だけが変わり、今の大きさのままふくらみ続けます。そのため、和音は途切れずに移ります。
 
 ## ENV
 
-![ENV ページ。LOW トラック、8分音符ひとつぶんの中に音の形とカットオフの線、ノブの上に 0 MS、194 MS と 1.7 16THS、+2.6 OCT と CUTOFF、100 MS と 0.9 16THS、下に Attack 0、Decay 17、Env Amt 51、Env Time 26 のノブ](../img/screen-env.png "ENV")
+![ENV 2 ページ。LOW トラック、8分音符ひとつぶんの中に音の形、その上にカットオフの線とピッチの点線、右上にその名前。ノブの上に +2.6 OCT と CUTOFF、100 MS と 0.9 16THS、最初が光った3つの行き先、VEL の平らな形。下に Amount 51、Time 26、Target CUTOFF、Vel 0 のノブ](../img/screen-env.png "ENV 2")
 
-トラックが鳴らす音の形を、曲の時間の上に描きます。幅は音の長さに合わせて16分音符ひとつぶんから16小節までで、16分、拍、小節の区切りが入り、右上にその長さが出ます。
-ATTACK と DECAY はどのトラックも同じです。残りの2つのノブは、トラックのピッチかフィルターを動かすエンベロープを決めます。どれだけ動くか、どれだけ時間をかけるかです。
-形の上の明るい線がそれで、何を動かすかはトラック名の右に出ます。形の下のオレンジの印は音が消えるところで、トラックが鳴るたびに明るい縦線が形の上を走ります。
+ENV は3ページあり、ENV を押すたびに次のページへ移ります。どのページにも、トラックが鳴らす音の形を曲の時間の上に描きます。幅は音の長さに合わせて16分音符ひとつぶんから16小節までで、16分、拍、小節の区切りが入り、右上にその長さが出ます。
+形の下のオレンジの印は音が消えるところで、トラックが鳴るたびに明るい縦線が形の上を走ります。
 
-ノブの上には、それぞれの意味が出ます。ATTACK、DECAY、最後のノブは長さで、ミリ秒か秒と、いまのテンポでの16分・拍・小節です（DECAY は音が鳴っている長さ）。3つ目は線がどれだけ動くか（オクターブ）と、何を動かすかです。
-ノブの名前は上の表の右端の列にあります。
+形の上には ENV 2 と ENV 3 の2つのエンベロープが重なります。ENV 2 は線、ENV 3 は点線です。どちらも AMOUNT の高さから始まり、TIME をかけて戻ります。それぞれが何を動かすかは右上に出ます。いま開いているページのものが明るくなります。
+
+- **ENV 1。** ATTACK と DECAY はどのトラックも同じです。VEL は、ステップのベロシティでどれだけ音量が変わるかです。100 では弱いステップは小さく鳴り、0 ではどれも強いステップと同じ大きさで鳴ります。
+- **ENV 2 と ENV 3。** 同じ働きの2つのエンベロープです。AMOUNT はどれだけ動かすか、TIME は戻るまでの時間、TARGET は何を動かすか（トラックごとの選択肢は上の表の右端の列）、VEL はステップのベロシティでどれだけ動く幅が変わるかです。VEL が 0 ならどの音も同じだけ、100 なら弱いステップほど少なく動きます。新しい曲では、ENV 2 はトラックの1つ目の選択肢、ENV 3 は2つ目を向いていて、ENV 3 の AMOUNT は 0 です。2つが同じものを動かすときは、足し合わされます。
+
+ノブの上には、それぞれの意味が出ます。ATTACK、DECAY、TIME は長さで、ミリ秒か秒と、いまのテンポでの16分・拍・小節です（DECAY は音が鳴っている長さ）。AMOUNT はどれだけ動くかと何を動かすかで、ピッチやフィルターならオクターブ、DRIVE と DRONE なら足される量、KICK の TONE と METAL の INDEX なら音がどれだけ荒くなるかです。TARGET にはトラックの選択肢が並び、選んだものが光ります。VEL は、左の弱い音から右の強い音まで、ベロシティごとにどれだけかかるかの形です。
 
 ## LFO
 

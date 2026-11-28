@@ -215,12 +215,24 @@ const char *wz_target_name(int t, int i)
     return t >= 0 && t < WZ_NTRACK && i >= 0 && i < TGT[t].n ? TGT[t].name[i] : "";
 }
 
+/* how far an envelope at a (0..1) of AMOUNT takes target k, as the voices lay it on (gm_seg; ENV 2 on the voice's own
+ * target the same): octaves of pitch or of a filter (KICK's and CLAP's PITCH a ratio, as octaves), or what is added
+ * (KICK's TONE and METAL's INDEX an FM index, DRIVE and DRONE on their 0..100) */
+static float env_far(int t, int k, float gf, float a)
+{
+    if (k == TG_PITCH)
+        return t == T_KICK ? fm_log2f(1.0f + gf * a * a) : t == T_CLAP ? fm_log2f(1.0f + gf * a) : gf * a;
+    if (k == TG_TONE && t == T_ATMOS)
+        return -gf * a;
+    return k == TG_DRIVE || k == TG_DRONE ? 100.0f * gf * a : gf * a;
+}
+
 void wz_env(int t, const uint8_t *par, wz_env_t *o)
 {
-    static const char *const TARGET[WZ_NTRACK] = {"PITCH", "CUTOFF", "PITCH", "TONE", "TONE", "TONE", "PITCH",
-                                                  "INDEX", "CUTOFF", "CUTOFF", "COLOR"};
-    const float a = (float)par[P_ATK] * 0.01f, d = (float)par[P_DEC] * 0.01f, m = (float)par[P_MOD] * 0.01f,
-                mt = (float)par[P_MTIME] * 0.01f;
+    static const uint8_t AMT[2] = {P_MOD, P_MOD2}, TIME[2] = {P_MTIME, P_MTIME2}, TG[2] = {P_MTGT, P_MTGT2},
+                         VEL[2] = {P_MVEL, P_MVEL2};
+    const float a = (float)par[P_ATK] * 0.01f, d = (float)par[P_DEC] * 0.01f;
+    int j;
     t = clamp(t, 0, WZ_NTRACK - 1);
     o->atk = att_s(a, ENV[t].atk);
     o->tau = tau_s(d, ENV[t].dlo, ENV[t].dhi);
@@ -229,11 +241,20 @@ void wz_env(int t, const uint8_t *par, wz_env_t *o)
     o->burst = t == T_CLAP ? o->spread * (float)(1 + (int)((float)par[P_E2] * 0.01f * 4.99f)) : 0.0f;   /* (k_clap) */
     o->room = t == T_CLAP ? CLAP_ROOM_G * (float)par[P_E7] * 0.01f : 0.0f;
     o->room_tau = CLAP_ROOM_T0 + CLAP_ROOM_T1 * (float)par[P_E7] * 0.01f;
-    o->mod_tau = tau_s(mt, ENV[t].mlo, ENV[t].mhi);
-    o->mod = t == T_KICK ? fm_log2f(1.0f + TGT[t].amt[0] * m * m) : t == T_CLAP ? fm_log2f(1.0f + TGT[t].amt[0] * m)
-           : t == T_ATMOS ? -TGT[t].amt[0] * m : TGT[t].amt[0] * m;
-    o->target = TARGET[t];
-    o->unit = t == T_METAL ? "" : "OCT";
+    o->vel = (float)par[P_LVEL] * 0.01f;
+    for (j = 0; j < 2; j++) {          /* (the place as params reads it) */
+        wz_menv_t *m = &o->m[j];
+        const int g = clamp((int)((float)par[TG[j]] * 0.01f * ((float)TGT[t].n - 0.01f)), 0, TGT[t].n - 1),
+                  k = TGT[t].tg[g];
+        m->tg = g;
+        m->far = env_far(t, k, TGT[t].amt[g], (float)par[AMT[j]] * 0.01f);
+        m->full = env_far(t, k, TGT[t].amt[g], 1.0f);
+        m->tau = tau_s((float)par[TIME[j]] * 0.01f, ENV[t].mlo, ENV[t].mhi);
+        m->vel = (float)par[VEL[j]] * 0.01f;
+        m->target = TGT[t].name[g];
+        m->unit = k == TG_PITCH || (k == TG_TONE && t != T_KICK) ? "OCT" : "";
+        m->dec = k == TG_DRIVE || k == TG_DRONE ? 0 : 1;
+    }
 }
 
 float wz_env_amp(const wz_env_t *o, float s)

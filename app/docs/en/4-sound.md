@@ -20,17 +20,17 @@ ATMOS's TUNE: the drone's second note, FIFTH, OCTAVE, FOURTH, SEVENTH, THIRD or 
 one playing is lit, with a line under the one you set when they differ. Each notch of its knob moves it one place, on
 LOCK too. The names differ from track to track.
 
-| Track | EDIT 1 | EDIT 2 | ENV: K3, K4 |
+| Track | EDIT 1 | EDIT 2 | ENV 2, ENV 3: TARGET |
 | --- | --- | --- | --- |
-| KICK | TUNE, DRIVE, CLICK, TONE | HOLD, RUMBLE, DUCK, GRIT | PUNCH, SWEEP |
-| LOW | WAVE, CUTOFF, RES, DRIVE | FM, SUB, DETUNE, GLIDE | ENV AMT, ENV TIME |
-| CLAP | TONE, SPREAD, BURSTS, DRIVE | SNARE, BODY, COLOR, ROOM | BEND, BEND TIME |
-| HAT, OPEN, RIDE | TONE, METAL, RES, PITCH | BELL, DRIVE, SPREAD, GRIT | SWEEP, SWP TIME |
-| TOM | TUNE, TONE, NOISE, DRIVE | LOWPASS, SPREAD, RING, GRIT | BEND, BEND TIME |
-| METAL | PITCH, RATIO, INDEX, NOISE | FILTER, RES, DRIVE, SPREAD | STRIKE, STRK TIME |
-| LOOP | WAVE, CUTOFF, RES, DRIVE | DETUNE, OCTAVE, ACCENT, GLIDE | ENV AMT, ENV TIME |
-| STAB | CHORD, CUTOFF, RES, DETUNE | VOICES, SPREAD, DRIVE, WAVE | ENV AMT, ENV TIME |
-| ATMOS | COLOR, MOTION, DRONE, RES | TUNE, SOURCE, DARK, GRIT | BLOOM, BLM TIME |
+| KICK | TUNE, DRIVE, CLICK, TONE | HOLD, RUMBLE, DUCK, GRIT | PITCH, TONE, DRIVE |
+| LOW | WAVE, CUTOFF, RES, DRIVE | FM, SUB, DETUNE, GLIDE | CUTOFF, PITCH, DRIVE |
+| CLAP | TONE, SPREAD, BURSTS, DRIVE | SNARE, BODY, COLOR, ROOM | PITCH, TONE, DRIVE |
+| HAT, OPEN, RIDE | TONE, METAL, RES, PITCH | BELL, DRIVE, SPREAD, GRIT | TONE, PITCH, DRIVE |
+| TOM | TUNE, TONE, NOISE, DRIVE | LOWPASS, SPREAD, RING, GRIT | PITCH, LOWPASS, DRIVE |
+| METAL | PITCH, RATIO, INDEX, NOISE | FILTER, RES, DRIVE, SPREAD | INDEX, PITCH, FILTER, DRIVE |
+| LOOP | WAVE, CUTOFF, RES, DRIVE | DETUNE, OCTAVE, ACCENT, GLIDE | CUTOFF, PITCH, DRIVE |
+| STAB | CHORD, CUTOFF, RES, DETUNE | VOICES, SPREAD, DRIVE, WAVE | CUTOFF, PITCH, DRIVE |
+| ATMOS | COLOR, MOTION, DRONE, RES | TUNE, SOURCE, DARK, GRIT | COLOR, PITCH, DRONE |
 
 ATMOS's SOURCE is what goes through its two swaying filters: at 0 noise, a wind; at 50 the drone's own two saws, a voice
 or a ringing; at 75 each saw spread into three, a pad; at 100 glass, a tone like a bell. Between two of them it blends.
@@ -39,18 +39,28 @@ again: it swells on from where it is, so a chord changes under it without a gap.
 
 ## ENV
 
-![The ENV page: the track LOW, the shape of its sound over an eighth with its cutoff's line over it, above the knobs 0 MS, 194 MS and 1.7 16THS, +2.6 OCT and CUTOFF, 100 MS and 0.9 16THS, and the knobs Attack 0, Decay 17, Env Amt 51 and Env Time 26](../img/screen-env.png "ENV")
+![The ENV 2 page: the track LOW, the shape of its sound over an eighth, its cutoff's line over it and a dashed line for its pitch, named at the top right; above the knobs +2.6 OCT and CUTOFF, 100 MS and 0.9 16THS, the three targets with the first lit, and a flat block for VEL; the knobs Amount 51, Time 26, Target CUTOFF and Vel 0](../img/screen-env.png "ENV 2")
 
-The shape of the sound as the track plays it, over a stretch of the music: from a sixteenth to sixteen bars, as long as
-the sound needs, with its sixteenths, beats or bars marked and its length at the top right. ATTACK and DECAY are the
-same for every track. The other two knobs set the envelope that moves the track's pitch or its filter: how far it moves
-and how long it takes. It is the light line over the shape, and what it moves is named beside the track's name. The
-orange mark under the shape is where the sound has died away, and a bright line runs across it each time the track
-sounds.
+ENV has three pages; tap ENV to go from one to the next. Each shows the shape of the sound as the track plays it, over
+a stretch of the music: from a sixteenth to sixteen bars, as long as the sound needs, with its sixteenths, beats or bars
+marked and its length at the top right. The orange mark under the shape is where the sound has died away, and a bright
+line runs across it each time the track sounds.
 
-Above each knob is what it means: for ATTACK, DECAY and the last knob how long, in milliseconds or seconds and in
-sixteenths, beats or bars at the tempo now (DECAY's is how long the sound lasts); for the third how far the line moves
-(in octaves) and what it moves. The knobs' names are in the last column of the table above.
+Over the shape are the two envelopes of ENV 2 and ENV 3: ENV 2 a line, ENV 3 a dashed one. Each starts as high as its
+AMOUNT and falls back over its TIME. What each one moves is named at the top right. The page you are on is bright.
+
+- **ENV 1.** ATTACK and DECAY, the same for every track, and VEL: how much a step's velocity sets how loud it is. At
+  100 a soft step is quiet; at 0 every hit is as loud as a hard one.
+- **ENV 2 and ENV 3.** Two envelopes that work alike. AMOUNT is how far it moves, TIME how long it takes to fall back,
+  TARGET what it moves (the track's choices are in the last column of the table above), and VEL how much a step's
+  velocity sets how far it goes: at 0 every hit the same, at 100 a soft step moves it less. A new song has ENV 2 on the
+  track's first choice and ENV 3 on its second, ENV 3 at AMOUNT 0. When both move the same thing, they add up.
+
+Above each knob is what it means. ATTACK, DECAY and TIME show how long, in milliseconds or seconds and in sixteenths,
+beats or bars at the tempo now (DECAY's is how long the sound lasts). AMOUNT shows how far and what it moves: octaves
+for a pitch or a filter; for DRIVE and DRONE how much is added to them; for KICK's TONE and METAL's INDEX how much
+harsher the tone gets. TARGET shows the track's choices, the chosen one lit. VEL shows how much a hit gets for each
+velocity, soft on the left and hard on the right.
 
 ## LFO
 

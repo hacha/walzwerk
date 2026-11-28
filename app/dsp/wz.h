@@ -179,12 +179,18 @@ const char *wz_scale_name(int s);
 const char *wz_fx_name(int i);
 int wz_tone_par(int t);                /* the parameter LD_TONE moves (the track's filter or brightness) */
 
-/* a track's envelopes as its voice plays them (ENV's picture): from its values (0..100) */
+/* a track's envelopes as its voice plays them (ENV's pictures): from its values (0..100) */
+typedef struct {
+    float far, full, tau, vel;         /* how far at its start (in its unit), at AMOUNT 100; its time constant (s);
+                                        * its VEL (0..1) */
+    int tg, dec;                       /* its target's place; the decimals its far is shown with */
+    const char *target, *unit;         /* what it moves (wz_target_name); "OCT" or "" */
+} wz_menv_t;
 typedef struct {
     float atk, hold, tau;              /* s: the attack, KICK's hold, the decay's time constant */
     float burst, spread, room, room_tau;   /* CLAP: its bursts' end and each burst (s), its room's level and time */
-    float mod, mod_tau;                /* the second envelope: how far at its start, its time constant (s) */
-    const char *target, *unit;         /* what it moves (PITCH, CUTOFF, TONE, INDEX, COLOR); "OCT", or "" (METAL) */
+    float vel;                         /* ENV 1's VEL (0..1) */
+    wz_menv_t m[2];                    /* ENV 2, ENV 3 */
 } wz_env_t;
 void wz_env(int t, const uint8_t *par, wz_env_t *o);
 float wz_env_amp(const wz_env_t *o, float s);   /* the level s seconds in, 0..1 */
