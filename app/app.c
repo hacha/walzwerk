@@ -3872,12 +3872,12 @@ static void draw_main(uint32_t now)
 }
 
 /* ---------------------------------------------------------------- intro --- */
-/* the boot's pass through the mill, 2.9 s (any key, button or knob ends it, and does what it does): two steel rolls
+/* the boot's pass through the mill, 3.6 s (any key, button or knob ends it, and does what it does): two steel rolls
  * turning, the name cold above them; a glowing slab comes in from the left, is bitten and leaves the rolls as a thin
  * strip, white-hot at the bite and cooling to its end, sparks thrown off; the name's letters heat white as the pass
  * goes under them and cool to orange; TECHNO under the rolls; it all fades, then the pages. The white keys' lights
  * follow the heat. The splash is its frame at 0.4 s, so the boot's screen runs on into it */
-enum { INTRO_FROM = 400, INTRO_MS = 2900, IN_GAP = 126, IN_R = 30 };
+enum { INTRO_FROM = 400, INTRO_MS = 3600, INTRO_FADE = 3250, IN_GAP = 126, IN_R = 30 };
 static int intro_on;
 static uint32_t intro_t0;
 static int32_t in_oy;                  /* (the band drawn: its first screen row) */
@@ -3953,8 +3953,8 @@ static void intro_band(uint32_t t)
             in_rect(121 - hw / 2, IN_GAP + dy, hw, 1, heat((255 - (dy < 0 ? -dy : dy) * 30) * glow / 255));
         }
     }
-    for (i = 0; i < 44; i++) {         /* (sparks off the bite) */
-        const uint32_t born = 950u + (uint32_t)i * 30u, hsh = (uint32_t)i * 2654435761u;
+    for (i = 0; i < 64; i++) {         /* (sparks off the bite, until the fade) */
+        const uint32_t born = 950u + (uint32_t)i * 36u, hsh = (uint32_t)i * 2654435761u;
         if (t > born && t - born < 480u) {
             const float a = (float)(t - born), u1 = (float)(hsh >> 24) * (1.0f / 256.0f),
                         u2 = (float)((hsh >> 16) & 255u) * (1.0f / 256.0f), vx = 0.06f + 0.22f * u1,
@@ -3987,7 +3987,7 @@ static void intro_draw(uint32_t t)
 {
     uint32_t keys = 0, dimk = 0;
     int32_t i, front = in_front(t);
-    in_fade = t < 2600u ? 255u : t < INTRO_MS ? (INTRO_MS - t) * 255u / (INTRO_MS - 2600u) : 0u;
+    in_fade = t < INTRO_FADE ? 255u : t < INTRO_MS ? (INTRO_MS - t) * 255u / (INTRO_MS - INTRO_FADE) : 0u;
     for (in_oy = 0; in_oy < 240; in_oy += 120) {
         cv_begin(240, 120, C_BLACK);
         intro_band(t);
@@ -3996,9 +3996,9 @@ static void intro_draw(uint32_t t)
     in_oy = 0, in_fade = 255u;
     for (i = 0; i < 16; i++) {         /* (a key a fifteenth of the screen: lit as the front passes, then dim) */
         const int32_t kx = 8 + i * 15;
-        if (front > kx && front - kx < 75 && t < 2600u)
+        if (front > kx && front - kx < 75 && t < INTRO_FADE)
             keys |= 1u << WK[i];
-        else if (front > kx && t < 2600u)
+        else if (front > kx && t < INTRO_FADE)
             dimk |= 1u << WK[i];
     }
     plat_lights(0, keys, 0, dimk, set.lights);
