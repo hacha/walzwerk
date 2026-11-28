@@ -181,12 +181,18 @@ typedef struct {
     svf_t f, f2, f3, dj;
     float gl, gr, ge, gv;              /* the strip's gains at the last block's end */
     float panj;                        /* SPREAD: this hit's pan moved */
+    float vf[2];                       /* ENV 2's and 3's depth for this hit, by its velocity (VEL; 1 at VEL 0) */
 } voice_t;
 
 /* a track's values for the block, 0..1, and its strip */
 typedef struct {
     float p[8];
     float atk, dec, mod, mtime;
+    float lvel, mvel[2];               /* ENV 1's VEL (1: the velocity sets the level, as always), ENV 2's and 3's */
+    int own;                           /* ENV 2 on the voice's own target: its sweep in the voice's own code */
+    uint32_t gon;                      /* what ENV 2 (off its own target) and ENV 3 move this block, 1 << TG_* */
+    int gk[2];                         /* their targets (TG_*; -1: none) */
+    float ga[2], gw[2], gf[2];         /* their AMOUNTs, 1 / their times, how far each goes at 100 */
     float gl, gr, ge, gv;              /* level and pan, the echo's and the reverb's sends */
     float hpf;                         /* the DJ's high-pass (the hands' moves), Hz */
 } eff_t;
@@ -495,6 +501,27 @@ static void params(void)
         e->dec = clampf(raw[P_DEC] + (dest == LD_DECAY ? 0.4f * depth * lfo : 0.0f), 0.0f, 1.0f);
         e->mod = clampf(raw[P_MOD] + (dest == LD_MOD ? 0.5f * depth * lfo : 0.0f), 0.0f, 1.0f);
         e->mtime = raw[P_MTIME];
+        e->lvel = raw[P_LVEL];
+        e->mvel[0] = raw[P_MVEL];
+        e->mvel[1] = raw[P_MVEL2];
+        {                              /* ENV 2's and 3's targets: ENV 2 on the voice's own in its code, the rest here */
+            const float nt = (float)TGT[t].n - 0.01f;
+            const int g1 = clamp((int)(raw[P_MTGT] * nt), 0, TGT[t].n - 1),
+                      g2 = clamp((int)(raw[P_MTGT2] * nt), 0, TGT[t].n - 1);
+            e->own = g1 == 0;
+            e->gon = 0;
+            e->gk[0] = e->gk[1] = -1;
+            if (g1 != 0 && e->mod > 0.0f) {
+                e->gk[0] = TGT[t].tg[g1], e->ga[0] = e->mod, e->gf[0] = TGT[t].amt[g1];
+                e->gw[0] = 1.0f / tau_s(e->mtime, ENV[t].mlo, ENV[t].mhi);
+                e->gon |= 1u << e->gk[0];
+            }
+            if (raw[P_MOD2] > 0.0f) {
+                e->gk[1] = TGT[t].tg[g2], e->ga[1] = raw[P_MOD2], e->gf[1] = TGT[t].amt[g2];
+                e->gw[1] = 1.0f / tau_s(raw[P_MTIME2], ENV[t].mlo, ENV[t].mhi);
+                e->gon |= 1u << e->gk[1];
+            }
+        }
         V[t].pmul = dest == LD_PITCH ? fm_exp2f(depth * lfo) : 1.0f;
         lv = raw[P_LEVEL] * raw[P_LEVEL] * 1.4f * TRACK_GAIN[t] * xg[t] * stop_g[t];
         if (dest == LD_LEVEL)
@@ -872,6 +899,7 @@ void wz_init(void)
         V[t].pmul = 1.0f;
         V[t].note = 1.0f;
         V[t].hz = 55.0f;
+        V[t].vf[0] = V[t].vf[1] = 1.0f;
         xg[t] = xg_t[t] = 1.0f;
         stop_g[t] = 1.0f;
         xh[t] = xh_t[t] = 0.0f;
