@@ -114,7 +114,8 @@ The white keys 1 to 16 choose a column. Its key is lit, the others dim.
 
 - **K1 SHAPE.** A ready-made arc, which replaces all sixteen columns: ARC (the default: it rises for about two thirds of
   the set, then falls), RISE (climbs to the end), EARLY (peaks early, about a third in, then falls away), TWO (two
-  peaks), WAVE (three waves) or FLAT (level). Once you turn a column away from the shape, the knob shows DRAWN.
+  peaks), WAVE (three waves) or FLAT (level). Once you turn a column with HEIGHT, the arc is your own: the knob shows
+  DRAWN, left of ARC. Turn SHAPE to another shape and back to DRAWN, and your arc comes back as you left it.
 - **K2 HEIGHT.** The height of the chosen column, 0 to 100. Its neighbours follow, less the further away they are.
 - **K4 MODE.** As on HOME.
 

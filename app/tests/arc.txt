@@ -25,20 +25,36 @@ turn K2 -10
 expect arc4 43
 expect arc3 34
 expect arc5 53
-# a shape: its sixteen
+# turned: DRAWN, left of the shapes; a shape: its sixteen
+expect arcshape -1
 turn K1 1
+expect arcshape 0
+turn K1 1
+expect arcshape 1
 expect arc0 <10
 expect arc15 >90
 turn K1 10
+expect arcshape 5
 expect arc0 55
 expect arc15 55
-# kept by GLO's SAVE
+# drawn from FLAT; a shape over it, and back: the drawing again
 tapkey w9
 turn K2 20
+expect arcshape -1
 expect arc9 75
 expect arc8 63
 expect arc10 63
 expect arc0 55
+turn K1 1
+expect arcshape 0
+expect arc9 >90
+turn K1 -1
+expect arcshape -1
+expect arc9 75
+expect arc8 63
+turn K1 -5
+expect arcshape -1
+# kept by GLO's SAVE: the drawing, and with a shape chosen, the drawing to come back to
 tap GLO
 tap SAVE
 wait 300
@@ -48,9 +64,26 @@ tap HOME
 tap HOME
 tap HOME
 expect page 18
+expect arcshape -1
 expect arc9 75
 expect arc8 63
 expect arc0 55
+turn K1 2
+expect arcshape 1
+tap GLO
+tap SAVE
+wait 300
+reboot
+wait 2500
+tap HOME
+tap HOME
+tap HOME
+expect page 18
+expect arcshape 1
+expect arc0 <10
+turn K1 -2
+expect arcshape -1
+expect arc9 75
 # K4: MODE, as on HOME; the third knob nothing
 turn K3 5
 expect arc9 75

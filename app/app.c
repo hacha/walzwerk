@@ -105,10 +105,15 @@ typedef struct {
     uint8_t preset, rsv[3];
     uint8_t mst[4];                      /* (WZS2) */
     uint8_t arc[16], arc_shape, rsv3, rsv2[2];   /* AUTO PLAY's arc (AUTO ARC); rsv3 was its SMOOTH */
+    uint8_t arc_drawn[16], arc_has, rsv4[3];     /* the arc as last drawn (arc_has: there is one) */
 } settings_t;
 static settings_t set;
-/* ARC: the shape last chosen, how far a column turned carries its neighbours, the heights as turned (wz.arc rounded) */
-static int arc_shape;
+/* AUTO ARC: SHAPE's place (a shape, or ARC_DRAWN, left of them all: the arc as last drawn, kept in arc_drawn once
+ * HEIGHT has turned a column, so that SHAPE turned away and back brings it back; saved as WZ_NARC); the heights as
+ * turned (wz.arc rounded) */
+enum { ARC_DRAWN = -1 };
+static int arc_shape, arc_has;
+static uint8_t arc_drawn[16];
 static float arc_f[16];
 static void arc_take(void)
 {
@@ -162,9 +167,26 @@ static void settings_apply(void)
     wz.macro[0] = 50;                  /* (ENERGY: each power-on as the hands play) */
     for (i = 0; i < 4; i++)
         wz.mst[i] = set.mst[i] > 100 ? 100 : set.mst[i];
-    for (i = 0; i < 16; i++)
+    for (i = 0; i < 16; i++) {
         wz.arc[i] = set.arc[i] > 100 ? 100 : set.arc[i];
-    arc_shape = set.arc_shape < WZ_NARC ? set.arc_shape : 0;
+        arc_drawn[i] = set.arc_drawn[i] > 100 ? 100 : set.arc_drawn[i];
+    }
+    arc_has = set.arc_has == 1;
+    arc_shape = set.arc_shape < WZ_NARC ? set.arc_shape : set.arc_shape == WZ_NARC && arc_has ? ARC_DRAWN : 0;
+    {                                  /* (saved before DRAWN was a place: an arc unlike its shape, drawn) */
+        uint8_t a[16];
+        int same = 1;
+        if (arc_shape != ARC_DRAWN) {
+            wz_arc_shape(a, arc_shape);
+            for (i = 0; i < 16; i++)
+                same &= a[i] == wz.arc[i];
+        }
+        if (!same) {
+            for (i = 0; i < 16; i++)
+                arc_drawn[i] = wz.arc[i];
+            arc_has = 1, arc_shape = ARC_DRAWN;
+        }
+    }
     arc_take();
 }
 static void settings_take(void)
@@ -178,8 +200,9 @@ static void settings_take(void)
         set.macro[i] = wz.macro[i], set.fxk[i] = wz.fxk[i], set.mst[i] = wz.mst[i];
     set.macro[0] = 50;
     for (i = 0; i < 16; i++)
-        set.arc[i] = wz.arc[i];
-    set.arc_shape = (uint8_t)arc_shape;
+        set.arc[i] = wz.arc[i], set.arc_drawn[i] = arc_drawn[i];
+    set.arc_shape = (uint8_t)(arc_shape == ARC_DRAWN ? WZ_NARC : arc_shape);
+    set.arc_has = (uint8_t)arc_has;
 }
 
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -776,15 +799,7 @@ static void knob_text(int page, int k, char *out)
     case PG_HOME * 4 + 2: int_text(wz.macro[2], out); break;
     case PG_HOME * 4 + 3: case PG_AUTO * 4 + 3: case PG_ARC * 4 + 3: text_cat(out, MODE_NAME[wz.mode]); break;
     case PG_ARC * 4 + 1: int_text(wz.arc[ui.arc_col & 15], out); break;
-    case PG_ARC * 4 + 0: {             /* (the shape, or DRAWN once a column is turned away from it) */
-        uint8_t a[16];
-        int i, same = 1;
-        wz_arc_shape(a, arc_shape);
-        for (i = 0; i < 16; i++)
-            same &= a[i] == wz.arc[i];
-        text_cat(out, same ? ARC_NAME[arc_shape] : "DRAWN");
-        break;
-    }
+    case PG_ARC * 4 + 0: text_cat(out, arc_shape == ARC_DRAWN ? "DRAWN" : ARC_NAME[arc_shape]); break;
     case PG_AUTO * 4 + 0: text_cat(out, LEN_NAME[wz.auto_len & 3u]); break;
     case PG_AUTO * 4 + 1:
         if (wz.auto_seed)
@@ -1519,14 +1534,21 @@ static void knob_turn(int k, int e)
                 arc_f[c + j] = clamp100f(arc_f[c + j] + d * w);
         }
         for (j = 0; j < 16; j++)
-            wz.arc[j] = (uint8_t)(arc_f[j] + 0.5f);
+            arc_drawn[j] = wz.arc[j] = (uint8_t)(arc_f[j] + 0.5f);
+        arc_has = 1, arc_shape = ARC_DRAWN;
         break;
     }
-    case PG_ARC * 4 + 0:               /* SHAPE: a shape, its sixteen heights */
-        arc_shape = clampi(arc_shape + (e > 0 ? 1 : -1), 0, WZ_NARC - 1);
-        wz_arc_shape(wz.arc, arc_shape);
+    case PG_ARC * 4 + 0: {             /* SHAPE: a shape, its sixteen heights; left of the first, the arc as last drawn */
+        int j;
+        arc_shape = clampi(arc_shape + (e > 0 ? 1 : -1), arc_has ? ARC_DRAWN : 0, WZ_NARC - 1);
+        if (arc_shape == ARC_DRAWN)
+            for (j = 0; j < 16; j++)
+                wz.arc[j] = arc_drawn[j];
+        else
+            wz_arc_shape(wz.arc, arc_shape);
         arc_take();
         break;
+    }
     case PG_HOME * 4 + 3: case PG_AUTO * 4 + 3: case PG_ARC * 4 + 3: {
         const int was = wz.mode;
         wz.mode = clampi(wz.mode + (e > 0 ? 1 : -1), 0, WZ_NMODE - 1);
@@ -4578,6 +4600,8 @@ int app_expect(const char *what, int *got)
         *got = wz_st.glue_m;
     else if (!strcmp(what, "arccol"))     /* ARC: the column chosen */
         *got = ui.arc_col;
+    else if (!strcmp(what, "arcshape"))   /* ARC: SHAPE's place (-1: DRAWN) */
+        *got = arc_shape;
     else if (!strncmp(what, "arc", 3) && what[3] >= '0' && what[3] <= '9' &&
              (!what[4] || (what[4] >= '0' && what[4] <= '9' && !what[5])))   /* arc0..arc15: a column's height */
         *got = wz.arc[atoi(what + 3) & 15];
