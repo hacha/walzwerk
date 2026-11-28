@@ -13,7 +13,7 @@ cd "$(dirname "$0")"
 set +e
 OUT=app/build/host
 fails=0
-[ $# -eq 0 ] && set -- first edit pages flow auto basics wild fixes latch arp bounds styles moves phrase list head places spin stop lfo2 master arc space
+[ $# -eq 0 ] && set -- first edit pages flow auto basics wild fixes latch arp bounds styles moves phrase list head places spin stop lfo2 master arc space intro setlog
 for t in "$@"; do
     log=$("$OUT/walzwerk_host" "app/tests/$t.txt" "$OUT" 2>&1)
     rc=$?

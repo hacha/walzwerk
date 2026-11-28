@@ -3534,8 +3534,9 @@ static void set_log(void)
     if (!sn || sn == setlog.song)      /* (the count is a byte: 0 once in 256 songs, the song before going on) */
         return;
     if (setlog.n == SET_LOG) {         /* (a long one: the oldest go) */
-        memmove(setlog.at, setlog.at + 1, (SET_LOG - 1) * sizeof setlog.at[0]);
-        memmove(setlog.style, setlog.style + 1, SET_LOG - 1);
+        int i;
+        for (i = 1; i < SET_LOG; i++)  /* (no memmove on the device) */
+            setlog.at[i - 1] = setlog.at[i], setlog.style[i - 1] = setlog.style[i];
         setlog.n--;
     }
     setlog.at[setlog.n] = (float)setlog.laps + p;
