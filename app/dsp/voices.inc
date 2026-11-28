@@ -129,27 +129,20 @@ static AI float drive(float x, float d)   /* 0..1: clean .. hard, about the same
     return clip3(x * g) * (1.0f + 0.5f * d) / (1.0f + 1.5f * d);
 }
 
-/* the velocities: a hit's level (ENV 1's VEL: at 1 the velocity's gain, as always; at 0 every hit full), ENV 2's and
- * 3's depth for the hit (VEL: at 0 the same for all; at 1 the velocity's, straight) */
-static AI float vel_level(const eff_t *e, int v)
-{
-    const float g = vel_gain(v);
-    return e->lvel < 1.0f ? g + (1.0f - g) * (1.0f - e->lvel) : g;
-}
-static AI void vel_hit(voice_t *v, const eff_t *e, int vel)
-{
-    const float x = 1.0f - (float)vel * (1.0f / 127.0f);
-    v->vf[0] = 1.0f - e->mvel[0] * x;
-    v->vf[1] = 1.0f - e->mvel[1] * x;
-}
-static AI float own_mod(const voice_t *v, const eff_t *e) { return e->own ? e->mod * v->vf[0] : 0.0f; }   /* ENV 2's
-                                                * AMOUNT for the voice's own sweep (0: ENV 2 elsewhere) */
+static AI float own_mod(const eff_t *e) { return e->own ? e->mod : 0.0f; }   /* ENV 2's AMOUNT for the voice's own
+                                                                              * sweep (0: ENV 2 elsewhere) */
+
+/* ENV 2's and 3's shape x seconds into the sound: with an ATTACK (ma s) a straight rise to the peak, then the fall
+ * (w: 1 / its time constant) from there, as ENV 1's; without, the fall from the hit */
+static AI float menv(float x, float ma, float w) { return x < ma ? x / ma : fm_expf(-(x - ma) * w); }
+static AI float menv_atk(int t, float a) { return a > 0.0f ? att_s(a, 2.0f * ENV[t].mhi) : 0.0f; }   /* ATTACK
+                                        * 0..1 in s: as ENV 1's curve, up to half the longest fall */
 
 /* ENV 2 (off the voice's own target) and ENV 3 this segment, from u0 to u1 seconds into the sound: the pitch's factor,
  * a filter's frequency's (TONE), what is added (KICK's TONE, METAL's INDEX, ATMOS's DRONE) and DRIVE's (at u0) */
 #define TGB(k) (1u << (k))
 typedef struct { float pf0, pf1, tf0, tf1, ad0, ad1, dr; } gm_t;
-static AI void gm_seg(int t, const voice_t *v, const eff_t *e, float u0, float u1, gm_t *g)
+static AI void gm_seg(int t, const eff_t *e, float u0, float u1, gm_t *g)
 {
     int j;
     g->pf0 = g->pf1 = g->tf0 = g->tf1 = 1.0f;
@@ -159,9 +152,9 @@ static AI void gm_seg(int t, const voice_t *v, const eff_t *e, float u0, float u
         float a, e0, e1, d;
         if (k < 0)
             continue;
-        a = e->ga[j] * v->vf[j];
-        e0 = fm_expf(-u0 * e->gw[j]);
-        e1 = fm_expf(-u1 * e->gw[j]);
+        a = e->ga[j];
+        e0 = menv(u0, e->ma[j], e->gw[j]);
+        e1 = menv(u1, e->ma[j], e->gw[j]);
         d = e->gf[j] * a;
         if (k == TG_PITCH) {
             if (t == T_KICK || t == T_CLAP) {   /* (their own laws: a ratio) */
@@ -192,15 +185,14 @@ static void k_kick(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
     const float rdec = 1.0f / tau_s(e->dec, ENV[T_KICK].dlo, ENV[T_KICK].dhi),
                 rpt = 1.0f / tau_s(e->mtime, ENV[T_KICK].mlo, ENV[T_KICK].mhi);
     const uint32_t gon = e->gon;
-    float m1 = own_mod(v, e), depth = 1.0f + TGT[T_KICK].amt[0] * m1 * m1;
+    float m1 = own_mod(e), depth = 1.0f + TGT[T_KICK].amt[0] * m1 * m1;
     uint32_t s, i, z = v->nz;
     for (s = 0; s < n / CR; s++) {
         float f0, f1, a1, i0, i1, df, da, di, f, a, idx, te, dv = drv;
         if (tg[s]) {
             t = 0.0f;
-            vg = vel_level(e, tv[s]);
-            vel_hit(v, e, tv[s]);
-            m1 = own_mod(v, e), depth = 1.0f + TGT[T_KICK].amt[0] * m1 * m1;
+            vg = vel_gain(tv[s]);
+            m1 = own_mod(e), depth = 1.0f + TGT[T_KICK].amt[0] * m1 * m1;
             base = fm_exp2f((float)((int)tg[s] - 1 - 60) * (1.0f / 12.0f));   /* a step's note moves the tune */
         }
         if (t < 0.0f) {
@@ -210,15 +202,15 @@ static void k_kick(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
             continue;
         }
         te = t + CR * DT;
-        f0 = tune * base * (1.0f + (depth - 1.0f) * fm_expf(-t * rpt));
-        f1 = tune * base * (1.0f + (depth - 1.0f) * fm_expf(-te * rpt));
+        f0 = tune * base * (1.0f + (depth - 1.0f) * menv(t, e->ma[0], rpt));
+        f1 = tune * base * (1.0f + (depth - 1.0f) * menv(te, e->ma[0], rpt));
         a1 = te < atk ? te / atk : te < atk + hold ? 1.0f : fm_expf(-(te - atk - hold) * rdec);
         a1 *= vg;
         i0 = tone + 2.0f * click * fm_expf(-t * 300.0f);
         i1 = tone + 2.0f * click * fm_expf(-te * 300.0f);
         if (gon) {                     /* (ENV 2 elsewhere, ENV 3) */
             gm_t g;
-            gm_seg(T_KICK, v, e, t, te, &g);
+            gm_seg(T_KICK, e, t, te, &g);
             f0 *= g.pf0, f1 *= g.pf1, i0 += g.ad0, i1 += g.ad1;
             if (gon & TGB(TG_DRIVE))
                 dv = clampf(drv + g.dr, 0.0f, 1.0f);
@@ -267,7 +259,7 @@ static void k_low(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const 
     const float atk = att_s(e->atk, ENV[T_LOW].atk), rdec = 1.0f / tau_s(e->dec, ENV[T_LOW].dlo, ENV[T_LOW].dhi),
                 rmt = 1.0f / tau_s(e->mtime, ENV[T_LOW].mlo, ENV[T_LOW].mhi), pmul = v->pmul;
     const uint32_t gon = e->gon;
-    float envo = TGT[T_LOW].amt[0] * own_mod(v, e);
+    float envo = TGT[T_LOW].amt[0] * own_mod(e);
     uint32_t s, i;
     STRIP_DECL(v, e, ac, 0, n);
     for (s = 0; s < n / CR; s++) {
@@ -281,18 +273,17 @@ static void k_low(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const 
                 hz = nhz;
             hzt = nhz;
             t = 0.0f;
-            vg = vel_level(e, tv[s]);
-            vel_hit(v, e, tv[s]);
-            envo = TGT[T_LOW].amt[0] * own_mod(v, e);
+            vg = vel_gain(tv[s]);
+            envo = TGT[T_LOW].amt[0] * own_mod(e);
         }
         if (t < 0.0f)
             continue;
         hz += (hzt - hz) * glide;
         te = t + CR * DT;
         a1 = (te < atk ? te / atk : fm_expf(-(te - atk) * rdec)) * vg;
-        cf = cut * fm_exp2f(envo * fm_expf(-t * rmt));
+        cf = cut * fm_exp2f(envo * menv(t, e->ma[0], rmt));
         if (gon) {                     /* (ENV 2 elsewhere, ENV 3) */
-            gm_seg(T_LOW, v, e, t, te, &g);
+            gm_seg(T_LOW, e, t, te, &g);
             if (gon & TGB(TG_TONE))
                 cf *= g.tf0;
             if (gon & TGB(TG_DRIVE))
@@ -342,7 +333,7 @@ static void k_clap(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
                 rmt = 1.0f / tau_s(e->mtime, ENV[T_CLAP].mlo, ENV[T_CLAP].mhi);
     const float burst_end = spread * (float)bursts;
     const uint32_t gon = e->gon;
-    float bend = 1.0f + TGT[T_CLAP].amt[0] * own_mod(v, e);
+    float bend = 1.0f + TGT[T_CLAP].amt[0] * own_mod(e);
     uint32_t s, i, z = v->nz;
     svfc_t c;
     STRIP_DECL(v, e, ac, 1, n);
@@ -352,15 +343,14 @@ static void k_clap(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
         STRIP_SEG(s);
         if (tg[s]) {
             t = 0.0f;
-            vg = vel_level(e, tv[s]);
-            vel_hit(v, e, tv[s]);
-            bend = 1.0f + TGT[T_CLAP].amt[0] * own_mod(v, e);
+            vg = vel_gain(tv[s]);
+            bend = 1.0f + TGT[T_CLAP].amt[0] * own_mod(e);
             pmul = fm_exp2f((float)((int)tg[s] - 1 - 60) * (1.0f / 12.0f));
         }
         if (t < 0.0f)
             continue;
         if (gon) {                     /* (ENV 2 elsewhere, ENV 3) */
-            gm_seg(T_CLAP, v, e, t, t + CR * DT, &g);
+            gm_seg(T_CLAP, e, t, t + CR * DT, &g);
             if (gon & TGB(TG_DRIVE))
                 dv = clampf(drv + g.dr, 0.0f, 1.0f);
         }
@@ -383,7 +373,7 @@ static void k_clap(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
         db = (b1 - body) * (1.0f / CR);
         a = amp;
         bb = body;
-        bf = bhz * pmul * v->pmul * (1.0f + (bend - 1.0f) * fm_expf(-t * rmt)) * DT;
+        bf = bhz * pmul * v->pmul * (1.0f + (bend - 1.0f) * menv(t, e->ma[0], rmt)) * DT;
         if (gon & TGB(TG_PITCH))
             bf *= g.pf0;
         for (i = 0; i < CR; i++) {
@@ -427,7 +417,7 @@ static void k_metal(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
     const float atk = att_s(e->atk, ENV[T_HAT + set].atk), rdec = 1.0f / tau_s(e->dec, dlo, dhi),
                 rmt = 1.0f / tau_s(e->mtime, ENV[T_HAT + set].mlo, ENV[T_HAT + set].mhi);
     const uint32_t gon = e->gon;
-    float sweep = TGT[T_HAT + set].amt[0] * own_mod(v, e), bpf = 1.0f;
+    float sweep = TGT[T_HAT + set].amt[0] * own_mod(e), bpf = 1.0f;
     const float topk = 1.0f - fm_expf(-6.2831853f * clampf(2.0f * tone, 7000.0f, 14000.0f) * DT);
     const uint32_t hold_n = grit > 0.02f ? 1u + (uint32_t)(grit * 7.0f) : 1u;
     int k;
@@ -441,9 +431,8 @@ static void k_metal(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
         STRIP_SEG(s);
         if (tg[s]) {
             t = 0.0f;
-            vg = vel_level(e, tv[s]);
-            vel_hit(v, e, tv[s]);
-            sweep = TGT[T_HAT + set].amt[0] * own_mod(v, e);
+            vg = vel_gain(tv[s]);
+            sweep = TGT[T_HAT + set].amt[0] * own_mod(e);
             v->choke = 0;
             pmul = fm_exp2f((float)((int)tg[s] - 1 - 60) * (1.0f / 12.0f));
             for (k = 0; k < 6; k++)
@@ -455,9 +444,9 @@ static void k_metal(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
         a1 = (te < atk ? te / atk : fm_expf(-(te - atk) * rdec)) * vg;
         if (v->choke)
             a1 = amp * 0.6f;
-        cf = tone * fm_exp2f(sweep * fm_expf(-t * rmt));
+        cf = tone * fm_exp2f(sweep * menv(t, e->ma[0], rmt));
         if (gon) {                     /* (ENV 2 elsewhere, ENV 3) */
-            gm_seg(T_HAT + set, v, e, t, te, &g);
+            gm_seg(T_HAT + set, e, t, te, &g);
             if (gon & TGB(TG_TONE))
                 cf *= g.tf0;
             if (gon & TGB(TG_DRIVE))
@@ -514,7 +503,7 @@ static void k_tom(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const 
     const float atk = att_s(e->atk, ENV[T_TOM].atk), rdec = 1.0f / tau_s(e->dec, ENV[T_TOM].dlo, ENV[T_TOM].dhi),
                 rmt = 1.0f / tau_s(e->mtime, ENV[T_TOM].mlo, ENV[T_TOM].mhi), pmul = v->pmul;
     const uint32_t gon = e->gon;
-    float bend = TGT[T_TOM].amt[0] * own_mod(v, e);
+    float bend = TGT[T_TOM].amt[0] * own_mod(e);
     uint32_t s, i, z = v->nz;
     svfc_t c;
     STRIP_DECL(v, e, ac, 1, n);
@@ -524,20 +513,19 @@ static void k_tom(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const 
         STRIP_SEG(s);
         if (tg[s]) {
             t = 0.0f;
-            vg = vel_level(e, tv[s]);
-            vel_hit(v, e, tv[s]);
-            bend = TGT[T_TOM].amt[0] * own_mod(v, e);
+            vg = vel_gain(tv[s]);
+            bend = TGT[T_TOM].amt[0] * own_mod(e);
             hz = tune * fm_exp2f((float)((int)tg[s] - 1 - 60) * (1.0f / 12.0f));
         }
         if (t < 0.0f)
             continue;
         te = t + CR * DT;
         a1 = (te < atk ? te / atk : fm_expf(-(te - atk) * rdec)) * vg;
-        f0 = hz * pmul * fm_exp2f(bend * fm_expf(-t * rmt));
-        f1 = hz * pmul * fm_exp2f(bend * fm_expf(-te * rmt));
+        f0 = hz * pmul * fm_exp2f(bend * menv(t, e->ma[0], rmt));
+        f1 = hz * pmul * fm_exp2f(bend * menv(te, e->ma[0], rmt));
         if (gon) {                     /* (ENV 2 elsewhere, ENV 3) */
             gm_t g;
-            gm_seg(T_TOM, v, e, t, te, &g);
+            gm_seg(T_TOM, e, t, te, &g);
             f0 *= g.pf0, f1 *= g.pf1;
             if (gon & TGB(TG_TONE))
                 svf_set(&c, lpf * g.tf0, 0.8f);
@@ -590,7 +578,7 @@ static void k_fm3(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const 
     const float atk = att_s(e->atk, ENV[T_METAL].atk), rdec = 1.0f / tau_s(e->dec, ENV[T_METAL].dlo, ENV[T_METAL].dhi),
                 rmt = 1.0f / tau_s(e->mtime, ENV[T_METAL].mlo, ENV[T_METAL].mhi), pmul = v->pmul;
     const uint32_t gon = e->gon;
-    float imod = TGT[T_METAL].amt[0] * own_mod(v, e);
+    float imod = TGT[T_METAL].amt[0] * own_mod(e);
     uint32_t s, i, z = v->nz;
     svfc_t c;
     STRIP_DECL(v, e, ac, 1, n);
@@ -601,19 +589,18 @@ static void k_fm3(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const 
         STRIP_SEG(s);
         if (tg[s]) {
             t = 0.0f;
-            vg = vel_level(e, tv[s]);
-            vel_hit(v, e, tv[s]);
-            imod = TGT[T_METAL].amt[0] * own_mod(v, e);
+            vg = vel_gain(tv[s]);
+            imod = TGT[T_METAL].amt[0] * own_mod(e);
             hz = pitch * fm_exp2f((float)((int)tg[s] - 1 - 60) * (1.0f / 12.0f));
         }
         if (t < 0.0f)
             continue;
         te = t + CR * DT;
         a1 = (te < atk ? te / atk : fm_expf(-(te - atk) * rdec)) * vg;
-        i0 = base_i + imod * fm_expf(-t * rmt);
-        i1 = base_i + imod * fm_expf(-te * rmt);
+        i0 = base_i + imod * menv(t, e->ma[0], rmt);
+        i1 = base_i + imod * menv(te, e->ma[0], rmt);
         if (gon) {                     /* (ENV 2 elsewhere, ENV 3) */
-            gm_seg(T_METAL, v, e, t, te, &g);
+            gm_seg(T_METAL, e, t, te, &g);
             i0 += g.ad0, i1 += g.ad1;
             if (gon & TGB(TG_TONE))
                 svf_set(&c, filt * g.tf0, q0);
@@ -665,7 +652,7 @@ static void k_loop(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
     const float atk = att_s(e->atk, ENV[T_LOOP].atk), rdec = 1.0f / tau_s(e->dec, ENV[T_LOOP].dlo, ENV[T_LOOP].dhi),
                 rmt = 1.0f / tau_s(e->mtime, ENV[T_LOOP].mlo, ENV[T_LOOP].mhi), pmul = v->pmul;
     const uint32_t gon = e->gon;
-    float envo = TGT[T_LOOP].amt[0] * own_mod(v, e);
+    float envo = TGT[T_LOOP].amt[0] * own_mod(e);
     uint32_t s, i;
     STRIP_DECL(v, e, ac, 0, n);
     for (s = 0; s < n / CR; s++) {
@@ -679,9 +666,8 @@ static void k_loop(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
                 hz = nhz;
             hzt = nhz;
             t = 0.0f;
-            vg = vel_level(e, tv[s]);
-            vel_hit(v, e, tv[s]);
-            envo = TGT[T_LOOP].amt[0] * own_mod(v, e);
+            vg = vel_gain(tv[s]);
+            envo = TGT[T_LOOP].amt[0] * own_mod(e);
             acc = accent * (float)tv[s] * (1.0f / 127.0f);
         }
         if (t < 0.0f)
@@ -689,9 +675,9 @@ static void k_loop(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
         hz += (hzt - hz) * glide;
         te = t + CR * DT;
         a1 = (te < atk ? te / atk : fm_expf(-(te - atk) * rdec)) * vg;
-        cf = cut * fm_exp2f((envo + 3.0f * acc) * fm_expf(-t * rmt));
+        cf = cut * fm_exp2f((envo + 3.0f * acc) * menv(t, e->ma[0], rmt));
         if (gon) {                     /* (ENV 2 elsewhere, ENV 3) */
-            gm_seg(T_LOOP, v, e, t, te, &g);
+            gm_seg(T_LOOP, e, t, te, &g);
             if (gon & TGB(TG_TONE))
                 cf *= g.tf0;
             if (gon & TGB(TG_DRIVE))
@@ -739,7 +725,7 @@ static void k_stab(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
                 rmt = 1.0f / tau_s(e->mtime, ENV[T_STAB].mlo, ENV[T_STAB].mhi), pmul = v->pmul,
                 norm = 1.0f / (float)m;
     const uint32_t gon = e->gon;
-    float envo = TGT[T_STAB].amt[0] * own_mod(v, e), pin[8], prin[8];
+    float envo = TGT[T_STAB].amt[0] * own_mod(e), pin[8], prin[8];
     const float *ic = inc, *ric = rinc;   /* (the notes' steps this segment: ENV's PITCH moving them, pin) */
     uint32_t s, i;
     int k;
@@ -752,9 +738,8 @@ static void k_stab(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
         STRIP_SEG(s);
         if (tg[s]) {
             t = 0.0f;
-            vg = vel_level(e, tv[s]);
-            vel_hit(v, e, tv[s]);
-            envo = TGT[T_STAB].amt[0] * own_mod(v, e);
+            vg = vel_gain(tv[s]);
+            envo = TGT[T_STAB].amt[0] * own_mod(e);
             root = (float)(tg[s] - 1);
         }
         if (t < 0.0f)
@@ -767,10 +752,10 @@ static void k_stab(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
         }
         te = t + CR * DT;
         a1 = (te < atk ? te / atk : fm_expf(-(te - atk) * rdec)) * vg;
-        cf = cut * fm_exp2f(envo * fm_expf(-t * rmt));
+        cf = cut * fm_exp2f(envo * menv(t, e->ma[0], rmt));
         if (gon) {                     /* (ENV 2 elsewhere, ENV 3) */
             gm_t g;
-            gm_seg(T_STAB, v, e, t, te, &g);
+            gm_seg(T_STAB, e, t, te, &g);
             if (gon & TGB(TG_TONE))
                 cf *= g.tf0;
             if (gon & TGB(TG_DRIVE))
@@ -841,7 +826,7 @@ static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
     const float atk = att_s(e->atk, ENV[T_ATMOS].atk), rdec = 1.0f / tau_s(e->dec, ENV[T_ATMOS].dlo, ENV[T_ATMOS].dhi),
                 pmul = v->pmul, rbl = 1.0f / tau_s(e->mtime, ENV[T_ATMOS].mlo, ENV[T_ATMOS].mhi);
     const uint32_t gon = e->gon;
-    float bloom = TGT[T_ATMOS].amt[0] * own_mod(v, e);   /* BLOOM: dark at the start, opening */
+    float bloom = TGT[T_ATMOS].amt[0] * own_mod(e);   /* BLOOM: dark at the start, opening */
     float inc = note_hz(root) * pmul * DT, inc2 = note_hz(root + iv) * pmul * DT, r1 = 1.0f / inc, r2 = 1.0f / inc2;
     uint32_t s, i, k, z = v->nz;
     svfc_t cd;
@@ -855,9 +840,8 @@ static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
         svfc_t c1, c2;
         STRIP_SEG(s);
         if (tg[s]) {
-            vg = vel_level(e, tv[s]);
-            vel_hit(v, e, tv[s]);
-            bloom = TGT[T_ATMOS].amt[0] * own_mod(v, e);
+            vg = vel_gain(tv[s]);
+            bloom = TGT[T_ATMOS].amt[0] * own_mod(e);
             if (t >= 0.0f && amp > 0.0005f)
                 t = amp < vg ? amp / vg * atk : atk;   /* (on the attack where it is at that level) */
             else
@@ -878,9 +862,9 @@ static void k_atmos(voice_t *restrict v, const eff_t *e, const uint8_t *tg, cons
         lfo = tsin01(lt);
         ci = inc, ci2 = inc2, cr1 = r1, cr2 = r2;   /* (the note's steps, after a hit's) */
         {
-            float cb = bloom > 0.0f ? color * fm_exp2f(-bloom * fm_expf(-tb * rbl)) : color;
+            float cb = bloom > 0.0f ? color * fm_exp2f(-bloom * menv(tb, e->ma[0], rbl)) : color;
             if (gon) {                 /* (ENV 2 elsewhere, ENV 3: from the sound's start, as BLOOM) */
-                gm_seg(T_ATMOS, v, e, tb, tb + CR * DT, &g);
+                gm_seg(T_ATMOS, e, tb, tb + CR * DT, &g);
                 if (gon & TGB(TG_TONE))
                     cb *= g.tf0;
                 if (gon & TGB(TG_DRONE))

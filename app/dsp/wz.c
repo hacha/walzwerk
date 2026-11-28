@@ -83,18 +83,18 @@ int wz_tone_par(int t) { return t >= 0 && t < WZ_NTRACK ? TONE_PAR[t] : 0; }
 
 /* each track's sound as it begins (gen.c moves it per song) */
 static const uint8_t DEF[WZ_NTRACK][WZ_NPAR] = {
-    /*        EDIT A           EDIT B           ENV 1, 2         LFO             MIX           (form 3: VEL, ENV 2 TARGET VEL, ENV 3) */
-    /* KICK */ {40, 30, 35, 15, 20, 40, 60, 0, 0, 45, 55, 35, 50, 0, LD_TONE, 0, 85, 50, 0, 0, 100, 0, 0, 0, 30, 50, 0},
-    /* LOW  */ {30, 40, 30, 20, 30, 40, 20, 0, 0, 30, 40, 30, 50, 0, LD_TONE, 0, 70, 50, 0, 5, 100, 0, 0, 0, 30, 50, 0},
-    /* CLAP */ {45, 40, 50, 15, 10, 40, 30, 40, 0, 35, 20, 30, 50, 0, LD_TONE, 0, 55, 52, 10, 30, 100, 0, 0, 0, 30, 50, 0},
-    /* HAT  */ {60, 50, 20, 50, 0, 10, 10, 0, 0, 25, 10, 20, 50, 0, LD_TONE, 0, 50, 58, 5, 10, 100, 0, 0, 0, 30, 50, 0},
-    /* OPEN */ {50, 45, 25, 50, 10, 10, 0, 0, 0, 40, 10, 30, 50, 0, LD_TONE, 0, 45, 42, 10, 15, 100, 0, 0, 0, 30, 50, 0},
-    /* RIDE */ {45, 30, 40, 55, 35, 0, 0, 0, 0, 50, 0, 20, 50, 0, LD_TONE, 0, 35, 62, 5, 20, 100, 0, 0, 0, 30, 50, 0},
-    /* TOM  */ {35, 20, 30, 20, 60, 30, 20, 0, 0, 35, 40, 30, 50, 0, LD_TONE, 0, 50, 40, 15, 25, 100, 0, 0, 0, 30, 50, 0},
-    /* METAL*/ {50, 40, 40, 10, 60, 30, 20, 40, 0, 30, 50, 30, 50, 0, LD_TONE, 0, 40, 65, 25, 30, 100, 0, 0, 0, 30, 50, 0},
-    /* LOOP */ {20, 35, 55, 25, 20, 50, 40, 0, 0, 35, 45, 30, 50, 0, LD_TONE, 0, 50, 45, 25, 20, 100, 0, 0, 0, 30, 50, 0},
-    /* STAB */ {0, 40, 25, 30, 100, 20, 10, 0, 0, 40, 40, 40, 50, 0, LD_TONE, 0, 40, 50, 45, 45, 100, 0, 0, 0, 30, 50, 0},
-    /* ATMOS*/ {40, 30, 40, 40, 0, 0, 40, 0, 50, 70, 30, 50, 50, 0, LD_TONE, 0, 35, 50, 20, 60, 100, 0, 0, 0, 30, 50, 0},
+    /*        EDIT A           EDIT B           ENV 1, 2         LFO             MIX           (form 3: -, ENV 2 TARGET ATTACK, ENV 3) */
+    /* KICK */ {40, 30, 35, 15, 20, 40, 60, 0, 0, 45, 55, 35, 50, 0, LD_TONE, 0, 85, 50, 0, 0, 0, 0, 0, 0, 30, 50, 0},
+    /* LOW  */ {30, 40, 30, 20, 30, 40, 20, 0, 0, 30, 40, 30, 50, 0, LD_TONE, 0, 70, 50, 0, 5, 0, 0, 0, 0, 30, 50, 0},
+    /* CLAP */ {45, 40, 50, 15, 10, 40, 30, 40, 0, 35, 20, 30, 50, 0, LD_TONE, 0, 55, 52, 10, 30, 0, 0, 0, 0, 30, 50, 0},
+    /* HAT  */ {60, 50, 20, 50, 0, 10, 10, 0, 0, 25, 10, 20, 50, 0, LD_TONE, 0, 50, 58, 5, 10, 0, 0, 0, 0, 30, 50, 0},
+    /* OPEN */ {50, 45, 25, 50, 10, 10, 0, 0, 0, 40, 10, 30, 50, 0, LD_TONE, 0, 45, 42, 10, 15, 0, 0, 0, 0, 30, 50, 0},
+    /* RIDE */ {45, 30, 40, 55, 35, 0, 0, 0, 0, 50, 0, 20, 50, 0, LD_TONE, 0, 35, 62, 5, 20, 0, 0, 0, 0, 30, 50, 0},
+    /* TOM  */ {35, 20, 30, 20, 60, 30, 20, 0, 0, 35, 40, 30, 50, 0, LD_TONE, 0, 50, 40, 15, 25, 0, 0, 0, 0, 30, 50, 0},
+    /* METAL*/ {50, 40, 40, 10, 60, 30, 20, 40, 0, 30, 50, 30, 50, 0, LD_TONE, 0, 40, 65, 25, 30, 0, 0, 0, 0, 30, 50, 0},
+    /* LOOP */ {20, 35, 55, 25, 20, 50, 40, 0, 0, 35, 45, 30, 50, 0, LD_TONE, 0, 50, 45, 25, 20, 0, 0, 0, 0, 30, 50, 0},
+    /* STAB */ {0, 40, 25, 30, 100, 20, 10, 0, 0, 40, 40, 40, 50, 0, LD_TONE, 0, 40, 50, 45, 45, 0, 0, 0, 0, 30, 50, 0},
+    /* ATMOS*/ {40, 30, 40, 40, 0, 0, 40, 0, 50, 70, 30, 50, 50, 0, LD_TONE, 0, 35, 50, 20, 60, 0, 0, 0, 0, 30, 50, 0},
 };
 int wz_par_default(int t, int p) { return t >= 0 && t < WZ_NTRACK && p >= 0 && p < WZ_NPAR ? DEF[t][p] : 0; }
 
@@ -181,14 +181,13 @@ typedef struct {
     svf_t f, f2, f3, dj;
     float gl, gr, ge, gv;              /* the strip's gains at the last block's end */
     float panj;                        /* SPREAD: this hit's pan moved */
-    float vf[2];                       /* ENV 2's and 3's depth for this hit, by its velocity (VEL; 1 at VEL 0) */
 } voice_t;
 
 /* a track's values for the block, 0..1, and its strip */
 typedef struct {
     float p[8];
     float atk, dec, mod, mtime;
-    float lvel, mvel[2];               /* ENV 1's VEL (1: the velocity sets the level, as always), ENV 2's and 3's */
+    float ma[2];                       /* ENV 2's and 3's ATTACK (s; 0: none, the fall from the hit) */
     int own;                           /* ENV 2 on the voice's own target: its sweep in the voice's own code */
     uint32_t gon;                      /* what ENV 2 (off its own target) and ENV 3 move this block, 1 << TG_* */
     int gk[2];                         /* their targets (TG_*; -1: none) */
@@ -324,7 +323,7 @@ int wz_chord(int ch, int i) { return CHORDS[clamp(ch, 0, 7)][clamp(i, 0, 3)]; }
 void wz_env(int t, const uint8_t *par, wz_env_t *o)
 {
     static const uint8_t AMT[2] = {P_MOD, P_MOD2}, TIME[2] = {P_MTIME, P_MTIME2}, TG[2] = {P_MTGT, P_MTGT2},
-                         VEL[2] = {P_MVEL, P_MVEL2};
+                         ATK[2] = {P_MATK, P_MATK2};
     const float a = (float)par[P_ATK] * 0.01f, d = (float)par[P_DEC] * 0.01f;
     int j;
     t = clamp(t, 0, WZ_NTRACK - 1);
@@ -335,7 +334,6 @@ void wz_env(int t, const uint8_t *par, wz_env_t *o)
     o->burst = t == T_CLAP ? o->spread * (float)(1 + (int)((float)par[P_E2] * 0.01f * 4.99f)) : 0.0f;   /* (k_clap) */
     o->room = t == T_CLAP ? CLAP_ROOM_G * (float)par[P_E7] * 0.01f : 0.0f;
     o->room_tau = CLAP_ROOM_T0 + CLAP_ROOM_T1 * (float)par[P_E7] * 0.01f;
-    o->vel = (float)par[P_LVEL] * 0.01f;
     for (j = 0; j < 2; j++) {          /* (the place as params reads it) */
         wz_menv_t *m = &o->m[j];
         const int g = clamp((int)((float)par[TG[j]] * 0.01f * ((float)TGT[t].n - 0.01f)), 0, TGT[t].n - 1),
@@ -344,7 +342,7 @@ void wz_env(int t, const uint8_t *par, wz_env_t *o)
         m->far = env_far(t, k, TGT[t].amt[g], (float)par[AMT[j]] * 0.01f);
         m->full = env_far(t, k, TGT[t].amt[g], 1.0f);
         m->tau = tau_s((float)par[TIME[j]] * 0.01f, ENV[t].mlo, ENV[t].mhi);
-        m->vel = (float)par[VEL[j]] * 0.01f;
+        m->atk = menv_atk(t, (float)par[ATK[j]] * 0.01f);
         m->target = TGT[t].name[g];
         m->unit = k == TG_PITCH || (k == TG_TONE && t != T_KICK) ? "OCT" : "";
         m->dec = k == TG_DRIVE || k == TG_DRONE ? 0 : 1;
@@ -616,9 +614,8 @@ static void params(void)
         e->dec = clampf(raw[P_DEC] + (dest == LD_DECAY ? 0.4f * depth * lfo : 0.0f), 0.0f, 1.0f);
         e->mod = clampf(raw[P_MOD] + (dest == LD_MOD ? 0.5f * depth * lfo : 0.0f), 0.0f, 1.0f);
         e->mtime = raw[P_MTIME];
-        e->lvel = raw[P_LVEL];
-        e->mvel[0] = raw[P_MVEL];
-        e->mvel[1] = raw[P_MVEL2];
+        e->ma[0] = menv_atk(t, raw[P_MATK]);
+        e->ma[1] = menv_atk(t, raw[P_MATK2]);
         {                              /* ENV 2's and 3's targets: ENV 2 on the voice's own in its code, the rest here */
             const float nt = (float)TGT[t].n - 0.01f;
             const int g1 = clamp((int)(raw[P_MTGT] * nt), 0, TGT[t].n - 1),
@@ -1014,7 +1011,6 @@ void wz_init(void)
         V[t].pmul = 1.0f;
         V[t].note = 1.0f;
         V[t].hz = 55.0f;
-        V[t].vf[0] = V[t].vf[1] = 1.0f;
         xg[t] = xg_t[t] = 1.0f;
         stop_g[t] = 1.0f;
         xh[t] = xh_t[t] = 0.0f;

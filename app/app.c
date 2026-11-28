@@ -258,6 +258,23 @@ static int user_load(int u, wz_song_t *s)
                     if (a->lock[k][i] != WZ_NOLOCK)
                         a->lock[k][i] = (uint8_t)((clampi(a->lock[k][i], 0, 100) + 1) / 2);
     }
+    if (s->ver < 4) {                  /* (saved with the ENVs' VELs: their places now ENV 2's and 3's ATTACK, at
+                                        * none; a lane on one let go) */
+        static const uint8_t GONE[3] = {P_FREE, P_MATK, P_MATK2};
+        int t, k, i, g;
+        for (t = 0; t < WZ_NTRACK; t++) {
+            wz_track_t *a = &s->tr[t];
+            for (g = 0; g < 3; g++) {
+                a->par[GONE[g]] = (uint8_t)wz_par_default(t, GONE[g]);
+                for (k = 0; k < WZ_NLOCK; k++)
+                    if (a->lock_par[k] == GONE[g]) {
+                        a->lock_par[k] = WZ_NOLOCK;
+                        for (i = 0; i < WZ_STEPS; i++)
+                            a->lock[k][i] = WZ_NOLOCK;
+                    }
+            }
+        }
+    }
     s->ver = WZ_SONG_VER;
     {                                  /* (whatever the flash held: every value in its range) */
         int t, i, k;
@@ -512,8 +529,8 @@ static int knob_par(int page, int k)
     switch (page) {
     case PG_EDIT1: return P_E0 + k;
     case PG_EDIT2: return P_E4 + k;
-    case PG_ENV: return k == 0 ? P_ATK : k == 1 ? P_DEC : k == 2 ? P_LVEL : -1;
-    case PG_ENV2: return k == 0 ? P_MOD : k == 1 ? P_MTIME : k == 2 ? P_MTGT : P_MVEL;
+    case PG_ENV: return k == 0 ? P_ATK : k == 1 ? P_DEC : -1;
+    case PG_ENV2: return k == 0 ? P_MOD : k == 1 ? P_MTIME : k == 2 ? P_MTGT : P_MATK;
     case PG_ENV3: return P_MOD2 + k;
     case PG_LFO: return P_LRATE + k;
     case PG_MIX: return P_LEVEL + k;
@@ -605,9 +622,9 @@ static const char *knob_label(int page, int k)
     static const char *const L[NPAGE][4] = {
         {"FILTER", "SPACE", "DRIVE", "MODE"}, {"LENGTH", "SEED", "HANDS", "MODE"},
         {"LENGTH", "ROTATE", "LATE", "SWING"}, {"VELOCITY", "CHANCE", "RATCHET", "NOTE"},
-        {"PARAM", "VALUE", "CLEAR", "LANE"}, {0}, {0}, {"ATTACK", "DECAY", "VEL", ""}, {0}, {0},
+        {"PARAM", "VALUE", "CLEAR", "LANE"}, {0}, {0}, {"ATTACK", "DECAY", "", ""}, {0}, {0},
         {"TIME", "FEEDBACK", "SIZE", "RUMBLE"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "SWING", "LIGHTS", ""},
-        {"AMOUNT", "TIME", "TARGET", "VEL"}, {"AMOUNT", "TIME", "TARGET", "VEL"}};
+        {"AMOUNT", "TIME", "TARGET", "ATTACK"}, {"AMOUNT", "TIME", "TARGET", "ATTACK"}};
     int p = knob_par(page, k);
     if (page == PG_ENV || page == PG_ENV2 || page == PG_ENV3)   /* (the page tells which envelope; LOCK's lanes
                                                                    * name them whole: wz_par_name) */
@@ -2609,20 +2626,14 @@ static void draw_env(uint32_t now)
         char u[24];
         t[0] = u[0] = 0;
         if (me < 0) {                  /* ENV 1: ATTACK, the length, VEL */
-            if (i == 2) {
-                draw_vel(x, e.vel, 1, hot);
-                continue;
-            }
-            if (i == 3)
+            if (i >= 2)
                 continue;
             time_text(i == 0 ? e.atk : len, t);
             beat_text(i == 0 ? e.atk : len, u);
         } else {                       /* ENV 2, 3: how far, the time, the target, VEL */
             const wz_menv_t *m = &e.m[me];
-            if (i == 3) {
-                draw_vel(x, m->vel, 0, hot);
+            if (i == 3)
                 continue;
-            }
             if (i == 2) {              /* (the track's targets as places, the chosen lit) */
                 const int n = wz_targets(ui.track), bw = (52 + 2) / n;
                 int k;
@@ -3416,7 +3427,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     if (!strcmp(cmd, "oldsave")) {     /* oldsave U E5 [FORM]: U's saved song as an older build saved it: its form
                                         * FORM (0: before SOURCE, E5 the AIR; 1: before the pad and glass, E5 SOURCE's
                                         * old 0..100; 2: before ENV 2's target and ENV 3), each track's 20 values and
-                                        * the old magic, in halves of the old length */
+                                        * the old magic, in halves of the old length; 3: with the ENVs' VELs, as
+                                        * long as now */
         static uint8_t old[V2_SONG];
         const uint8_t *nw = (const uint8_t *)&song_io;
         int u = a ? atoi(a) - 1 : 0, t;
@@ -3424,6 +3436,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             return printf("oldsave: no song in U%d\n", u + 1), 1;
         song_io.ver = (uint8_t)(c ? atoi(c) : 0);
         song_io.tr[T_ATMOS].par[P_E5] = (uint8_t)(b ? atoi(b) : 30);
+        if (song_io.ver >= 3)          /* (form 3: as long as now, only its number older) */
+            return user_save(u, &song_io), 1;
         song_io.magic = WZ_SONG_MAGIC_V2;
         for (t = 0; t < (int)offsetof(wz_song_t, tr); t++)
             old[t] = nw[t];

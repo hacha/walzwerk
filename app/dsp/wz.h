@@ -28,10 +28,9 @@ enum {
     P_ATK, P_DEC, P_MOD, P_MTIME,
     P_LRATE, P_LSHAPE, P_LDEST, P_LDEPTH,
     P_LEVEL, P_PAN, P_ECHO, P_REVERB,
-    P_LVEL,                            /* ENV 1: how much a hit's velocity sets its level (100: all of it) */
-    P_MTGT, P_MVEL,                    /* ENV 2's target (a place of the track's, wz_target), how much the velocity
-                                        * sets its depth */
-    P_MOD2, P_MTIME2, P_MTGT2, P_MVEL2,   /* ENV 3: the same four */
+    P_FREE,                            /* (unused: form 3's ENV 1 VEL, let go in form 4) */
+    P_MTGT, P_MATK,                    /* ENV 2's target (a place of the track's, wz_target), its ATTACK */
+    P_MOD2, P_MTIME2, P_MTGT2, P_MATK2,   /* ENV 3: the same four */
     WZ_NPAR
 };
 enum { LD_TONE, LD_DECAY, LD_PITCH, LD_LEVEL, LD_PAN, LD_ECHO, LD_MOD, LD_DRIVE, WZ_NLDEST };   /* the LFO's goals */
@@ -59,7 +58,8 @@ enum { ST_HYPNOTIC, ST_DEEP, ST_GROOVE, ST_INDUSTRIAL, ST_ACID, ST_MINIMAL, WZ_N
 enum { SC_MINOR, SC_PHRYGIAN, SC_DORIAN, SC_HARMONIC, SC_PENTA, WZ_NSCALE };
 #define WZ_SONG_MAGIC 0x32575A57u      /* "WZW2": form 3, each track's values 27 (an older build finds no song) */
 #define WZ_SONG_MAGIC_V2 0x31575A57u   /* "WZW1": forms 0..2, 20 values a track */
-#define WZ_SONG_VER 3                  /* 3: ENV 2's target, ENV 3, the velocities (P_LVEL..); 2: ATMOS's SOURCE on
+#define WZ_SONG_VER 4                  /* 4: the ENVs' VELs gone, ENV 2's and 3's ATTACK in their places; 3: ENV 2's
+                                        * target, ENV 3, the velocities (P_FREE..); 2: ATMOS's SOURCE on
                                         * past the saws, to the pad and glass (1: 0..100 noise .. saws; 0: AIR) */
 #define WZ_NPAR_V2 20                  /* (a track's values in forms 0..2) */
 typedef struct {
@@ -181,15 +181,14 @@ int wz_tone_par(int t);                /* the parameter LD_TONE moves (the track
 
 /* a track's envelopes as its voice plays them (ENV's pictures): from its values (0..100) */
 typedef struct {
-    float far, full, tau, vel;         /* how far at its start (in its unit), at AMOUNT 100; its time constant (s);
-                                        * its VEL (0..1) */
+    float far, full, tau, atk;         /* how far at its peak (in its unit), at AMOUNT 100; its time constant (s);
+                                        * its ATTACK (s: the rise to the peak, then the fall) */
     int tg, dec;                       /* its target's place; the decimals its far is shown with */
     const char *target, *unit;         /* what it moves (wz_target_name); "OCT" or "" */
 } wz_menv_t;
 typedef struct {
     float atk, hold, tau;              /* s: the attack, KICK's hold, the decay's time constant */
     float burst, spread, room, room_tau;   /* CLAP: its bursts' end and each burst (s), its room's level and time */
-    float vel;                         /* ENV 1's VEL (0..1) */
     wz_menv_t m[2];                    /* ENV 2, ENV 3 */
 } wz_env_t;
 void wz_env(int t, const uint8_t *par, wz_env_t *o);
