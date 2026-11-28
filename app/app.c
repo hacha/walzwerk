@@ -434,6 +434,8 @@ static struct {
     int fx_wait, fx_keyed;               /* FX pressed on FX or MASTER: the other page on its release, unless a white
                                           * key went down meanwhile (the effect kept: FX held, a key) */
     int arc_col;                         /* ARC: the column chosen (a white key) */
+    int home_pic;                        /* HOME: SPACE or DRIVE turned last (1, 2; 0 none), when: home_pic_at */
+    uint32_t home_pic_at;
 } ui;
 
 /* REC: one turn of the selected track, the knobs turned written as locks */
@@ -1497,6 +1499,8 @@ static void knob_turn(int k, int e)
     switch (page * 4 + k) {
     case PG_HOME * 4 + 0: case PG_HOME * 4 + 1: case PG_HOME * 4 + 2:
         wz.macro[k] = (uint8_t)clampi(wz.macro[k] + spun(e, pace, 4), 0, 100);
+        if (k)                         /* (SPACE, DRIVE: their picture over the lanes a moment) */
+            ui.home_pic = k, ui.home_pic_at = plat_ms();
         break;
     case PG_ARC * 4 + 1: {             /* HEIGHT: the column's; its neighbours carried along, less each step out
                                         * (0.4, 0.16, 0.064 ..) */
@@ -3712,6 +3716,79 @@ static void draw_presets(void)
     }
 }
 
+/* HOME while SPACE or DRIVE is turned (and a moment after), over the lanes: what the knob does.
+ * SPACE: a hit and what comes back of it, the echo's repeats (FX's FEEDBACK) and the reverb's tail (FX's SIZE), as
+ * high as SPACE sends and returns them (none at 0); under it the echo and the reverb coming back now, as on FX.
+ * DRIVE: the curve the whole mix goes through (in across, out up; the straight line: as it is), and a loud wave
+ * through it, flattened as DRIVE pushes it */
+/* (wz.c's clip3) */
+static float soft3(float x) { return x > 1.5f ? 1.0f : x < -1.5f ? -1.0f : x - 0.148148148f * x * x * x; }
+static void draw_home_pic(void)
+{
+    const int k = ui.home_pic, v = wz.macro[k];
+    int32_t i, x;
+    cv_text(8, 2, &FONT_XS, k == 1 ? "SPACE" : "DRIVE", C_ORANGE);
+    cv_text(8 + text_w(&FONT_XS, "SPACE") + 10, 6, &FONT_T, k == 1 ? "THE ECHO AND REVERB OF THE MIX" :
+            "THE WHOLE MIX PUSHED HARDER", C_LABEL);
+    if (k == 1) {
+        const float ret = v >= 50 ? 0.4f + 1.2f * (float)v * 0.01f : (float)v * 0.02f,
+                    amt = ret * (v > 50 ? 1.0f + (float)(v - 50) * 0.02f : 1.0f),
+                    fb = 0.85f * (float)wz.fxk[1] * 0.01f, len = 30.0f + 1.4f * (float)wz.fxk[2];
+        const int32_t base = 104, eh = (int32_t)(70.0f * fm_minf(0.3f * amt, 1.0f)),
+                      rh = (int32_t)(70.0f * fm_minf(0.25f * amt, 1.0f));
+        float tap = (float)eh;
+        cv_rect(8, base, 224, 1, C_FAINT);
+        for (x = 20; x < 232; x++) {   /* (the reverb's tail) */
+            const int32_t h = (int32_t)((float)rh * fm_exp2f(-(float)(x - 20) / len * 1.4427f));
+            if (h > 0)
+                cv_rect(x, base - h, 1, h, heat(70 + h));
+        }
+        for (x = 14 + 26, i = 0; x < 228 && tap >= 1.0f; x += 26, i++, tap *= fb)   /* (the echo's repeats) */
+            cv_rect(x, base - (int32_t)tap, 3, (int32_t)tap, heat(150 + (int)tap));
+        cv_rect(12, base - 72, 3, 72, C_HOT);   /* (the hit) */
+        for (i = 0; i < 2; i++) {      /* (what comes back now, as on FX) */
+            static const char *const GRP[2] = {"ECHO", "REVERB"};
+            const int32_t gx = 6 + i * 118, m = i ? wz_st.rev_m : wz_st.echo_m,
+                          x0 = gx + text_w(&FONT_T, GRP[i]) + 6, w = gx + 106 - x0;
+            cv_text(gx, 120, &FONT_T, GRP[i], C_LABEL);
+            cv_rect(x0, 124, w, 4, C_LANE);
+            cv_rect(x0, 124, w * m / 255, 4, heat(90 + m / 2));
+        }
+        return;
+    }
+    {
+        enum { CX = 64, CY = 74, CH = 46, WX = 128, WW = 104 };
+        const float drv = (float)v * 0.01f, md = v > 30 ? (float)(v - 30) * (1.0f / 70.0f) : 0.0f,
+                    mdg = 1.0f + 0.6f * md, mdo = (1.0f + 0.25f * md) / mdg;
+        int32_t py = 0, pw = 0;
+        cv_rect(CX - CH, CY, 2 * CH, 1, C_FAINT);
+        cv_rect(CX, CY - CH, 1, 2 * CH, C_FAINT);
+        cv_rect(WX, CY, WW, 1, C_FAINT);
+        for (i = -CH; i <= CH; i++) {  /* (the curve: the drums' drive, then the mix's; in -1.6 .. 1.6) */
+            const float in = (float)i * (1.6f / (float)CH),
+                        d = soft3((1.0f + 1.5f * drv) * in) / (1.0f + 0.5f * drv),
+                        o = md > 0.0f ? soft3(mdg * d) * mdo : d;
+            const int32_t y = CY - (int32_t)(o * ((float)CH / 1.6f));
+            cv_rect(CX + i, CY - i, 1, 1, C_STEEL);   /* (as it is) */
+            if (i > -CH)
+                cv_rect(CX + i, py < y ? py : y, 2, (py < y ? y - py : py - y) + 2, C_ORANGE);
+            py = y;
+        }
+        for (i = 0; i < WW; i++) {     /* (a loud wave, and what comes out) */
+            const float in = 1.5f * fm_sinf((float)i * (6.2831853f / (float)WW)),
+                        d = soft3((1.0f + 1.5f * drv) * in) / (1.0f + 0.5f * drv),
+                        o = md > 0.0f ? soft3(mdg * d) * mdo : d;
+            const int32_t yi = CY - (int32_t)(in * ((float)CH / 1.6f)), y = CY - (int32_t)(o * ((float)CH / 1.6f));
+            cv_rect(WX + i, yi, 1, 1, C_STEEL);
+            if (i)
+                cv_rect(WX + i, pw < y ? pw : y, 2, (pw < y ? y - pw : pw - y) + 2, C_HOT);
+            pw = y;
+        }
+        cv_text(CX - CH, CY + CH + 4, &FONT_T, "IN > OUT", C_STEEL);
+        cv_text(WX, CY + CH + 4, &FONT_T, "A LOUD WAVE", C_STEEL);
+    }
+}
+
 static void draw_main(uint32_t now)
 {
     const int listed = list_shown(now);
@@ -3719,6 +3796,11 @@ static void draw_main(uint32_t now)
     cv_begin(240, 144, C_BLACK);
     if (listed) {
         draw_presets();
+        cv_blit(0, 32);
+        return;
+    }
+    if (ui.page == PG_HOME && ui.home_pic && now - ui.home_pic_at < 1200u) {
+        draw_home_pic();
         cv_blit(0, 32);
         return;
     }
