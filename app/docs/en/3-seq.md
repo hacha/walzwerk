@@ -52,7 +52,7 @@ LANES, the next page. The white keys or SELECT choose the step; SELECT goes on i
 
 At the top is the whole track, as on STEP. Below are the four lanes for the window: each shows the value it locks, the
 selected step's value on the right, and a bar for each step as high as its lock. The selected step is outlined in
-orange, and the lane you turn lights up. An empty lane says NONE.
+orange, and the lane you turn lights up. A lane with nothing chosen says NONE, and where to choose it: on LANES, OCT+ away.
 
 - **K1 to K4.** The selected step's value in each lane; the knob is named after what the lane locks. A step with no
   lock takes one when you turn it up, starting from the track's own value. Turn it down past 0 and the step has no lock

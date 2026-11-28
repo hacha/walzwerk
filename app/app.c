@@ -705,7 +705,9 @@ static void knob_text(int page, int k, char *out)
     }
     case PG_LOCK * 4 + 0: case PG_LOCK * 4 + 1: case PG_LOCK * 4 + 2: case PG_LOCK * 4 + 3: {
         int lp = tr->lock_par[k], v = tr->lock[k][ui.step];
-        if (lp >= WZ_NPAR || v == WZ_NOLOCK)
+        if (lp >= WZ_NPAR)
+            text_cat(out, "NONE");
+        else if (v == WZ_NOLOCK)
             text_cat(out, "-");
         else
             par_text(ui.track, lp, v, out);
@@ -1447,7 +1449,7 @@ static void knob_turn(int k, int e)
         const int lp = tr->lock_par[k], v = tr->lock[k][ui.step];
         ui.lane = k;
         if (lp >= WZ_NPAR) {
-            app_say(knob_label(PG_LANES, k), "CHOOSE ON LANES");
+            app_say(knob_label(PG_LANES, k), "CHOOSE ON LANES: OCT+");
             break;
         }
         {
@@ -3085,7 +3087,7 @@ static void draw_step(void)
 
 /* LOCK: under the track whole, the four lanes for the window's sixteen, one a knob (K1..K4): each named by the value
  * it locks (chosen on LANES), its value at the selected step on the right, a bar a step as high as its lock (past the
- * track's end nothing); an empty lane says where it is chosen. The selected step outlined in each; the lane last
+ * track's end nothing); an empty lane says NONE and where it is chosen (LANES, OCT+). The selected step outlined in each; the lane last
  * turned bright a moment */
 static void draw_lock(uint32_t now)
 {
@@ -3097,7 +3099,9 @@ static void draw_lock(uint32_t now)
                   hot = now - ui.turned_at[k] < 600u, sv = ui.step < len && has ? tr->lock[k][ui.step] : WZ_NOLOCK;
         cv_rect(37, by + 2, 2, 5, hot ? C_HOT : has ? C_STEEL : C_FAINT);
         if (!has) {
-            cv_text(44, y + 6, &FONT_T, "NONE  (CHOOSE ON LANES)", C_FAINT);
+            const char *hint = "CHOOSE ON LANES: OCT+";
+            cv_text(44, y + 6, &FONT_T, "NONE", C_STEEL);
+            cv_text(236 - text_w(&FONT_T, hint), y + 6, &FONT_T, hint, C_LABEL);
             continue;
         }
         cv_text(44, y, &FONT_T, wz_par_name(ui.track, lp), hot ? C_HOT : C_LABEL);
