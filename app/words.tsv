@@ -6,3 +6,6 @@ ENV2	envelope 2
 ENV3	envelope 3
 DEC	decay
 TGT	target
+LFO2	L F O 2
+SHP	shape
+DPT	depth
