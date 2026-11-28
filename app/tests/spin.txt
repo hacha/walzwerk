@@ -7,7 +7,7 @@ tap HOME
 tap OCT-
 expect page 0
 tap OCT-
-expect page 1
+expect page 18
 tap OCT+
 expect page 0
 turn K1 -100

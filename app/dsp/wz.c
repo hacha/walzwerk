@@ -839,7 +839,8 @@ static void bus(float *l, float *r, uint32_t n)
             ms_wide = 1.0f;
         if (wz.mst[2] == 0 && ms_glue < 0.002f && fm_fabsf(ms_gain - 1.0f) < 0.001f)
             ms_glue = 0.0f, ms_gain = 1.0f, ms_env = 0.0f;
-        ms_on = (ms_tilt != 0.0f ? 1u : 0u) | (ms_wide != 1.0f ? 2u : 0u) | (ms_glue != 0.0f || ms_gain != 1.0f ? 4u : 0u);
+        ms_on = (ms_tilt != 0.0f ? 1u : 0u) | (ms_wide != 1.0f ? 2u : 0u) |
+                (ms_glue != 0.0f || ms_gain != 1.0f ? 4u : 0u);
         tg_hi = fm_exp2f(0.75f * ms_tilt);   /* (4.5 dB either way at the ends) */
         tg_lo = 1.0f / tg_hi;
         wd_lo = ms_wide < 1.0f ? ms_wide : 1.0f;

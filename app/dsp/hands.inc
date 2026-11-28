@@ -22,7 +22,9 @@ static struct {
     int brk_at, brk_len;               /* its break: the phrase it starts at (-1 none), its phrases */
     float thr[WZ_NTRACK];              /* the energy each part comes in at */
     float energy;                      /* the phrase's (the song's plan, a cue's) */
-    float e_off;                       /* what HOME's ENERGY puts on it, as the parts were last chosen */
+    float e_off;                       /* what HOME's ENERGY and the set's arc put on it, as the parts were last
+                                        * chosen */
+    float e_knob;                      /* ENERGY's part of it (turned: the parts chosen again at the next bar) */
     uint32_t mcut;                     /* MANUAL: the parts ENERGY lets go now */
     int in_break, cue_break, cue_drop, cue_fill, cue_next;
     int sweep_t;                       /* the part whose tone the hands sweep */
@@ -198,6 +200,9 @@ static float energy_at(uint32_t ph, uint32_t nph)
 
 /* HOME's ENERGY on the phrase's energy: 50 nothing, 0 -0.4 (the later parts out), 100 +0.4 (they come sooner) */
 static float energy_off(void) { return ((float)wz.macro[0] - 50.0f) * 0.008f; }
+static float set_place(void);
+/* AUTO PLAY's arc on it too, a little: -0.12 at its foot, +0.12 at its top (at each phrase) */
+static float arc_off(void) { return H.set_on ? (wz_arc_at(wz.arc, set_place()) - 0.5f) * 0.24f : 0.0f; }
 
 /* a part coming back in: from thin, opening over two bars */
 static void part_in(int t)
@@ -276,7 +281,8 @@ static void arrange(void)
         H.in_break = 1, H.energy = 0.4f;
     if (H.dropping)
         H.in_break = 0, H.energy = 1.0f, H.dropping = 0;
-    H.e_off = energy_off();
+    H.e_knob = energy_off();
+    H.e_off = H.e_knob + arc_off();
     parts();
     wz_st.section = H.moving ? SEC_MOVE : H.in_break ? SEC_BREAK : ph < 4u ? SEC_INTRO
                     : ph + 4u >= nph ? SEC_OUTRO : SEC_GROOVE;
@@ -709,8 +715,9 @@ static void hands_bar(void)
         }
         if ((H.song_bar % 8u) == 0u || (H.cue_break == 1 && (H.song_bar % 4u) == 0u))
             arrange();                 /* (each phrase; the hand's BREAK on the next four bars) */
-        else if (fm_fabsf(energy_off() - H.e_off) > 0.01f) {   /* ENERGY turned: who plays, again, from this bar */
-            H.e_off = energy_off();
+        else if (fm_fabsf(energy_off() - H.e_knob) > 0.01f) {   /* ENERGY turned: who plays, again, from this bar */
+            H.e_off += energy_off() - H.e_knob;
+            H.e_knob = energy_off();
             parts();
         }
         for (t = 0; t < WZ_NTRACK; t++)   /* a track the user edits comes in on the next bar, not the next phrase */

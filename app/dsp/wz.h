@@ -62,7 +62,8 @@ enum { SC_MINOR, SC_PHRYGIAN, SC_DORIAN, SC_HARMONIC, SC_PENTA, WZ_NSCALE };
 #define WZ_SONG_MAGIC_V2 0x31575A57u   /* "WZW1": forms 0..2, 20 values a track */
 #define WZ_SONG_VER 5                  /* 5: LFO 2 (P_LRATE2..); 4: the ENVs' VELs gone, ENV 2's and 3's ATTACK in
                                         * their places; 3: ENV 2's target, ENV 3, the velocities (P_FREE..); 2: ATMOS's
-                                        * SOURCE on past the saws, to the pad and glass (1: 0..100 noise .. saws; 0: AIR) */
+                                        * SOURCE on past the saws, to the pad and glass (1: 0..100 noise .. saws; 0:
+                                        * AIR) */
 #define WZ_NPAR_V3 27                  /* (a track's values in forms 3..4) */
 #define WZ_NPAR_V2 20                  /* (a track's values in forms 0..2) */
 typedef struct {
@@ -101,7 +102,8 @@ typedef struct {
     volatile float bpm;                /* the tempo the hands or GLO ask for (glided to) */
     volatile uint8_t macro[4];         /* HOME: energy (50 as the hands play; under it the later parts go, over it
                                         * they come sooner), space, drive, (unused) */
-    volatile uint8_t mst[4];           /* MASTER: filter (50 open), tone (50 flat), glue (0 none), width (50 as it is) */
+    volatile uint8_t mst[4];           /* MASTER: filter (50 open), tone (50 flat), glue (0 none), width (50 as it
+                                        * is) */
     volatile uint8_t fxk[4];           /* FX's knobs: echo time, feedback, reverb size, rumble */
     volatile uint32_t fx_held;         /* the performance's held keys (bit FX_*), the hand's */
     volatile uint32_t fx_latch;        /* the keys kept on (FX button held, key pressed), bit FX_*; STOP clears them */
@@ -110,7 +112,8 @@ typedef struct {
     volatile uint8_t audition_track, audition_vel;
     volatile uint8_t cue;              /* HOME's keys: CUE_* asked, taken at the next bar */
     volatile uint8_t auto_len;         /* AUTO PLAY's length: 0 30 min, 1 60, 2 90, 3 endless (turned in a set: from
-                                        * the next bar, the arc from where it is stretched or squeezed to the new end) */
+                                        * the next bar, the arc from where it is stretched or squeezed to the new
+                                        * end) */
     volatile uint8_t arc[16];          /* AUTO PLAY's arc: its height (0..100) at each sixteenth of the set (endless: of
                                         * an hour, again and again): the next songs' styles and tempos follow it */
     volatile uint16_t auto_seed;       /* 0: a new one each start */

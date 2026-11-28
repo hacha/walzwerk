@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# ARC (HOME's third page): a white key a column, K1 its height (SMOOTH: its neighbours along), K2 a shape, K3 SMOOTH,
+# K4 MODE; kept by GLO's SAVE
+wait 2500
+tap HOME
+tap HOME
+expect page 18
+expect arccol 0
+tapkey w4
+expect arccol 4
+# the default: the arc, up to two thirds in, then down
+expect arc0 <10
+expect arc10 >90
+expect arc15 <15
+# SMOOTH 0: the column alone
+turn K3 -100
+expect arc4 43
+expect arc3 34
+turn K1 10
+expect arc4 53
+expect arc3 34
+expect arc5 53
+# SMOOTH 100: four fifths a step out, less each
+turn K3 100
+turn K1 -10
+expect arc4 43
+expect arc3 26
+expect arc5 45
+expect arc2 18
+# a shape: its sixteen
+turn K2 1
+expect arc0 <10
+expect arc15 >90
+turn K2 10
+expect arc0 55
+expect arc15 55
+# kept by GLO's SAVE
+tapkey w9
+turn K3 -100
+turn K1 20
+expect arc9 75
+tap GLO
+tap SAVE
+wait 300
+reboot
+wait 2500
+tap HOME
+tap HOME
+tap HOME
+expect page 18
+expect arc9 75
+expect arc8 55
+expect arc0 55
+# K4: MODE, as on HOME
+turn K4 1
+expect mode 2
+shot arc.png
+tap PLAY
+wait 300000
+expect playing 1
+shot arc5.png
+expect nonfinite 0
