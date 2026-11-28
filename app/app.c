@@ -16,10 +16,11 @@
  *                     K2 Seed (0: a new one each time), K3 Hands (how often the hands play the effects, in FLOW too),
  *                     K4 Mode. Its time (m:ss / its length; endless h:mm:ss) and its arc, hot where it has gone
  *                     (endless: the half hour gone and the half hour to come)
- *            3 ARC    the set's arc in sixteen columns (each a sixteenth of the set; endless, of an hour): a white key
- *                     a column; K1 Height (its neighbours along, as far as K3 says), K2 Shape (ARC, RISE, EARLY, TWO,
- *                     WAVE, FLAT: the sixteen anew), K3 Smooth, K4 Mode. The next songs' styles and tempos follow it,
- *                     and a little, each phrase's energy. Kept by SAVE on GLO
+ *            3 AUTO ARC  AUTO PLAY's arc in sixteen columns (each a sixteenth of the set; endless, of an hour),
+ *                     under AUTO's line (AUTO PLAY or OFF, the set's time): a white key a column; K1 Shape (ARC,
+ *                     RISE, EARLY, TWO, WAVE, FLAT: the sixteen anew), K2 Height (its neighbours along, less each step
+ *                     out), K4 Mode. The next songs' styles and tempos follow it, and a little, each phrase's energy.
+ *                     Kept by SAVE on GLO
  *   SEQ      1 TRIG   white keys: the selected track's sixteen steps on and off (SELECT the next sixteen);
  *                     K1 Length, K2 Rotate, K3 Late, K4 Swing. Above, every track small; below, the track whole,
  *                     its sixteens in rows
@@ -103,11 +104,11 @@ typedef struct {
     uint8_t macro[4], fxk[4];            /* (macro[0], ENERGY, not kept: 50 here once saved) */
     uint8_t preset, rsv[3];
     uint8_t mst[4];                      /* (WZS2) */
-    uint8_t arc[16], arc_shape, arc_smooth, rsv2[2];   /* AUTO PLAY's arc (ARC) */
+    uint8_t arc[16], arc_shape, rsv3, rsv2[2];   /* AUTO PLAY's arc (AUTO ARC); rsv3 was its SMOOTH */
 } settings_t;
 static settings_t set;
 /* ARC: the shape last chosen, how far a column turned carries its neighbours, the heights as turned (wz.arc rounded) */
-static int arc_shape, arc_smooth;
+static int arc_shape;
 static float arc_f[16];
 static void arc_take(void)
 {
@@ -130,7 +131,6 @@ static void settings_defaults(void)
     set.preset = 8;
     set.mst[0] = set.mst[1] = set.mst[3] = 50;
     wz_arc_shape(set.arc, ARC_ARC);
-    set.arc_smooth = 50;
 }
 /* the settings as saved (any form: the first's HOME FILTER to MASTER's; what a shorter one lacks as new) */
 static void settings_load(void)
@@ -165,7 +165,6 @@ static void settings_apply(void)
     for (i = 0; i < 16; i++)
         wz.arc[i] = set.arc[i] > 100 ? 100 : set.arc[i];
     arc_shape = set.arc_shape < WZ_NARC ? set.arc_shape : 0;
-    arc_smooth = set.arc_smooth > 100 ? 100 : set.arc_smooth;
     arc_take();
 }
 static void settings_take(void)
@@ -181,7 +180,6 @@ static void settings_take(void)
     for (i = 0; i < 16; i++)
         set.arc[i] = wz.arc[i];
     set.arc_shape = (uint8_t)arc_shape;
-    set.arc_smooth = (uint8_t)arc_smooth;
 }
 
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -412,7 +410,7 @@ enum { PG_HOME, PG_AUTO, PG_TRIG, PG_STEP, PG_LOCK, PG_EDIT1, PG_EDIT2, PG_ENV, 
        PG_ENV2, PG_ENV3, PG_LANES, PG_LFO2, PG_MASTER, PG_ARC, NPAGE };
 static const char *const PAGE_NAME[NPAGE] = {"HOME", "AUTO", "TRIG", "STEP", "LOCK", "EDIT 1", "EDIT 2", "ENV 1",
                                              "LFO 1", "MIX", "FX", "ARP", "GLOBAL", "ENV 2", "ENV 3", "LANES", "LFO 2",
-                                             "MASTER", "ARC"};
+                                             "MASTER", "AUTO ARC"};
 static const uint8_t PAGE_BTN[NPAGE] = {B_HOME, B_HOME, B_SEQ, B_SEQ, B_SEQ, B_EDIT, B_EDIT, B_ENV, B_LFO, B_SEL, B_FX,
                                         B_ARP, B_GLO, B_ENV, B_ENV, B_SEQ, B_LFO, B_FX, B_HOME};
 
@@ -710,7 +708,7 @@ static const char *knob_label(int page, int k)
         {"TIME", "FEEDBACK", "SIZE", "RUMBLE"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "SWING", "LIGHTS", ""},
         {"ATTACK", "DECAY", "AMOUNT", "TARGET"}, {"ATTACK", "DECAY", "AMOUNT", "TARGET"},
         {"LANE 1", "LANE 2", "LANE 3", "LANE 4"}, {0}, {"FILTER", "TONE", "GLUE", "WIDTH"},
-        {"HEIGHT", "SHAPE", "SMOOTH", "MODE"}};
+        {"SHAPE", "HEIGHT", "", "MODE"}};
     int p = knob_par(page, k);
     if (page == PG_LOCK) {             /* (a lane a knob: named by what it locks) */
         const int lp = sel_tr()->lock_par[k];
@@ -775,8 +773,8 @@ static void knob_text(int page, int k, char *out)
     case PG_HOME * 4 + 1: int_text(wz.macro[1], out); break;
     case PG_HOME * 4 + 2: int_text(wz.macro[2], out); break;
     case PG_HOME * 4 + 3: case PG_AUTO * 4 + 3: case PG_ARC * 4 + 3: text_cat(out, MODE_NAME[wz.mode]); break;
-    case PG_ARC * 4 + 0: int_text(wz.arc[ui.arc_col & 15], out); break;
-    case PG_ARC * 4 + 1: {             /* (the shape, or DRAWN once a column is turned away from it) */
+    case PG_ARC * 4 + 1: int_text(wz.arc[ui.arc_col & 15], out); break;
+    case PG_ARC * 4 + 0: {             /* (the shape, or DRAWN once a column is turned away from it) */
         uint8_t a[16];
         int i, same = 1;
         wz_arc_shape(a, arc_shape);
@@ -785,7 +783,6 @@ static void knob_text(int page, int k, char *out)
         text_cat(out, same ? ARC_NAME[arc_shape] : "DRAWN");
         break;
     }
-    case PG_ARC * 4 + 2: int_text(arc_smooth, out); break;
     case PG_AUTO * 4 + 0: text_cat(out, LEN_NAME[wz.auto_len & 3u]); break;
     case PG_AUTO * 4 + 1:
         if (wz.auto_seed)
@@ -1501,16 +1498,15 @@ static void knob_turn(int k, int e)
     case PG_HOME * 4 + 0: case PG_HOME * 4 + 1: case PG_HOME * 4 + 2:
         wz.macro[k] = (uint8_t)clampi(wz.macro[k] + spun(e, pace, 4), 0, 100);
         break;
-    case PG_ARC * 4 + 0: {             /* the column's height; its neighbours carried along, less each step out
-                                        * (SMOOTH: 100 four fifths a step) */
+    case PG_ARC * 4 + 1: {             /* HEIGHT: the column's; its neighbours carried along, less each step out
+                                        * (0.4, 0.16, 0.064 ..) */
         const int c = ui.arc_col & 15;
-        const float to = (float)clampi((int)(arc_f[c] + 0.5f) + spun(e, pace, 4), 0, 100), d = to - arc_f[c],
-                    sm = (float)arc_smooth * 0.008f;
+        const float to = (float)clampi((int)(arc_f[c] + 0.5f) + spun(e, pace, 4), 0, 100), d = to - arc_f[c];
         float w = 1.0f;
         int j;
         arc_f[c] = to;
-        for (j = 1; j < 16 && sm > 0.0f; j++) {
-            w *= sm;
+        for (j = 1; j < 16; j++) {
+            w *= 0.4f;
             if (w < 0.02f)
                 break;
             if (c - j >= 0)
@@ -1522,12 +1518,11 @@ static void knob_turn(int k, int e)
             wz.arc[j] = (uint8_t)(arc_f[j] + 0.5f);
         break;
     }
-    case PG_ARC * 4 + 1:               /* a shape, its sixteen heights */
+    case PG_ARC * 4 + 0:               /* SHAPE: a shape, its sixteen heights */
         arc_shape = clampi(arc_shape + (e > 0 ? 1 : -1), 0, WZ_NARC - 1);
         wz_arc_shape(wz.arc, arc_shape);
         arc_take();
         break;
-    case PG_ARC * 4 + 2: arc_smooth = clampi(arc_smooth + spun(e, pace, 4), 0, 100); break;
     case PG_HOME * 4 + 3: case PG_AUTO * 4 + 3: case PG_ARC * 4 + 3: {
         const int was = wz.mode;
         wz.mode = clampi(wz.mode + (e > 0 ? 1 : -1), 0, WZ_NMODE - 1);
@@ -3505,18 +3500,28 @@ static void draw_auto(void)
         cv_rect(8 + 112, 80, 1, 52, C_STEEL);
 }
 
-/* ARC: the set's arc, sixteen columns (each a sixteenth of the set; endless, of an hour), the chosen one framed, and
- * the line the hands read through them; where the set is now, the columns gone hot; under it the set's start and end and
- * the chosen column's time */
+/* AUTO ARC: AUTO PLAY's line at the top as on AUTO (whether a set plays, its time); under it the set's arc, sixteen
+ * columns (each a sixteenth of the set; endless, of an hour), the chosen one framed, and the line the hands read
+ * through them; where the set is now, the columns gone hot; under them the set's start and end and the chosen
+ * column's time */
 static void draw_arc(void)
 {
     static const uint16_t LEN_S[4] = {1800, 3600, 5400, 3600};
-    enum { X0 = 8, CW = 14, Y1 = 118, HT = 96 };
-    const int run = wz.mode == MODE_AUTO && wz.playing, c = ui.arc_col & 15, hot = plat_ms() - ui.turned_at[0] < 600u;
+    enum { X0 = 8, CW = 14, Y1 = 118, HT = 90 };
+    const int run = wz.mode == MODE_AUTO && wz.playing, c = ui.arc_col & 15, hot = plat_ms() - ui.turned_at[1] < 600u,
+              endless = (wz.auto_len & 3u) == 3u;
     const float pos = run ? wz_st.set_pos : -1.0f;
     const uint32_t len = LEN_S[wz.auto_len & 3u];
     char t[32];
     int i, py = -1;
+    cv_text(X0, 2, &FONT_XS, wz.mode == MODE_AUTO ? "AUTO PLAY" : "AUTO OFF", wz.mode == MODE_AUTO ? C_HOT : C_LABEL);
+    t[0] = 0;                          /* (the set's time, as on AUTO) */
+    clock_cat(t, run ? wz_st.set_sec : 0u, endless);
+    if (!endless) {
+        text_cat(t, " / ");
+        clock_cat(t, len, 0);
+    }
+    cv_text(X0 + 16 * CW - text_w(&FONT_XS, t), 2, &FONT_XS, t, C_LABEL);
     for (i = 0; i < 16; i++) {
         const int x = X0 + i * CW, h = 2 + wz.arc[i] * (HT - 2) / 100,
                   gone = pos >= 0.0f && (float)(i + 1) <= pos * 16.0f;
