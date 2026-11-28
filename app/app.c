@@ -4199,10 +4199,10 @@ static void lights(uint32_t now)
 void app_ui_init(void)
 {
     touch_on(1);
-#ifdef PLAT_HOST
-    lcd_fill(0, 0, 240, 240, C_BLACK);   /* (the host: no splash, no intro; the command intro starts it) */
+#if defined(PLAT_HOST) && !defined(PLAT_WEB)
+    lcd_fill(0, 0, 240, 240, C_BLACK);   /* (the host's scripts: no splash, no intro; the command intro starts it) */
 #else
-    intro_on = 1, intro_t0 = plat_ms() - INTRO_FROM;   /* (the splash runs on into the intro) */
+    intro_on = 1, intro_t0 = plat_ms() - INTRO_FROM;   /* (the splash runs on into the intro; the browser's too) */
 #endif
 }
 
