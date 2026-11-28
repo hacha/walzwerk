@@ -99,7 +99,9 @@ typedef struct {
                                         * clears it) */
     volatile int mode;                 /* MODE_* */
     volatile float bpm;                /* the tempo the hands or GLO ask for (glided to) */
-    volatile uint8_t macro[4];         /* HOME: filter (50 flat), space, drive, (unused) */
+    volatile uint8_t macro[4];         /* HOME: energy (50 as the hands play; under it the later parts go, over it
+                                        * they come sooner), space, drive, (unused) */
+    volatile uint8_t mst[4];           /* MASTER: filter (50 open), tone (50 flat), glue (0 none), width (50 as it is) */
     volatile uint8_t fxk[4];           /* FX's knobs: echo time, feedback, reverb size, rumble */
     volatile uint32_t fx_held;         /* the performance's held keys (bit FX_*), the hand's */
     volatile uint32_t fx_latch;        /* the keys kept on (FX button held, key pressed), bit FX_*; STOP clears them */
@@ -134,6 +136,8 @@ typedef struct {
                                             * the hands' sweeps), 0..100 (EDIT's marks) */
     volatile uint8_t echo_m, rev_m;    /* what comes back from the echo, and the reverb with the rumble: 0..255 (held a
                                         * while; FX shows them) */
+    volatile uint8_t glue_m;           /* how far MASTER's GLUE turns the mix down now: 0..255 for 0..12 dB (held a
+                                        * while) */
     volatile uint8_t xf[WZ_NTRACK];    /* 0..255: each track's high-pass, the hands playing it thin (coming back
                                         * into the arrangement, or in a move) */
     volatile uint8_t section;          /* SEC_* */

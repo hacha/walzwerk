@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# MASTER (FX's second page): FILTER, TONE, GLUE, WIDTH; FX turns to it on its release, not when a key is kept
+# meanwhile; its keys as FX's. HOME's ENERGY: the parts out under 50 (MANUAL: the later ones), in over it
+wait 2500
+tap FX
+expect page 10
+press FX
+expect page 10
+release FX
+expect page 17
+tap FX
+expect page 10
+tap OCT+
+expect page 17
+# a key kept with FX held, on MASTER: the page stays
+tap PLAY
+wait 2000
+press FX
+tapkey w5
+release FX
+wait 200
+expect page 17
+expect latch 32
+expect fx 32
+press FX
+tapkey w5
+release FX
+expect latch 0
+expect page 17
+# the black keys mute here too
+tapkey b2
+expect mute 4
+tapkey b2
+expect mute 0
+# the four: FILTER open at 50, TONE flat, GLUE off, WIDTH as it is
+expect mst0 50
+expect mst1 50
+expect mst2 0
+expect mst3 50
+expect gluem 0
+turn K3 100
+wait 2000
+expect mst2 100
+expect gluem >40
+turn K2 -50
+turn K4 50
+turn K1 -45
+wait 2000
+expect mst1 0
+expect mst3 100
+expect mst0 5
+shot master.png
+turn K2 100
+turn K4 -100
+turn K1 95
+wait 2000
+expect nonfinite 0
+# back to as it was: GLUE lets go
+turn K1 -50
+turn K2 -50
+turn K3 -100
+turn K4 50
+wait 1500
+expect mst0 50
+expect mst1 50
+expect mst3 50
+expect gluem 0
+# SAVE on GLO keeps them
+turn K3 30
+tap GLO
+tap SAVE
+wait 300
+reboot
+wait 2500
+tap FX
+tap FX
+expect page 17
+expect mst2 30
+expect mst0 50
+expect macro0 50
+# ENERGY: MANUAL, 0: the kick and what comes in with it; 50: all
+tap HOME
+turn K4 -1
+expect mode 0
+tap PLAY
+wait 2000
+turn K1 -50
+expect macro0 0
+wait 4000
+expect amute >0
+turn K1 50
+wait 4000
+expect amute 0
+# FLOW: under 50 fewer (CLAP out early in the song), over 50 more (CLAP in)
+tapkey b2
+turn K4 1
+expect mode 1
+turn K1 -50
+wait 6000
+expect amute >1
+expect out 1
+turn K1 100
+wait 4000
+expect out 0
+expect nonfinite 0

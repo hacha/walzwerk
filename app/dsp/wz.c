@@ -727,6 +727,10 @@ static float ru_lp[2];
 static svf_t ru_f;
 
 static svf_t mf_lp[2], mf_hp[2];       /* the master's filters */
+static float ms_tilt, ms_tlp[2];       /* MASTER's TONE: -1 dark .. 1 bright (glided), its split's low-passes */
+static float ms_wide = 1.0f, ms_slp;   /* WIDTH: the sides' gain 0..2 (glided), their lows' low-pass */
+static float ms_glue, ms_env, ms_gain = 1.0f, ms_gr;   /* GLUE: 0..1 (glided), the level it follows, its gain now, the
+                                                        * block's turn down (dB) */
 static float mf_lpc = 1.0f, mf_hpc = 0.0f, fx_lp, fx_hp;   /* 0..1 how far each has moved */
 static float thr_tail, dub_tail;       /* THROW, DUB: 1 held, then down over a bar (the echoes ring on, louder) */
 static float echo_ret = 1.0f;          /* the echo's return (more in a throw) */
@@ -755,8 +759,8 @@ static void bus(float *l, float *r, uint32_t n)
     float lpc, hpc, rin = 1.0f, em = 0.0f, rm = 0.0f, fld[2] = {0.0f, 0.0f}, flstep[2] = {0.0f, 0.0f};
     svfc_t clp, chp, cru;
     const float bar_n = (float)n / (sp16 * 16.0f);
-    if (want_dly > (float)(ECHO_N - 2u))
-        want_dly = (float)(ECHO_N - 2u);
+    uint32_t ms_on;
+    float tg_hi, tg_lo, wd_lo, gl_thr, gl_slope, gl_mk, gl_att, gl_rel;
     /* THROW and DUB: the echo louder while held, and ringing on a bar after (the feedback kept, the return down);
      * DUB's darker, its time swaying as a tape's */
     thr_tail = held & (1u << FX_THROW) ? 1.0f : fm_maxf(thr_tail - bar_n, 0.0f);
@@ -768,6 +772,8 @@ static void bus(float *l, float *r, uint32_t n)
         fb = fm_maxf(fb, 0.9f), elp = 0.12f;
         want_dly *= 1.0f + 0.01f * dub_tail * tsin01(bp);
     }
+    if (want_dly > (float)(ECHO_N - 2u))   /* (after DUB's sway: the line's length at most) */
+        want_dly = (float)(ECHO_N - 2u);
     echo_ret += 0.3f * (1.0f + fm_maxf(3.0f * thr_tail, 4.0f * dub_tail) - echo_ret);
     if (held & (1u << FX_WASH))
         rfb = 0.47f;
@@ -775,8 +781,8 @@ static void bus(float *l, float *r, uint32_t n)
         rfb = 0.499f, rin = frz_grab > 0.0f ? 1.0f : 0.0f, rdamp = 0.9f;
         frz_grab = fm_maxf(frz_grab - (float)n, 0.0f);
     }
-    {                                  /* the master's filters: HOME's FILTER, the held LP / HP / LOW CUT */
-        const float m = (float)wz.macro[0];
+    {                                  /* the master's filters: MASTER's FILTER, the held LP / HP / LOW CUT */
+        const float m = (float)wz.mst[0];
         const float rate = (float)n / (sp16 * 16.0f);   /* a bar to close */
         fx_lp = clampf(fx_lp + (held & (1u << FX_LP) ? rate : -4.0f * rate), 0.0f, 1.0f);
         fx_hp = clampf(fx_hp + (held & (1u << FX_HP) ? rate : -4.0f * rate), 0.0f, 1.0f);
@@ -819,6 +825,32 @@ static void bus(float *l, float *r, uint32_t n)
             }
         } else
             fl_d[0] = fl_d[1] = 0.0f;
+    }
+    {                                  /* MASTER's TONE, WIDTH and GLUE: each glided to its knob, on while it does
+                                        * something (or is still on its way back) */
+        const float tt = ((float)wz.mst[1] - 50.0f) * 0.02f, wt = (float)wz.mst[3] * 0.02f,
+                    gt = (float)wz.mst[2] * 0.01f;
+        ms_tilt += 0.3f * (tt - ms_tilt);
+        ms_wide += 0.3f * (wt - ms_wide);
+        ms_glue += 0.1f * (gt - ms_glue);
+        if (wz.mst[1] == 50 && fm_fabsf(ms_tilt) < 0.002f)
+            ms_tilt = 0.0f;
+        if (wz.mst[3] == 50 && fm_fabsf(ms_wide - 1.0f) < 0.002f)
+            ms_wide = 1.0f;
+        if (wz.mst[2] == 0 && ms_glue < 0.002f && fm_fabsf(ms_gain - 1.0f) < 0.001f)
+            ms_glue = 0.0f, ms_gain = 1.0f, ms_env = 0.0f;
+        ms_on = (ms_tilt != 0.0f ? 1u : 0u) | (ms_wide != 1.0f ? 2u : 0u) | (ms_glue != 0.0f || ms_gain != 1.0f ? 4u : 0u);
+        tg_hi = fm_exp2f(0.75f * ms_tilt);   /* (4.5 dB either way at the ends) */
+        tg_lo = 1.0f / tg_hi;
+        wd_lo = ms_wide < 1.0f ? ms_wide : 1.0f;
+        /* GLUE: from a light hold (-3 dB, 1.5:1, from nothing below 10) to a squeeze that breathes with the kick (-15
+         * dB, 4:1, released over 300 ms), the level made up by about half of it */
+        gl_thr = fm_exp2f(-(3.0f + 12.0f * ms_glue) * 0.16609640f);
+        gl_slope = (1.0f - 1.0f / (1.5f + 2.5f * ms_glue)) * fm_minf(ms_glue * 10.0f, 1.0f);
+        gl_mk = ms_glue > 0.0f ? 0.6f * (3.0f + 12.0f * ms_glue) * gl_slope : 0.0f;
+        gl_att = 1.0f - fm_exp2f(-1.442695f * (float)CR / ((0.010f - 0.006f * ms_glue) * WZ_SR));
+        gl_rel = 1.0f - fm_exp2f(-1.442695f * (float)CR / ((0.100f + 0.200f * ms_glue) * WZ_SR));
+        ms_gr = 0.0f;
     }
     riser_lvl = (held & (1u << FX_RISER)) ? fm_minf(riser_lvl + (float)n / (sp16 * 32.0f), 1.0f)
                                          : fm_maxf(riser_lvl - (float)n / (sp16 * 2.0f), 0.0f);
@@ -986,14 +1018,70 @@ static void bus(float *l, float *r, uint32_t n)
             ol = crush_h[0];
             or_ = crush_h[1];
         }
-        l[i] = clip3(0.72f * ol);
-        r[i] = clip3(0.72f * or_);
+        if (ms_on) {                   /* (MASTER on: its pass below) */
+            l[i] = ol;
+            r[i] = or_;
+        } else {
+            l[i] = clip3(0.72f * ol);
+            r[i] = clip3(0.72f * or_);
+        }
+    }
+    if (ms_on) {                       /* MASTER, a segment at a time: TONE (split at 700 Hz, the lows and the highs
+                                        * tilted against each other), WIDTH (the sides narrowed, or widened above 200
+                                        * Hz: the low end kept), GLUE (the gain a line through the segment, to what the
+                                        * last one's peaks asked for), each where it does something */
+        const int tone = ms_on & 1u, wide = (ms_on & 2u) != 0u, glue = (ms_on & 4u) != 0u;
+        const float td = tg_lo - tg_hi, wdd = wd_lo - ms_wide;
+        float a = ms_tlp[0], b = ms_tlp[1], q = ms_slp, g = ms_gain;
+        for (j = 0; j < n; j += CR) {
+            float pk = 0.0f, dg = 0.0f;
+            uint32_t k, e = j + CR < n ? j + CR : n;
+            if (glue) {
+                float over = ms_env > gl_thr ? 6.0206f * fm_log2f(ms_env / gl_thr) * gl_slope : 0.0f;
+                if (over > ms_gr)
+                    ms_gr = over;
+                dg = (fm_exp2f((gl_mk - over) * 0.16609640f) - g) * (1.0f / (float)CR);   /* (dB to a gain) */
+            }
+            for (k = j; k < e; k++) {
+                float x = l[k], y = r[k];
+                if (tone) {
+                    a += 0.095f * (x - a);
+                    b += 0.095f * (y - b);
+                    x = tg_hi * x + td * a;
+                    y = tg_hi * y + td * b;
+                }
+                if (wide) {
+                    const float mid = 0.5f * (x + y), side = 0.5f * (x - y);
+                    float sd;
+                    q += 0.028f * (side - q);
+                    sd = ms_wide * side + wdd * q;
+                    x = mid + sd;
+                    y = mid - sd;
+                }
+                if (glue) {
+                    pk = fm_maxf(pk, fm_maxf(fm_fabsf(x), fm_fabsf(y)));
+                    g += dg;
+                    x *= g;
+                    y *= g;
+                }
+                l[k] = clip3(0.72f * x);
+                r[k] = clip3(0.72f * y);
+            }
+            if (glue)                  /* (its peaks before GLUE: the level it follows) */
+                ms_env += (pk > ms_env ? gl_att : gl_rel) * (pk - ms_env);
+        }
+        ms_tlp[0] = flushf(a), ms_tlp[1] = flushf(b), ms_slp = flushf(q), ms_env = flushf(ms_env);
+        ms_gain = g;
     }
     for (i = 0; i < RV_N; i++)
         rv_lp[i] = flushf(rv_lp[i]);
     for (i = 0; i < 2u; i++) {
         mf_lp[i].s1 = flushf(mf_lp[i].s1), mf_lp[i].s2 = flushf(mf_lp[i].s2);
         mf_hp[i].s1 = flushf(mf_hp[i].s1), mf_hp[i].s2 = flushf(mf_hp[i].s2);
+    }
+    {                                  /* GLUE's turn down for MASTER's meter: 12 dB, held a while */
+        const uint32_t v = ms_gr >= 12.0f ? 255u : (uint32_t)(ms_gr * (255.0f / 12.0f));
+        wz_st.glue_m = (uint8_t)(v > wz_st.glue_m ? v : wz_st.glue_m - (wz_st.glue_m + 15u) / 16u);
     }
     {                                  /* the echo's and the reverb's returns for FX's meters: 48 dB, held a while */
         const float pk[2] = {em, rm};
@@ -1068,6 +1156,10 @@ void wz_init(void)
     wz.macro[0] = 50;
     wz.macro[1] = 50;
     wz.macro[2] = 30;
+    wz.mst[0] = 50;
+    wz.mst[1] = 50;
+    wz.mst[2] = 0;
+    wz.mst[3] = 50;
     wz.fxk[0] = 45;                    /* a dotted eighth */
     wz.fxk[1] = 45;
     wz.fxk[2] = 55;

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
 # Build the host simulator and run the scripts in app/tests (by default the quick ones: first, edit, pages, flow, auto,
-# basics, wild, fixes, latch, arp, bounds, styles, moves, phrase, list, head, places, spin, stop, lfo2;
-# or the ones named), judged by the exit code: 0 passed, 1 an expectation failed, 2 the script itself is wrong.
+# basics, wild, fixes, latch, arp, bounds, styles, moves, phrase, list, head, places, spin, stop, lfo2, master; or
+# the ones named), judged by the exit code: 0 passed, 1 an expectation failed, 2 the script itself is wrong.
 # The long renders (auto60, balance, solo, hits) run only when named; tools/levels.py, balance.py, spectrum.py and
 # hit.py read their WAVs.
 # Usage: ./test.sh [name ...]      e.g. ./test.sh edit flow
@@ -13,7 +13,7 @@ cd "$(dirname "$0")"
 set +e
 OUT=app/build/host
 fails=0
-[ $# -eq 0 ] && set -- first edit pages flow auto basics wild fixes latch arp bounds styles moves phrase list head places spin stop lfo2
+[ $# -eq 0 ] && set -- first edit pages flow auto basics wild fixes latch arp bounds styles moves phrase list head places spin stop lfo2 master
 for t in "$@"; do
     log=$("$OUT/walzwerk_host" "app/tests/$t.txt" "$OUT" 2>&1)
     rc=$?

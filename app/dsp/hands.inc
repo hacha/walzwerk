@@ -21,7 +21,9 @@ static struct {
     uint32_t song_len;                 /* its planned bars (a multiple of 8) */
     int brk_at, brk_len;               /* its break: the phrase it starts at (-1 none), its phrases */
     float thr[WZ_NTRACK];              /* the energy each part comes in at */
-    float energy;
+    float energy;                      /* the phrase's (the song's plan, a cue's) */
+    float e_off;                       /* what HOME's ENERGY puts on it, as the parts were last chosen */
+    uint32_t mcut;                     /* MANUAL: the parts ENERGY lets go now */
     int in_break, cue_break, cue_drop, cue_fill, cue_next;
     int sweep_t;                       /* the part whose tone the hands sweep */
     float sweep_ph, sweep_d;
@@ -189,11 +191,66 @@ static float energy_at(uint32_t ph, uint32_t nph)
     return 0.72f + WAVE[((ph >> 1) + H.wave_ofs) & 3u] + (H.brk_at >= 0 && (int)ph > H.brk_at ? 0.06f : 0.0f);
 }
 
-/* the arrangement for this phrase: who plays (the moving parts left to the move) */
+/* HOME's ENERGY on the phrase's energy: 50 nothing, 0 -0.4 (the later parts out), 100 +0.4 (they come sooner) */
+static float energy_off(void) { return ((float)wz.macro[0] - 50.0f) * 0.008f; }
+
+/* a part coming back in: from thin, opening over two bars */
+static void part_in(int t)
+{
+    xh[t] = xh_t[t] > 0.3f ? xh[t] : 0.35f;
+    xh_t[t] = 0.0f;
+    xh_rate[t] = (float)MAXN / (sp16 * 32.0f) * 0.35f;
+}
+
+/* who plays at the phrase's energy with ENERGY on it (the moving parts left to the move) */
+static void parts(void)
+{
+    int t;
+    uint32_t ph = H.song_bar / 8u, m = 0;
+    const float en = fm_maxf(H.energy + H.e_off, 0.05f);   /* (the kick, whatever: thresholds of 0 stay in) */
+    for (t = 0; t < WZ_NTRACK; t++) {
+        int out = en < H.thr[t];
+        if (H.moving && wz_src[t] == H.dst) {   /* gone over to the next song: the move's */
+            m |= amute & (1u << t);
+            continue;
+        }
+        if (H.in_break && (t == T_KICK || t == T_LOW))
+            out = 1;
+        if (ph == 0u && t == T_LOW)    /* (a song from its start: the kick and the hats first, the bass waits a
+                                        * phrase, as a record's intro for the mix) */
+            out = 1;
+        if (H.in_break && (t == T_ATMOS || t == T_STAB))
+            out = 0;
+        if (touched_lately(t) && !(H.in_break && (t == T_KICK || t == T_LOW)))
+            out = 0;                   /* edited by the user: it plays, as written (but for a break's low end) */
+        if (out)
+            m |= 1u << t;
+        else if (amute >> t & 1u)      /* coming in */
+            part_in(t);
+    }
+    amute = m;
+}
+
+/* MANUAL: ENERGY under 50 lets the parts go from the last to come in (the song's plan's order: at 0 the kick and what
+ * comes in with it), a part being edited aside; over 50 nothing more (all plays) */
+static uint32_t manual_cut(void)
+{
+    const float en = 0.95f + ((float)wz.macro[0] - 50.0f) * 0.019f;
+    uint32_t m = 0;
+    int t;
+    if (wz.macro[0] >= 50)
+        return 0;
+    for (t = 1; t < WZ_NTRACK; t++)
+        if (H.thr[t] > en && !touched_lately(t))
+            m |= 1u << t;
+    return m;
+}
+
+/* the arrangement for this phrase: its energy, a break, who plays */
 static void arrange(void)
 {
     int t;
-    uint32_t ph = H.song_bar / 8u, nph = H.song_len / 8u, m = 0;
+    uint32_t ph = H.song_bar / 8u, nph = H.song_len / 8u;
     H.energy = energy_at(ph, nph);
     if (H.energy < 0.05f)
         H.energy = 0.05f;              /* (the kick, whatever: thresholds of 0 stay in) */
@@ -214,30 +271,8 @@ static void arrange(void)
         H.in_break = 1, H.energy = 0.4f;
     if (H.dropping)
         H.in_break = 0, H.energy = 1.0f, H.dropping = 0;
-    for (t = 0; t < WZ_NTRACK; t++) {
-        int out = H.energy < H.thr[t];
-        if (H.moving && wz_src[t] == H.dst) {   /* gone over to the next song: the move's */
-            m |= amute & (1u << t);
-            continue;
-        }
-        if (H.in_break && (t == T_KICK || t == T_LOW))
-            out = 1;
-        if (ph == 0u && t == T_LOW)    /* (a song from its start: the kick and the hats first, the bass waits a
-                                        * phrase, as a record's intro for the mix) */
-            out = 1;
-        if (H.in_break && (t == T_ATMOS || t == T_STAB))
-            out = 0;
-        if (touched_lately(t) && !(H.in_break && (t == T_KICK || t == T_LOW)))
-            out = 0;                   /* edited by the user: it plays, as written (but for a break's low end) */
-        if (out)
-            m |= 1u << t;
-        else if (amute >> t & 1u) {    /* coming in: from thin, opening over two bars */
-            xh[t] = xh_t[t] > 0.3f ? xh[t] : 0.35f;
-            xh_t[t] = 0.0f;
-            xh_rate[t] = (float)MAXN / (sp16 * 32.0f) * 0.35f;
-        }
-    }
-    amute = m;
+    H.e_off = energy_off();
+    parts();
     wz_st.section = H.moving ? SEC_MOVE : H.in_break ? SEC_BREAK : ph < 4u ? SEC_INTRO
                     : ph + 4u >= nph ? SEC_OUTRO : SEC_GROOVE;
 }
@@ -538,6 +573,7 @@ static void hands_stop(void)
     wz_st.song_n = 1;
     fill_on = 0;
     amute = 0;
+    H.mcut = 0;
     for (t = 0; t < WZ_NTRACK; t++) {
         tone_off[t] = 0.0f;
         xh_t[t] = 0.0f;
@@ -567,10 +603,16 @@ static void hands_bar(void)
         set_begin();
     if (mode != MODE_AUTO)
         H.set_on = 0;
+    if (mode != MODE_HAND)
+        H.mcut = 0;
     if (!H.set_on && H.cue_next && !H.asked && !song_ready && !H.moving)
         ask_next();                    /* NEXT outside a set: a song like this one */
-    if (mode == MODE_HAND) {           /* the hand's: all plays as it is */
-        amute = 0;
+    if (mode == MODE_HAND) {           /* the hand's: all plays as it is (but what ENERGY lets go) */
+        const uint32_t was = H.mcut;
+        amute = H.mcut = manual_cut();
+        for (t = 0; t < WZ_NTRACK; t++)
+            if ((was & ~amute) >> t & 1u)
+                part_in(t);
         for (t = 0; t < WZ_NTRACK; t++)
             tone_off[t] = 0.0f;
         if (H.fx_bits)
@@ -597,6 +639,10 @@ static void hands_bar(void)
         }
         if ((H.song_bar % 8u) == 0u || (H.cue_break == 1 && (H.song_bar % 4u) == 0u))
             arrange();                 /* (each phrase; the hand's BREAK on the next four bars) */
+        else if (fm_fabsf(energy_off() - H.e_off) > 0.01f) {   /* ENERGY turned: who plays, again, from this bar */
+            H.e_off = energy_off();
+            parts();
+        }
         for (t = 0; t < WZ_NTRACK; t++)   /* a track the user edits comes in on the next bar, not the next phrase */
             if (touched_lately(t) && (amute >> t & 1u) && !(H.moving && wz_src[t] == H.dst) &&
                 !(H.in_break && (t == T_KICK || t == T_LOW))) {

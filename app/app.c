@@ -8,9 +8,10 @@
  * Every button does what its print says; pressed again (or OCT- / OCT+) it turns to its next page, and is lit while
  * one of its pages shows. SELECT chooses within a page, ALGORITHM the track (on every page; the black keys too, but
  * on FX and MIX, where they mute).
- *   HOME     1 HOME   the eleven tracks, each where it plays. K1 Filter (left low-pass, right high-pass),
- *                     K2 Space (the echo's and the reverb's return), K3 Drive, K4 Mode (MANUAL, FLOW, AUTO). White keys
- *                     1..4: FILL, BREAK, DROP, NEXT (the next song)
+ *   HOME     1 HOME   the eleven tracks, each where it plays. K1 Energy (fewer parts left, more right: the hands'
+ *                     energy moved; in MANUAL the later parts out under 50), K2 Space (the echo's and the reverb's
+ *                     return), K3 Drive, K4 Mode (MANUAL, FLOW, AUTO). White keys 1..4: FILL, BREAK, DROP, NEXT (the
+ *                     next song)
  *            2 AUTO   AUTO PLAY's set: K1 Length (30, 60, 90 min, endless), K2 Seed (0: a new one each time), K3 Hands
  *                     (how often the hands play the effects, in FLOW too), K4 Mode
  *   SEQ      1 TRIG   white keys: the selected track's sixteen steps on and off (SELECT the next sixteen);
@@ -24,12 +25,16 @@
  *   LFO      1, 2     Rate (a sixteenth to sixteen bars), Shape, Dest (where it goes), Depth; two on one goal add
  *   SEL      MIX      the eleven side by side: the selected one's Level, Pan, Echo, Reverb; black keys: the tracks muted
  *                     and back
- *   FX                K1..K4 Echo time, Feedback, Reverb size, Rumble (above them ECHO and REVERB, what comes back
+ *   FX       1 FX     K1..K4 Echo time, Feedback, Reverb size, Rumble (above them ECHO and REVERB, what comes back
  *                     from each now). White keys: sixteen effects while held
  *                     (REPEAT 1/4 1/8 1/16 1/32, FILTER LP HP FLANGER LOW CUT, SPACE THROW WASH DUB FREEZE, TENSION
  *                     RISER ROLL GATE CRUSH); with the FX button held, a key keeps its effect on (again: off; the
  *                     key alone: held now). The kept ones stay on other pages (an FX mark in the header) until STOP.
- *                     Black keys: the tracks muted and back
+ *                     Black keys: the tracks muted and back. FX pressed here turns to MASTER on its release (not
+ *                     when a key was kept meanwhile)
+ *            2 MASTER the whole mix: K1 Filter (left low-pass, right high-pass), K2 Tone (dark .. bright), K3 Glue (a
+ *                     compressor, up to breathing with the kick), K4 Width (mono .. wide, the lows kept); the keys as
+ *                     FX's
  *   ARP               the track's pattern, as suits it. LOW, LOOP, STAB, ATMOS the notes: K1 Root, K2 Scale, K3 New
  *                     (turned: the selected track's notes made anew), K4 Range. The drums the rhythm: K1 New (a part
  *                     made anew in the song's style, or one near it), K2 Density (hits out or in where the groove
@@ -81,13 +86,17 @@ void app_panic(void) { wz.playing = 0, wz.stop_beat = wz.stop_phrase = 0; }
 void app_overload(void) { st_over++; }
 
 /* --------------------------------------------------------------- settings --- */
-#define SET_MAGIC 0x31535A57u            /* "WZS1" */
+#define SET_MAGIC 0x32535A57u            /* "WZS2": MASTER's four after the first form's (a later build adds after them:
+                                          * a shorter one read, the rest as new) */
+#define SET_MAGIC_V1 0x31535A57u         /* "WZS1": macro[0] HOME's FILTER (MASTER's now) */
+#define SET_LEN_V1 24
 typedef struct {
     uint32_t magic;
     uint8_t lights, mode, auto_len, auto_fx;
     uint16_t auto_seed;
-    uint8_t macro[4], fxk[4];
+    uint8_t macro[4], fxk[4];            /* (macro[0], ENERGY, not kept: 50 here once saved) */
     uint8_t preset, rsv[3];
+    uint8_t mst[4];                      /* (WZS2) */
 } settings_t;
 static settings_t set;
 
@@ -103,6 +112,24 @@ static void settings_defaults(void)
     set.auto_len = 1;
     set.auto_fx = 50;
     set.preset = 8;
+    set.mst[0] = set.mst[1] = set.mst[3] = 50;
+}
+/* the settings as saved (any form: the first's HOME FILTER to MASTER's; what a shorter one lacks as new) */
+static void settings_load(void)
+{
+    int n;
+    settings_defaults();
+    n = plat_store_load(OBJ_SETTINGS, &set, sizeof set);
+    if (n < SET_LEN_V1 || (set.magic != SET_MAGIC && set.magic != SET_MAGIC_V1)) {
+        settings_defaults();
+        return;
+    }
+    if (set.magic == SET_MAGIC_V1) {
+        const int had = set.macro[0] || set.macro[1];   /* (the macros saved: settings_apply's test) */
+        set.mst[0] = had ? set.macro[0] : 50;
+        set.macro[0] = had ? 50 : 0;
+        set.magic = SET_MAGIC;
+    }
 }
 static void settings_apply(void)
 {
@@ -114,6 +141,9 @@ static void settings_apply(void)
     if (set.macro[0] || set.macro[1])
         for (i = 0; i < 4; i++)
             wz.macro[i] = set.macro[i], wz.fxk[i] = set.fxk[i];
+    wz.macro[0] = 50;                  /* (ENERGY: each power-on as the hands play) */
+    for (i = 0; i < 4; i++)
+        wz.mst[i] = set.mst[i] > 100 ? 100 : set.mst[i];
 }
 static void settings_take(void)
 {
@@ -123,7 +153,8 @@ static void settings_take(void)
     set.auto_fx = wz.auto_fx;
     set.auto_seed = wz.auto_seed;
     for (i = 0; i < 4; i++)
-        set.macro[i] = wz.macro[i], set.fxk[i] = wz.fxk[i];
+        set.macro[i] = wz.macro[i], set.fxk[i] = wz.fxk[i], set.mst[i] = wz.mst[i];
+    set.macro[0] = 50;
 }
 
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -350,11 +381,12 @@ static void user_scan(void)
 /* --------------------------------------------------------------------- UI --- */
 /* (ENV 2 and 3 last: the pages before keep their numbers; a button's pages follow each other in this order) */
 enum { PG_HOME, PG_AUTO, PG_TRIG, PG_STEP, PG_LOCK, PG_EDIT1, PG_EDIT2, PG_ENV, PG_LFO, PG_MIX, PG_FX, PG_ARP, PG_GLO,
-       PG_ENV2, PG_ENV3, PG_LANES, PG_LFO2, NPAGE };
+       PG_ENV2, PG_ENV3, PG_LANES, PG_LFO2, PG_MASTER, NPAGE };
 static const char *const PAGE_NAME[NPAGE] = {"HOME", "AUTO", "TRIG", "STEP", "LOCK", "EDIT 1", "EDIT 2", "ENV 1",
-                                             "LFO 1", "MIX", "FX", "ARP", "GLOBAL", "ENV 2", "ENV 3", "LANES", "LFO 2"};
+                                             "LFO 1", "MIX", "FX", "ARP", "GLOBAL", "ENV 2", "ENV 3", "LANES", "LFO 2",
+                                             "MASTER"};
 static const uint8_t PAGE_BTN[NPAGE] = {B_HOME, B_HOME, B_SEQ, B_SEQ, B_SEQ, B_EDIT, B_EDIT, B_ENV, B_LFO, B_SEL, B_FX,
-                                        B_ARP, B_GLO, B_ENV, B_ENV, B_SEQ, B_LFO};
+                                        B_ARP, B_GLO, B_ENV, B_ENV, B_SEQ, B_LFO, B_FX};
 
 static struct {
     int page, track, step, lane;         /* the page, the selected track, STEP's step, LOCK's lane */
@@ -373,6 +405,8 @@ static struct {
     uint32_t load_avg, load_peak, load_max, shown_at, part[WZ_NTRACK + 2];   /* (MAX: PEAK's highest since PLAY) */
     int play_wait;                       /* PLAY pressed while it plays: tapped (on its release) or held (STOP at the
                                           * phrase's end) */
+    int fx_wait, fx_keyed;               /* FX pressed on FX or MASTER: the other page on its release, unless a white
+                                          * key went down meanwhile (the effect kept: FX held, a key) */
 } ui;
 
 /* REC: one turn of the selected track, the knobs turned written as locks */
@@ -640,12 +674,12 @@ static const char *knob_label(int page, int k)
 {
     static const char *const DRUM[4] = {"NEW", "DENSITY", "ACCENT", "VARY"};
     static const char *const L[NPAGE][4] = {
-        {"FILTER", "SPACE", "DRIVE", "MODE"}, {"LENGTH", "SEED", "HANDS", "MODE"},
+        {"ENERGY", "SPACE", "DRIVE", "MODE"}, {"LENGTH", "SEED", "HANDS", "MODE"},
         {"LENGTH", "ROTATE", "LATE", "SWING"}, {"VELOCITY", "CHANCE", "RATCHET", "NOTE"},
         {0}, {0}, {0}, {"ATTACK", "DECAY", "", "TARGET"}, {0}, {0},
         {"TIME", "FEEDBACK", "SIZE", "RUMBLE"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "SWING", "LIGHTS", ""},
         {"ATTACK", "DECAY", "AMOUNT", "TARGET"}, {"ATTACK", "DECAY", "AMOUNT", "TARGET"},
-        {"LANE 1", "LANE 2", "LANE 3", "LANE 4"}};
+        {"LANE 1", "LANE 2", "LANE 3", "LANE 4"}, {0}, {"FILTER", "TONE", "GLUE", "WIDTH"}};
     int p = knob_par(page, k);
     if (page == PG_LOCK) {             /* (a lane a knob: named by what it locks) */
         const int lp = sel_tr()->lock_par[k];
@@ -674,13 +708,38 @@ static void knob_text(int page, int k, char *out)
         return;
     }
     switch (page * 4 + k) {
-    case PG_HOME * 4 + 0:
-        if (wz.macro[0] >= 45 && wz.macro[0] <= 55)
+    case PG_HOME * 4 + 0:              /* (ENERGY: 0 as the hands play) */
+        if (wz.macro[0] > 50)
+            text_cat(out, "+");
+        int_cat(out, wz.macro[0] - 50);
+        break;
+    case PG_MASTER * 4 + 0:
+        if (wz.mst[0] >= 45 && wz.mst[0] <= 55)
             text_cat(out, "OPEN");
         else {
-            text_cat(out, wz.macro[0] < 45 ? "LP " : "HP ");
-            int_cat(out, wz.macro[0] < 45 ? 45 - wz.macro[0] : wz.macro[0] - 55);
+            text_cat(out, wz.mst[0] < 45 ? "LP " : "HP ");
+            int_cat(out, wz.mst[0] < 45 ? 45 - wz.mst[0] : wz.mst[0] - 55);
         }
+        break;
+    case PG_MASTER * 4 + 1:
+        if (wz.mst[1] == 50)
+            text_cat(out, "FLAT");
+        else {
+            text_cat(out, wz.mst[1] < 50 ? "DARK " : "BRIGHT ");
+            int_cat(out, wz.mst[1] < 50 ? 50 - wz.mst[1] : wz.mst[1] - 50);
+        }
+        break;
+    case PG_MASTER * 4 + 2:
+        if (wz.mst[2])
+            int_text(wz.mst[2], out);
+        else
+            text_cat(out, "OFF");
+        break;
+    case PG_MASTER * 4 + 3:            /* (the sides' level: 100% as it is) */
+        if (wz.mst[3])
+            int_text(wz.mst[3] * 2, out), text_cat(out, "%");
+        else
+            text_cat(out, "MONO");
         break;
     case PG_HOME * 4 + 1: int_text(wz.macro[1], out); break;
     case PG_HOME * 4 + 2: int_text(wz.macro[2], out); break;
@@ -1491,6 +1550,9 @@ static void knob_turn(int k, int e)
         }
         break;
     }
+    case PG_MASTER * 4 + 0: case PG_MASTER * 4 + 1: case PG_MASTER * 4 + 2: case PG_MASTER * 4 + 3:
+        wz.mst[k] = (uint8_t)clampi(wz.mst[k] + spun(e, pace, 4), 0, 100);
+        break;
     case PG_FX * 4 + 0: wz.fxk[0] = (uint8_t)echo_step(wz.fxk[0], e > 0 ? 1 : -1); break;
     case PG_FX * 4 + 1: case PG_FX * 4 + 2: case PG_FX * 4 + 3:
         wz.fxk[k] = (uint8_t)clampi(wz.fxk[k] + spun(e, pace, 4), 0, 100);
@@ -1743,8 +1805,9 @@ static void key_down(uint32_t key, int vel)
         if (BK[i] == key)
             b = i;
     if (b >= 0) {
-        if (ui.page == PG_FX || (ui.page == PG_MIX && b == ui.track)) {   /* FX: the tracks muted and back; MIX:
-                                                                            * the selected one's (a key selects) */
+        if (ui.page == PG_FX || ui.page == PG_MASTER || (ui.page == PG_MIX && b == ui.track)) {   /* FX, MASTER:
+                                                                            * the tracks muted and back; MIX: the
+                                                                            * selected one's (a key selects) */
             wz.mute ^= 1u << b;
             app_say(wz_track_name(b), wz.mute >> b & 1u ? "MUTED" : wz_st.amute >> b & 1u ? "ON, HANDS HAVE IT OUT" : "ON");
         } else {
@@ -1803,8 +1866,9 @@ static void key_down(uint32_t key, int vel)
         }
         break;
     }
-    case PG_FX:
+    case PG_FX: case PG_MASTER:
         if (ui.btn & (1u << B_FX)) {   /* the FX button held: the effect kept on, or let go */
+            ui.fx_keyed = 1;
             wz.fx_latch ^= 1u << w;
             ui.unkept &= ~(1u << w);
             app_say(wz_fx_name(w), wz.fx_latch >> w & 1u ? "KEPT" : "OFF");
@@ -1829,7 +1893,7 @@ static void key_up(uint32_t key)
 {
     int i;
     for (i = 0; i < 16; i++)
-        if (WK[i] == key && ui.page == PG_FX) {
+        if (WK[i] == key && (ui.page == PG_FX || ui.page == PG_MASTER)) {
             wz.fx_held &= ~(1u << i);
             if (ui.unkept >> i & 1u) {  /* (a kept one let go: off now) */
                 ui.unkept &= ~(1u << i);
@@ -1859,7 +1923,8 @@ static void goto_button(int b)
         if (PAGE_BTN[p] == b)
             first = p;
     if (first >= 0 && first != cur) {
-        if (cur == PG_FX)              /* (leaving FX: the held effects let go; the kept ones stay) */
+        if (PAGE_BTN[cur] == B_FX && b != B_FX)   /* (leaving FX and MASTER: the held effects let go; the kept ones
+                                                    * stay) */
             wz.fx_held = 0, ui.unkept = 0;
         page_to(first);
         if (ann_on())
@@ -1917,13 +1982,23 @@ static void button_down(int b)
             save_song();
         break;
     default:
-        goto_button(b);
+        if (b == B_FX && PAGE_BTN[ui.page] == B_FX)   /* (on FX or MASTER: the other on its release, unless a key
+                                                       * was kept meanwhile) */
+            ui.fx_wait = 1, ui.fx_keyed = 0;
+        else
+            goto_button(b);
         break;
     }
 }
 
 static void button_up(int b, uint32_t held_ms)
 {
+    if (b == B_FX) {
+        if (ui.fx_wait && !ui.fx_keyed && PAGE_BTN[ui.page] == B_FX)
+            goto_button(B_FX);
+        ui.fx_wait = 0;
+        return;
+    }
     if (b == B_PLAY) {                 /* tapped while it plays: STOP at the next beat (sooner than a phrase's end
                                         * asked), or tapped again while it waits, at once */
         if (ui.play_wait && wz.playing) {
@@ -3020,10 +3095,71 @@ static void draw_mix(void)
     }
 }
 
+/* FX and MASTER: the mutes, in the black keys' order */
+static void draw_mutes(void)
+{
+    int t;
+    for (t = 0; t < WZ_NTRACK; t++) {
+        int x = 6 + t * 21, mu = (int)((wz.mute >> t) & 1u), out = (int)((wz_st.amute >> t) & 1u), m = wz_st.meter[t];
+        cv_rect(x, 104, 19, 18, mu ? C_DARK : out ? mix565(C_DARK, TEMPER[GROUP[t]], 16) : mix565(C_LANE, heat(60 + m / 2), m));
+        cv_rect(x, 121, 19, 1, mu ? C_DARK : mix565(C_LANE, TEMPER[GROUP[t]], out ? 50 : 120));
+        cv_text(x + 3, 107, &FONT_T, SHORT[t], mu ? C_FAINT : out ? C_STEEL : m > 140 ? C_HOT : C_LABEL);
+    }
+}
+
+/* MASTER: above, the mix's curve from 20 Hz to 20 kHz as FILTER and TONE shape it (-24 .. +12 dB, a faint line at
+ * 0); WIDTH's spread from left to right (a point: mono); the mutes; above K3 and K4, how far GLUE turns the mix down
+ * now (12 dB) */
+static void draw_master(void)
+{
+    enum { X0 = 8, W = 224, Y0 = 6, H = 66 };
+    const float m = (float)wz.mst[0], lpc = m < 45.0f ? (45.0f - m) / 45.0f : 0.0f,
+                hpc = m > 55.0f ? (m - 55.0f) / 45.0f : 0.0f, tilt = ((float)wz.mst[1] - 50.0f) * 0.02f,
+                gh = fm_exp2f(0.75f * tilt), gl = 1.0f / gh;
+    const int hot1 = plat_ms() - ui.turned_at[0] < 600u || plat_ms() - ui.turned_at[1] < 600u;
+    wz_filt_t lp = {WZ_F_LP, 18000.0f * fm_exp2f(-6.9f * lpc), 0.9f + 1.2f * lpc, 0.0f, 0.0f},
+              hp = {WZ_F_HP, 20.0f * fm_exp2f(7.0f * hpc), 0.8f + 0.6f * hpc, 0.0f, 0.0f};
+    int i, py = -1, w, x;
+    static const uint16_t TICK[3] = {100, 1000, 10000};
+    cv_rect(X0, Y0 + H * 12 / 36, W, 1, C_FAINT);   /* (0 dB) */
+    for (i = 0; i < 3; i++) {
+        x = X0 + (int)((float)W * fm_log2f((float)TICK[i] / 20.0f) / 9.9658f);
+        cv_rect(x, Y0, 1, H, C_LANE);
+    }
+    for (i = 0; i < W; i++) {
+        const float hz = 20.0f * fm_exp2f(9.9658f * (float)i / (float)(W - 1)), xx = hz / 700.0f,
+                    d = 1.0f / (1.0f + xx * xx), re = gh + (gl - gh) * d, im = -(gl - gh) * xx * d;
+        float db = 3.0103f * fm_log2f(re * re + im * im);
+        int y;
+        if (lpc > 0.0f)
+            db += wz_filter_db(&lp, hz);
+        if (hpc > 0.0f)
+            db += wz_filter_db(&hp, hz);
+        y = Y0 + clampi((int)((12.0f - db) * (float)(H - 1) / 36.0f + 0.5f), 0, H - 1);
+        if (py >= 0 && py != y)        /* (a steep fall drawn whole) */
+            cv_rect(X0 + i, py < y ? py : y, 1, (py < y ? y - py : py - y) + 1, hot1 ? C_HOT : C_ORANGE);
+        cv_rect(X0 + i, y, 1, 2, hot1 ? C_HOT : C_ORANGE);
+        py = y;
+    }
+    cv_text(6, 82, &FONT_T, "WIDTH", C_LABEL);
+    x = 52 + 90;                       /* (the middle of 52 .. 232) */
+    cv_rect(52, 86, 180, 4, C_LANE);
+    w = wz.mst[3] * 90 / 100;
+    cv_rect(x - w, 86, 2 * w, 4, plat_ms() - ui.turned_at[3] < 600u ? C_HOT : heat(90 + wz.mst[3]));
+    cv_rect(x - 1, 84, 2, 8, C_STEEL);
+    draw_mutes();
+    {
+        const int gm = wz.mst[2] ? wz_st.glue_m : 0, x0 = 124 + text_w(&FONT_T, "GLUE") + 6, gw = 124 + 106 - x0;
+        cv_text(124, 129, &FONT_T, "GLUE", C_LABEL);
+        cv_rect(x0, 133, gw, 4, C_LANE);
+        cv_rect(x0, 133, gw * gm / 255, 4, heat(90 + gm / 2));
+    }
+}
+
 static void draw_fx(void)
 {
     static const char *const ROW[4] = {"REPEAT", "FILTER", "SPACE", "TENSION"};
-    int r, c, t;
+    int r, c;
     uint32_t held = wz.fx_held | wz.fx_latch | wz_st.fx_auto;
     for (r = 0; r < 4; r++) {
         int y = 4 + r * 24;
@@ -3042,12 +3178,7 @@ static void draw_fx(void)
                     on ? C_BLACK : C_LABEL);
         }
     }
-    for (t = 0; t < WZ_NTRACK; t++) {  /* the mutes, in the black keys' order */
-        int x = 6 + t * 21, mu = (int)((wz.mute >> t) & 1u), out = (int)((wz_st.amute >> t) & 1u), m = wz_st.meter[t];
-        cv_rect(x, 104, 19, 18, mu ? C_DARK : out ? mix565(C_DARK, TEMPER[GROUP[t]], 16) : mix565(C_LANE, heat(60 + m / 2), m));
-        cv_rect(x, 121, 19, 1, mu ? C_DARK : mix565(C_LANE, TEMPER[GROUP[t]], out ? 50 : 120));
-        cv_text(x + 3, 107, &FONT_T, SHORT[t], mu ? C_FAINT : out ? C_STEEL : m > 140 ? C_HOT : C_LABEL);
-    }
+    draw_mutes();
     for (r = 0; r < 2; r++) {          /* above the knobs: K1 K2 the echo's, K3 K4 the reverb's (and the rumble), each
                                         * with what comes back from it now (nothing sent to it: nothing to hear) */
         static const char *const GRP[2] = {"ECHO", "REVERB"};
@@ -3447,6 +3578,7 @@ static void draw_main(uint32_t now)
     case PG_LFO: case PG_LFO2: draw_track_title(); draw_lfo(ui.page == PG_LFO2); draw_gauges(now, 72); break;
     case PG_MIX: draw_mix(); break;
     case PG_FX: draw_fx(); break;
+    case PG_MASTER: draw_master(); break;
     case PG_ARP:
         if (pitched(ui.track))
             draw_arp();
@@ -3518,7 +3650,9 @@ static void draw_knobs(uint32_t now)
     }
     if (rec.state)
         cv_rect(150, 2, 8, 8, rec.state == 2 || (now / 250u) & 1u ? C_ORANGE : C_EMBER);
-    if (ui.page != PG_AUTO && ui.page != PG_GLO && ui.page != PG_FX) {   /* (the track, where the page is about one) */
+    if (ui.page != PG_AUTO && ui.page != PG_GLO && ui.page != PG_FX && ui.page != PG_MASTER) {   /* (the track, where
+                                                                                                  * the page is about
+                                                                                                  * one) */
         cv_rect(228 - text_w(&FONT_T, wz_track_name(ui.track)), 0, text_w(&FONT_T, wz_track_name(ui.track)) + 12, 13,
                 C_BLACK);
         cv_text(232 - text_w(&FONT_T, wz_track_name(ui.track)), 0, &FONT_T, wz_track_name(ui.track), C_HOT);
@@ -3554,8 +3688,8 @@ static void lights(uint32_t now)
         b |= 1u << B_PLAY;
     if (rec.state == 2 || (rec.state == 1 && (now / 200u) & 1u))
         b |= 1u << B_REC;
-    if (ui.page == PG_FX || ui.page == PG_MIX) {
-        if (ui.page == PG_FX)
+    if (ui.page == PG_FX || ui.page == PG_MASTER || ui.page == PG_MIX) {
+        if (ui.page != PG_MIX)
             for (i = 0; i < 16; i++) {
                 if ((wz.fx_held | wz.fx_latch | wz_st.fx_auto) >> i & 1u)
                     keys |= 1u << WK[i];
@@ -3615,9 +3749,7 @@ void app_init(void)
 {
     int t;
     wz_init();
-    settings_defaults();
-    if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC)
-        settings_defaults();
+    settings_load();
     settings_apply();
     user_scan();
     ui.preset = set.preset < NPRESET ? set.preset : NUSER;
@@ -3831,7 +3963,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         return 1;
     }
     if (!strcmp(cmd, "wild")) {        /* wild SEED: both songs' every value, step and lock at random, often at its
-                                        * ends, notes to +-24, the macros and the held effects too (a stress test) */
+                                        * ends, notes to +-24, the macros, MASTER and the held effects too (a stress
+                                        * test) */
         uint32_t r = (uint32_t)atoi(a) * 2654435761u + 1u;
         int sl, t, i, k;
 #define RND() (r = r * 1664525u + 1013904223u, r >> 8)
@@ -3862,6 +3995,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         for (k = 0; k < 4; k++) {
             wz.macro[k] = (uint8_t)WILD();
             wz.fxk[k] = (uint8_t)WILD();
+            wz.mst[k] = (uint8_t)WILD();
         }
         wz.fx_held = RND() % 4u ? 0u : (uint32_t)(RND() & 0xFFFFu);
         wz.bpm = (float)(80 + RND() % 101u);
@@ -4003,6 +4137,10 @@ int app_expect(const char *what, int *got)
         *got = wz.auto_seed;
     else if (!strcmp(what, "macro0"))
         *got = wz.macro[0];
+    else if (!strncmp(what, "mst", 3) && what[3] >= '0' && what[3] <= '3' && !what[4])   /* MASTER's four */
+        *got = wz.mst[what[3] - '0'];
+    else if (!strcmp(what, "gluem"))      /* GLUE's turn down now (0..255: 12 dB) */
+        *got = wz_st.glue_m;
     else if (!strcmp(what, "patsum")) {
         int i, m = 0;
         for (i = 0; i < WZ_STEPS; i++) {
