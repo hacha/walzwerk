@@ -12,9 +12,17 @@ HOME has the lanes and four knobs.
   need more energy fall silent, more of them the further you turn (the kick always stays); a track you have just
   edited keeps playing. Turned up does nothing in MANUAL. ENERGY is not kept: it is back at 0 every time the FM-1
   starts.
-- **K2 SPACE.** How much of the echo and the reverb comes back.
-- **K3 DRIVE.** How hard the whole mix is driven.
+- **K2 SPACE.** How much echo and reverb the mix has, 0 to 100 (default 50). At 0 the mix is dry: no echo or reverb
+  comes back. Up to 50 the echo and the reverb come back more and more, as each track sends them. Past 50, every track
+  except the kick and the bass also sends more into them, so even dry parts get some room; at 100 the mix is very wet.
+- **K3 DRIVE.** How hard the drums are driven, 0 to 100 (default 30). Past 30 the whole mix (the kick and the synths
+  too) is driven as well, denser and rougher, without getting louder.
 - **K4 MODE.** MANUAL, FLOW or AUTO.
+
+While you turn SPACE or DRIVE, and for a moment after, the lanes give way to a picture of what it does. For SPACE it
+is a hit and what comes back of it: the echo's repeats (as FX's FEEDBACK makes them) and the reverb's tail (as its SIZE
+makes it), as high as SPACE lets them, with the echo and reverb bars of FX under it. For DRIVE it is the curve the mix
+goes through and a loud wave flattened by it.
 
 The filter for the whole mix is on MASTER (see [MASTER](5-fx.md)).
 
@@ -69,7 +77,7 @@ and the half hour to come, with now in the middle.
 - **K4 MODE.** As on HOME.
 
 The shape on the page is the set's arc: how its energy rises and falls over its length, lit where the set has already
-gone. You draw it yourself on the next page (see ARC below). With ENDLESS, the arc goes round once an hour.
+gone. You draw it yourself on the next page (see AUTO ARC below). With ENDLESS, the arc goes round once an hour.
 
 Songs follow one another. Each is blended into the next a part at a time over about a minute and a half (into a hard
 groove or industrial song, sometimes in half that): hats first, then the percussion, the lines and chords, and last the
@@ -83,12 +91,13 @@ NEXT on HOME takes the next song of the set at once (see HOME and the modes abov
 
 ---
 
-## ARC
+## AUTO ARC
 
-![The ARC page during a set: the header GRV-N3 > HYP-N4, AUTO and 133; sixteen columns rising and falling, the first ones glowing and a line at now, the twelfth column chosen in orange and framed, a line running through the tops, 41:15 - 45:00 under the chosen column and 0:00 and 60:00 at the ends; the knobs Height 80, Shape ARC, Smooth 50 and Mode AUTO](../img/screen-arc.png "ARC")
+![The AUTO ARC page during a set: the header HYP-N4, AUTO and 132; the top line AUTO PLAY and 20:01 / 60:00; sixteen columns rising to a peak about two thirds along and then falling, the columns already played glowing orange and a line at now, the twelfth column chosen in orange, a line running through the tops, 41:15 - 45:00 under the chosen column and 0:00 and 60:00 at the ends; the knobs Shape ARC, Height 80 and Mode AUTO](../img/screen-arc.png "AUTO ARC")
 
-ARC is the set's arc, which you can draw. Press HOME again on AUTO (or press OCT) to reach it; one more press goes back
-to HOME.
+AUTO ARC is AUTO PLAY's arc, which you can draw: what this page draws only steers AUTO PLAY sets. Press HOME again on
+AUTO (or press OCT) to reach it; one more press goes back to HOME. The top line shows AUTO PLAY when MODE is AUTO (AUTO
+OFF otherwise) and, on the right, the set's clock: the time played and the length (20:01 / 60:00), the same as on AUTO.
 
 The arc has sixteen columns. Each column is a sixteenth of the set (with ENDLESS, a sixteenth of an hour, round and
 round), and its height is the set's energy at that point. A line runs through the columns: that is what the set
@@ -99,20 +108,17 @@ already played does nothing to the set.
 
 The white keys 1 to 16 choose a column. Its key is lit, the others dim.
 
-- **K1 HEIGHT.** The height of the chosen column, 0 to 100. Its neighbours follow, less the further away they are, as
-  much as SMOOTH says.
-- **K2 SHAPE.** A ready-made arc, which replaces all sixteen columns: ARC (the default: it rises for about two thirds of
+- **K1 SHAPE.** A ready-made arc, which replaces all sixteen columns: ARC (the default: it rises for about two thirds of
   the set, then falls), RISE (climbs to the end), EARLY (peaks early, about a third in, then falls away), TWO (two
   peaks), WAVE (three waves) or FLAT (level). Once you turn a column away from the shape, the knob shows DRAWN.
-- **K3 SMOOTH.** 0 to 100 (default 50). At 0, HEIGHT moves only the chosen column; the higher it is, the more the
-  neighbours move with it.
+- **K2 HEIGHT.** The height of the chosen column, 0 to 100. Its neighbours follow, less the further away they are.
 - **K4 MODE.** As on HOME.
 
 The page shows the columns, the chosen one framed and orange, and the line. Below them are the start of the set (0:00),
 its end (60:00; with ENDLESS, 60:00 ...), and in orange the time span of the chosen column (41:15 - 45:00, say). While a
 set plays, a line marks now, the columns already played glow, and the ones to come are grey.
 
-SAVE on GLO keeps the arc, the shape and SMOOTH (see [GLO](7-songs-glo.md)).
+SAVE on GLO keeps the arc and the shape (see [GLO](7-songs-glo.md)).
 
 ---
 

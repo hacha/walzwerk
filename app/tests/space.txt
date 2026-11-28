@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# HOME's SPACE and DRIVE at their ends, in a loud song with MASTER's GLUE and WIDTH on: nothing not finite; back at
+# their defaults (50, 30) as they were
+preset IND-16
+wait 2500
+turn K4 -1
+expect mode 0
+expect macro1 50
+expect macro2 30
+turn K2 -60
+expect macro1 0
+tap PLAY
+wait 6000
+expect nonfinite 0
+turn K2 100
+expect macro1 100
+turn K3 100
+expect macro2 100
+tap FX
+tap FX
+expect page 17
+turn K3 60
+turn K4 30
+wait 20000
+expect nonfinite 0
+tap HOME
+expect page 0
+turn K3 -100
+expect macro2 0
+wait 4000
+expect nonfinite 0
+turn K2 -50
+turn K3 30
+expect macro1 50
+expect macro2 30
+wait 2000
+expect nonfinite 0

@@ -8,7 +8,7 @@ can hear what you do, also while the music is stopped.
 
 ## EDIT
 
-![The EDIT 1 page: the track STAB, its sound as a swinging line at the top; under it, over each knob, a picture: the chord's four notes lit on two octaves of keys, the filter's curve over CUTOFF and RES with 1.1 KHZ and +3 DB under it and a faint curve where it is set, DETUNE's two oscillators swelling; below, the knobs Chord SUS, Cutoff 40, Res 34 and Detune 30](../img/screen-edit1.png "EDIT 1")
+![The EDIT 1 page: the track STAB, its sound as a swinging line at the top; under it, over each knob, a picture: the chord's four notes lit on two octaves of keys, the filter's curve over CUTOFF and RES with 1.2 KHZ and +3 DB under it and a faint curve where it is set, DETUNE's two oscillators swelling; below, the knobs Chord SUS, Cutoff 40, Res 34 and Detune 30](../img/screen-edit1.png "EDIT 1")
 
 EDIT has two pages of four knobs each, eight sound values for each track. At the top is the track's sound as it plays,
 a line that swings with it. Under it, over each knob, is a picture of what the knob does to the sound:

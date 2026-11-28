@@ -19,6 +19,11 @@ installer.
 
 Switch the FM-1 on, and press PLAY to start or stop the music.
 
+![The start-up screen: WALZWERK in orange letters at the top, two steel rolls with a glowing strip running out between them, sparks, and TECHNO below](../img/screen-start.png "Starting up")
+
+When it starts, Walzwerk shows its name for about three seconds: two steel rolls pressing a glowing strip. Press any key
+or button, or turn any knob, to go straight on.
+
 The first song is the first MINIMAL song, the quietest of them all (see Tracks and styles below), or the one you saved as the song to start with (see [GLO](7-songs-glo.md)).
 
 Three ways to begin:
@@ -75,7 +80,7 @@ The button is lit while one of its pages shows.
 
 | Button | Pages |
 | --- | --- |
-| HOME | HOME, AUTO, ARC |
+| HOME | HOME, AUTO, AUTO ARC |
 | SEQ | TRIG, STEP, LOCK, LANES |
 | EDIT | EDIT 1, EDIT 2 |
 | ENV | ENV 1, ENV 2, ENV 3 |
