@@ -3522,7 +3522,7 @@ static void draw_arc(void)
                   gone = pos >= 0.0f && (float)(i + 1) <= pos * 16.0f;
         cv_rect(x + 1, Y1 - HT, CW - 2, HT, i == c ? mix565(C_LANE, C_STEEL, 60) : C_LANE);
         cv_rect(x + 1, Y1 - h, CW - 2, h, i == c ? (hot ? C_HOT : C_ORANGE)
-                                          : gone ? heat(110 + wz.arc[i] * 140 / 100) : heat(40 + wz.arc[i]));
+                                          : gone ? heat(110 + wz.arc[i] * 140 / 100) : mix565(C_LANE, C_STEEL, 150));
     }
     for (i = 0; i < 16 * CW; i++) {    /* (the line through them) */
         const int y = Y1 - 2 - (int)(wz_arc_at(wz.arc, ((float)i + 0.5f) / (float)(16 * CW)) * (float)(HT - 2));
