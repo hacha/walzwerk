@@ -14,10 +14,10 @@
  *                     next song)
  *            2 AUTO   AUTO PLAY's set: K1 Length (30, 60, 90 min, endless; turned in a set, from the next bar),
  *                     K2 Seed (0: a new one each time), K3 Hands (how often the hands play the effects, in FLOW too),
- *                     K4 Mode. Its time (m:ss / its length; endless h:mm:ss) and its arc, hot where it has gone
- *                     (endless: the half hour gone and the half hour to come)
+ *                     K4 Mode. The set's song and style, its time (m:ss / its length; endless h:mm:ss), its arc
+ *                     hot where it has gone, and its songs so far (endless: the hour now in)
  *            3 AUTO ARC  AUTO PLAY's arc in sixteen columns (each a sixteenth of the set; endless, of an hour),
- *                     under AUTO's line (AUTO PLAY or OFF, the set's time): a white key a column; K1 Shape (ARC,
+ *                     as on AUTO (the song, the time, the songs so far): a white key a column; K1 Shape (ARC,
  *                     RISE, EARLY, TWO, WAVE, FLAT: the sixteen anew), K2 Height (its neighbours along, less each step
  *                     out), K4 Mode. The next songs' styles and tempos follow it, and a little, each phrase's energy.
  *                     Kept by SAVE on GLO
@@ -3563,24 +3563,37 @@ static void set_log(void)
     setlog.song = sn;
 }
 
-/* AUTO and AUTO ARC: AUTO PLAY's line at the top (whether a set plays, its time); under it the set's arc, sixteen
- * columns (each a sixteenth of the set; endless, of an hour, round and round) and the line the hands read through
- * them; where the set is now, the columns gone hot. AUTO ARC frames a column (chosen >= 0, hot while turned) */
-enum { AR_X0 = 8, AR_CW = 14, AR_Y1 = 116, AR_HT = 80 };   /* (the same on both pages) */
+/* AUTO and AUTO ARC, the same on both: at the top the set's song (blending: into which) and its time; under it the
+ * set's arc, sixteen columns (each a sixteenth of the set; endless, of an hour, round and round) and the line the
+ * hands read through them; where the set is now, the columns gone hot; under them the set's songs so far, a mark
+ * where each began, the one playing orange, and the set's start and end. AUTO ARC frames a column (chosen >= 0, hot
+ * while turned) and gives its time */
+enum { AR_X0 = 8, AR_CW = 14, AR_W = 16 * AR_CW, AR_Y1 = 116, AR_HT = 95 };
 static const uint16_t SET_LEN_S[4] = {1800, 3600, 5400, 3600};
 static void arc_head(void)
 {
     const int run = wz.mode == MODE_AUTO && wz.playing, endless = (wz.auto_len & 3u) == 3u;
-    char t[32];
-    cv_text(AR_X0, 2, &FONT_XS, wz.mode == MODE_AUTO ? "AUTO PLAY" : "AUTO OFF",
-            wz.mode == MODE_AUTO ? C_HOT : C_LABEL);
+    char t[40];
+    t[0] = 0;
+    text_cat(t, "SONG ");
+    int_cat(t, wz_st.song_n ? wz_st.song_n : 1);
+    if (wz_st.moving && wz.mode == MODE_AUTO) {   /* (blending into the next) */
+        text_cat(t, " > ");
+        int_cat(t, (wz_st.song_n ? wz_st.song_n : 1) + 1);
+        text_cat(t, "   ");
+        text_cat(t, wz_style_name(wz_song[wz_st.move_dst & 1u].style));
+    } else {
+        text_cat(t, "   ");
+        text_cat(t, wz_style_name(cur_song()->style));
+    }
+    cv_text(AR_X0, 2, &FONT_XS, t, C_ORANGE);
     t[0] = 0;
     clock_cat(t, run ? wz_st.set_sec : 0u, endless);
     if (!endless) {
         text_cat(t, " / ");
         clock_cat(t, SET_LEN_S[wz.auto_len & 3u], 0);
     }
-    cv_text(AR_X0 + 16 * AR_CW - text_w(&FONT_XS, t), 2, &FONT_XS, t, C_LABEL);
+    cv_text(AR_X0 + AR_W - text_w(&FONT_XS, t), 2, &FONT_XS, t, C_LABEL);
 }
 #define AR_BACK C_DARK
 static void arc_columns(int y1, int ht, int chosen, int hot)
@@ -3595,94 +3608,71 @@ static void arc_columns(int y1, int ht, int chosen, int hot)
         cv_rect(x + 1, y1 - h, AR_CW - 2, h, i == chosen ? (hot ? C_HOT : C_ORANGE)
                                              : gone ? heat(110 + wz.arc[i] * 140 / 100) : mix565(C_LANE, C_STEEL, 150));
     }
-    for (i = 0; i < 16 * AR_CW; i++) { /* (the line through them) */
-        const int y = y1 - 2 - (int)(wz_arc_at(wz.arc, ((float)i + 0.5f) / (float)(16 * AR_CW)) * (float)(ht - 2));
+    for (i = 0; i < AR_W; i++) {       /* (the line through them) */
+        const int y = y1 - 2 - (int)(wz_arc_at(wz.arc, ((float)i + 0.5f) / (float)AR_W) * (float)(ht - 2));
         if (py >= 0 && py != y)
             cv_rect(AR_X0 + i, py < y ? py : y, 1, (py < y ? y - py : py - y) + 1, C_LABEL);
         cv_rect(AR_X0 + i, y, 1, 1, C_LABEL);
         py = y;
     }
     if (pos >= 0.0f)                   /* (now) */
-        cv_rect(AR_X0 + (int)(pos * (float)(16 * AR_CW)), y1 - ht - 4, 1, ht + 6, C_HOT);
+        cv_rect(AR_X0 + (int)(pos * (float)AR_W), y1 - ht - 4, 1, ht + 6, C_HOT);
 }
-
-/* AUTO: AUTO PLAY's line and the song playing (blending: into which), the set's arc as on AUTO ARC, and under it the
- * set's songs so far, a mark where each began, the one playing orange; under them the set's start and end */
-static void draw_auto(void)
+static void arc_foot(int y1)           /* the songs so far (endless: the hour now in, as the columns); start, end */
 {
-    enum { Y1 = AR_Y1, HT = AR_HT, SY = Y1 + 3 };
-    const int run = wz.mode == MODE_AUTO && wz.playing, endless = (wz.auto_len & 3u) == 3u;
-    const uint32_t len = SET_LEN_S[wz.auto_len & 3u], W = 16 * AR_CW;
-    char t[40];
+    const int run = wz.mode == MODE_AUTO && wz.playing, sy = y1 + 3;
+    char t[24];
     int i;
-    arc_head();
-    t[0] = 0;
-    text_cat(t, "SONG ");
-    int_cat(t, wz_st.song_n ? wz_st.song_n : 1);
-    if (wz_st.moving && wz.mode == MODE_AUTO) {   /* (blending into the next) */
-        text_cat(t, " > ");
-        int_cat(t, (wz_st.song_n ? wz_st.song_n : 1) + 1);
-        text_cat(t, "   ");
-        text_cat(t, wz_style_name(wz_song[wz_st.move_dst & 1u].style));
-    } else {
-        text_cat(t, "   ");
-        text_cat(t, wz_style_name(cur_song()->style));
-    }
-    cv_text(AR_X0, 18, &FONT_XS, t, C_ORANGE);
-    arc_columns(Y1, HT, -1, 0);
-    cv_rect(AR_X0, SY, (int)W, 3, C_LANE);
-    if (run) {                         /* (the songs so far: endless, the hour now in, as the columns) */
+    cv_rect(AR_X0, sy, AR_W, 3, C_LANE);
+    if (run) {
         const float base = (float)setlog.laps, now = base + wz_st.set_pos;
         for (i = 0; i < setlog.n; i++) {
             const float a = setlog.at[i], b = i + 1 < setlog.n ? setlog.at[i + 1] : now;
             int32_t xa, xb;
             if (b < base)
                 continue;
-            xa = AR_X0 + (int32_t)(((a > base ? a : base) - base) * (float)W);
-            xb = AR_X0 + (int32_t)((b - base) * (float)W);
-            if (xb > AR_X0 + (int32_t)W)
-                xb = AR_X0 + (int32_t)W;
+            xa = AR_X0 + (int32_t)(((a > base ? a : base) - base) * (float)AR_W);
+            xb = AR_X0 + (int32_t)((b - base) * (float)AR_W);
+            if (xb > AR_X0 + AR_W)
+                xb = AR_X0 + AR_W;
             if (xa > xb)
                 xa = xb;
-            cv_rect(xa, SY, xb - xa > 1 ? xb - xa : 1, 3, i + 1 == setlog.n ? C_ORANGE
+            cv_rect(xa, sy, xb - xa > 1 ? xb - xa : 1, 3, i + 1 == setlog.n ? C_ORANGE
                                                           : mix565(C_LANE, C_STEEL, (i & 1) ? 110 : 60));
             if (a >= base)
-                cv_rect(xa, SY - 2, 1, 7, C_LABEL);
+                cv_rect(xa, sy - 2, 1, 7, C_LABEL);
         }
     }
     t[0] = 0;
     clock_cat(t, 0, 0);
-    cv_text(AR_X0, Y1 + 10, &FONT_T, t, C_STEEL);
+    cv_text(AR_X0, y1 + 10, &FONT_T, t, C_STEEL);
     t[0] = 0;
-    clock_cat(t, len, 0);
-    if (endless)
+    clock_cat(t, SET_LEN_S[wz.auto_len & 3u], 0);
+    if ((wz.auto_len & 3u) == 3u)
         text_cat(t, " ...");
-    cv_text(AR_X0 + (int)W - text_w(&FONT_T, t), Y1 + 10, &FONT_T, t, C_STEEL);
+    cv_text(AR_X0 + AR_W - text_w(&FONT_T, t), y1 + 10, &FONT_T, t, C_STEEL);
 }
 
-/* AUTO ARC: as AUTO, the column chosen framed; under the columns the set's start and end and the chosen column's
- * time */
+static void draw_auto(void)
+{
+    arc_head();
+    arc_columns(AR_Y1, AR_HT, -1, 0);
+    arc_foot(AR_Y1);
+}
+
 static void draw_arc(void)
 {
-    enum { Y1 = AR_Y1, HT = AR_HT };
     const int c = ui.arc_col & 15, hot = plat_ms() - ui.turned_at[1] < 600u;
     const uint32_t len = SET_LEN_S[wz.auto_len & 3u];
     char t[32];
     arc_head();
-    arc_columns(Y1, HT, c, hot);
-    t[0] = 0;
-    clock_cat(t, 0, 0);
-    cv_text(AR_X0, Y1 + 4, &FONT_T, t, C_STEEL);
-    t[0] = 0;
-    clock_cat(t, len, 0);
-    if ((wz.auto_len & 3u) == 3u)
-        text_cat(t, " ...");
-    cv_text(AR_X0 + 16 * AR_CW - text_w(&FONT_T, t), Y1 + 4, &FONT_T, t, C_STEEL);
+    arc_columns(AR_Y1, AR_HT, c, hot);
+    arc_foot(AR_Y1);
     t[0] = 0;
     clock_cat(t, len * (uint32_t)c / 16u, 0);
     text_cat(t, " - ");
     clock_cat(t, len * (uint32_t)(c + 1) / 16u, 0);
-    cv_text(AR_X0 + (16 * AR_CW - text_w(&FONT_T, t)) / 2, Y1 + 4, &FONT_T, t, C_ORANGE);
+    cv_text(AR_X0 + (AR_W - text_w(&FONT_T, t)) / 2, AR_Y1 + 10, &FONT_T, t, C_ORANGE);
 }
 
 /* ARP on a drum: its bars, one row each (the last, VARY's, in orange), each step's height its velocity */

@@ -61,13 +61,13 @@ phrase is four bars, counted from PLAY: a next song (PRESETS, NEXT) comes in fro
 
 AUTO PLAY is a DJ-like set. Press HOME again to reach the AUTO page. To start a set, turn MODE (K4, on HOME or on AUTO) to AUTO while the music plays, or set AUTO and press PLAY. The set begins at that point. Turn MODE to anything else and the set ends; the music keeps playing in that mode. PLAY stops the set too, and the next PLAY starts a new one.
 
-![The AUTO page during a set: the header GRV-N4, AUTO and 133; the top line AUTO PLAY and 24:00 / 60:00; SONG 5 HARD GROOVE; sixteen columns rising to a peak about two thirds along and then falling, those already played glowing orange and a line at now; under them a strip with a mark where each of the five songs began, the fifth in orange, and 0:00 and 60:00 at the ends; the knobs Length 60 MIN, Seed NEW 585, Hands 50 and Mode AUTO](../img/screen-auto.png "AUTO")
+![The AUTO page during a set: the header GRV-N4, AUTO and 133; the top line SONG 5 HARD GROOVE and 24:00 / 60:00; sixteen columns rising to a peak about two thirds along and then falling, those already played glowing orange and a line at now; under them a strip with a mark where each of the five songs began, the fifth in orange, and 0:00 and 60:00 at the ends; the knobs Length 60 MIN, Seed NEW 585, Hands 50 and Mode AUTO](../img/screen-auto.png "AUTO")
 
-The top line is the same as on AUTO ARC: AUTO PLAY while MODE is AUTO (AUTO OFF otherwise), and the time played and
-the length of the set (12:34 / 60:00, say; with ENDLESS, the time with hours, 1:23:45, and no length). Under it are the
-song's number in the set and its style (while it blends into the next, SONG 1 > 2 and the next one's style). Then come
-the set's arc, the same sixteen columns as on AUTO ARC, those already played lit and a line at now, and under the
-columns a strip with a mark where each song of the set began, the one playing in orange.
+The top line is the same as on AUTO ARC: the song's number in the set and its style (while it blends into the next, SONG
+1 > 2 and the next one's style), and on the right the time played and the length of the set (12:34 / 60:00, say; with
+ENDLESS, the time with hours, 1:23:45, and no length). Then come the set's arc, the same sixteen columns as on AUTO ARC,
+those already played lit and a line at now, and under the columns a strip with a mark where each song of the set began,
+the one playing in orange.
 
 - **K1 LENGTH.** The set lasts 30 MIN, 60 MIN or 90 MIN, or goes on without end (ENDLESS). It works while a set plays,
   too: the change takes effect at once, and the arc is stretched or squeezed from where the set is to the new end. If
@@ -97,11 +97,11 @@ NEXT on HOME takes the next song of the set at once (see HOME and the modes abov
 
 ## AUTO ARC
 
-![The AUTO ARC page during a set: the header HYP-N4, AUTO and 132; the top line AUTO PLAY and 20:01 / 60:00; sixteen columns rising to a peak about two thirds along and then falling, the columns already played glowing orange and a line at now, the twelfth column chosen in orange, a line running through the tops, 41:15 - 45:00 under the chosen column and 0:00 and 60:00 at the ends; the knobs Shape ARC, Height 80 and Mode AUTO](../img/screen-arc.png "AUTO ARC")
+![The AUTO ARC page during a set: the header HYP-N4, AUTO and 132; the top line SONG 5 HYPNOTIC and 20:01 / 60:00; sixteen columns rising to a peak about two thirds along and then falling, the columns already played glowing orange and a line at now, the twelfth column chosen in orange, a line running through the tops; under them the strip of the set's songs, 41:15 - 45:00 and 0:00 and 60:00 at the ends; the knobs Shape ARC, Height 80 and Mode AUTO](../img/screen-arc.png "AUTO ARC")
 
 AUTO ARC is AUTO PLAY's arc, which you can draw: what this page draws only steers AUTO PLAY sets. Press HOME again on
-AUTO (or press OCT) to reach it; one more press goes back to HOME. The top line shows AUTO PLAY when MODE is AUTO (AUTO
-OFF otherwise) and, on the right, the set's clock: the time played and the length (20:01 / 60:00), the same as on AUTO.
+AUTO (or press OCT) to reach it; one more press goes back to HOME. The top line is the same as on AUTO: the song's
+number in the set and its style, and on the right the set's clock, the time played and the length (20:01 / 60:00).
 
 The arc has sixteen columns. Each column is a sixteenth of the set (with ENDLESS, a sixteenth of an hour, round and
 round), and its height is the set's energy at that point. A line runs through the columns: that is what the set
@@ -119,9 +119,10 @@ The white keys 1 to 16 choose a column. Its key is lit, the others dim.
 - **K2 HEIGHT.** The height of the chosen column, 0 to 100. Its neighbours follow, less the further away they are.
 - **K4 MODE.** As on HOME.
 
-The page shows the columns, the chosen one orange on a lighter ground, and the line. Below them are the start of the set (0:00),
-its end (60:00; with ENDLESS, 60:00 ...), and in orange the time span of the chosen column (41:15 - 45:00, say). While a
-set plays, a line marks now, the columns already played glow, and the ones to come are grey.
+The page shows the columns, the chosen one orange on a lighter ground, and the line. Below them are the strip of the
+set's songs, as on AUTO, the start of the set (0:00), its end (60:00; with ENDLESS, 60:00 ...), and in orange the time
+span of the chosen column (41:15 - 45:00, say). While a set plays, a line marks now, the columns already played glow,
+and the ones to come are grey.
 
 SAVE on GLO keeps the arc and the shape (see [GLO](7-songs-glo.md)).
 
