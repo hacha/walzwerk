@@ -2289,6 +2289,11 @@ static const uint8_t GROUP[WZ_NTRACK] = {0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 3};
 static const char *const SHORT[WZ_NTRACK] = {"KI", "LW", "CL", "HH", "OH", "RD", "TM", "MT", "LP", "ST", "AT"};
 static const uint16_t TEMPER[4] = {RGB(200, 165, 90), RGB(170, 100, 60), RGB(120, 70, 140), RGB(60, 100, 170)};
 static uint16_t lane_ground(int t) { return mix565(C_LANE, TEMPER[GROUP[t]], 30); }
+/* HOME's names: the selected one C_HOT, the others a little under C_LABEL, one out (muted, or the hands keeping it out)
+ * darker; a lane played thin, a steel line */
+#define C_NAME RGB(150, 155, 163)
+#define C_NAME_OUT RGB(54, 58, 65)
+#define C_THIN RGB(120, 128, 138)
 
 static void draw_header(uint32_t now)
 {
@@ -2414,7 +2419,7 @@ static void draw_lanes(uint32_t now, int y0, int h)
         int glow = since < 160u ? 255 - (int)since * 255 / 160 : 0;
         uint16_t band = mix565(RGB(6, 7, 8), TEMPER[GROUP[t]], 10);
         cv_rect(0, y, 2, h - 1, sel ? C_ORANGE : mix565(C_LANE, TEMPER[GROUP[t]], muted ? 60 : 150));
-        cv_text(4, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_HOT : muted ? C_STEEL : C_LABEL);
+        cv_text(4, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_HOT : muted ? C_NAME_OUT : C_NAME);
         cv_rect(44, y, bw, h - 1, band);   /* (only as far as its steps: past them, the screen's black) */
         if (len > 16) {                /* its sixteens: a short line each, the one shown long, two wide, a column a
                                         * sixteen (names end by x 30, a gap before the lane) */
@@ -2426,13 +2431,14 @@ static void draw_lanes(uint32_t now, int y0, int h)
                     cv_rect(32 + i * 3, y + h / 2 - 2, 2, 3, muted ? C_FAINT : C_STEEL);
         }
         if (sel) {                     /* the selected lane: a thin frame */
-            uint16_t f = mix565(C_LANE, C_ORANGE, 150);
+            uint16_t f = mix565(C_LANE, C_ORANGE, 220);
             cv_rect(44, y, bw, 1, f), cv_rect(44, y + h - 2, bw, 1, f);
             cv_rect(44, y, 1, h - 1, f), cv_rect(43 + bw, y, 1, h - 1, f);
         }
         if (wz_st.xf[t] > 8)           /* the hands playing it thin (its high-pass: coming back into the arrangement,
-                                        * or in a move), the longer the thinner */
-            cv_rect(45, y + h - 2, (bw - 2) * wz_st.xf[t] / 255, 1, C_EMBER);
+                                        * or in a move), the longer the thinner; steel, not the selection's orange (the
+                                        * selected lane: inside its frame) */
+            cv_rect(45, y + h - (sel ? 3 : 2), (bw - 2) * wz_st.xf[t] / 255, 1, C_THIN);
         for (s = 0; s < 16; s++) {
             int idx = win * 16 + s, x = 44 + s * 12, here = idx == pos, before = idx == (pos + len - 1) % len;
             const wz_step_t *st;
@@ -3231,11 +3237,14 @@ static void draw_mix(void)
         int x = 6 + t * 21, sel = t == ui.track, lv = tr->par[P_LEVEL], m = wz_st.meter[t];
         int mu = (int)((wz.mute >> t) & 1u), out = !mu && (int)((wz_st.amute >> t) & 1u);
         /* (as on FX: muted dark, the hands keeping it out a dim ground of its colour) */
-        cv_rect(x, 8, 17, 96, mu ? C_DARK : out ? mix565(C_DARK, TEMPER[GROUP[t]], 16)
-                                 : sel ? mix565(lane_ground(t), C_STEEL, 70) : lane_ground(t));
+        const int ly = 8 + 96 - lv * 94 / 100 - 2;   /* (LEVEL's line; above it, the strip darker) */
+        const uint16_t g = mu ? C_DARK : out ? mix565(C_DARK, TEMPER[GROUP[t]], 16)
+                                       : sel ? mix565(lane_ground(t), C_STEEL, 70) : lane_ground(t);
+        cv_rect(x, 8, 17, 96, g);
+        cv_rect(x, 8, 17, ly - 8, mix565(g, C_BLACK, 150));
         if (!mu)
             cv_rect(x + 2, 8 + 96 - m * 96 / 255, 6, m * 96 / 255, out ? C_FAINT : heat(100 + m / 2));
-        cv_rect(x + 10, 8 + 96 - lv * 94 / 100 - 2, 5, 2, sel ? C_HOT : mu ? C_FAINT : C_LABEL);
+        cv_rect(x + 10, ly, 5, 2, sel ? C_HOT : mu ? C_FAINT : C_LABEL);
         cv_text(x + 1, 108, &FONT_T, SHORT[t], sel ? C_HOT : mu ? C_FAINT : out ? C_STEEL : C_LABEL);
         if (sel)
             cv_rect(x, 5, 17, 2, C_ORANGE);

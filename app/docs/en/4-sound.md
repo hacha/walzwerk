@@ -109,7 +109,7 @@ LFO is moving (its DEPTH above 0), its wave is shown too, dotted in grey. LFO 2'
 
 ![The MIX page: the eleven channels side by side with their levels and meters, the track HAT selected, and the knobs Level 50, Pan R15, Echo 5 and Reverb 10](../img/screen-mix.png "MIX")
 
-Press SEL for MIX: the eleven channels side by side, each with its meter. The knobs are for the selected track. A black key picks the track; press the selected track's key again to mute or unmute it. Its light blinks with the beat, and the other tracks' keys are lit unless they are muted. A channel you muted goes dark, one the hands are keeping out is dim, and the selected one keeps its orange mark on top.
+Press SEL for MIX: the eleven channels side by side, each with its meter. Above its level a channel is darker, so the levels read as heights. The knobs are for the selected track. A black key picks the track; press the selected track's key again to mute or unmute it. Its light blinks with the beat, and the other tracks' keys are lit unless they are muted. A channel you muted goes dark, one the hands are keeping out is dim, and the selected one keeps its orange mark on top.
 
 - **K1 LEVEL.** How loud it is.
 - **K2 PAN.** Where it stands, L, C or R.
