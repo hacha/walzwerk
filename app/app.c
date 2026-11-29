@@ -2419,7 +2419,7 @@ static void draw_lanes(uint32_t now, int y0, int h)
         uint32_t since = now - ui.hit_at[t];   /* (muted: the name in steel, the slots darker, its tiles faint) */
         int glow = since < 160u ? 255 - (int)since * 255 / 160 : 0;
         uint16_t band = mix565(RGB(6, 7, 8), TEMPER[GROUP[t]], 10);
-        cv_rect(0, y, 2, h - 1, sel ? C_ORANGE : mix565(C_LANE, TEMPER[GROUP[t]], muted ? 60 : 150));
+        cv_rect(0, y, sel ? 3 : 2, h - 1, sel ? C_ORANGE : mix565(C_LANE, TEMPER[GROUP[t]], muted ? 60 : 150));
         cv_text(4, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_NAME_SEL : muted ? C_NAME_OUT : C_NAME);
         cv_rect(44, y, bw, h - 1, band);   /* (only as far as its steps: past them, the screen's black) */
         if (len > 16) {                /* its sixteens: a short line each, the one shown long, two wide, a column a
