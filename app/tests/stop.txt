@@ -66,7 +66,7 @@ wait 800
 release PLAY
 expect stopheld 1
 preset HYP-11
-wait 1200
+wait 2200
 expect stopheld 0
 expect playing 1
 # MANUAL: four bars from PLAY; the mode turned lets it go

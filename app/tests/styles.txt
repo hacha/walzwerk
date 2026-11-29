@@ -7,31 +7,31 @@ wait 2500
 expect style 5
 expect named 1
 turn PRESET 16
-wait 1200
+wait 2200
 expect style 1
 expect named 1
 turn PRESET 16
-wait 1200
+wait 2200
 expect style 0
 expect named 1
 turn PRESET 16
-wait 1200
+wait 2200
 expect style 4
 expect named 1
 turn PRESET 16
-wait 1200
+wait 2200
 expect style 2
 expect named 1
 turn PRESET 16
-wait 1200
+wait 2200
 expect style 3
 expect named 1
 turn PRESET 15
-wait 1200
+wait 2200
 expect style 3
 expect named 16
 turn PRESET 1
-wait 1200
+wait 2200
 expect named 16
 gen 4 11
 tapkey b8
@@ -50,7 +50,7 @@ expect steps 25708
 # sum by hand)
 tap HOME
 preset DEEP-03
-wait 1200
+wait 2200
 tapkey b10
 expect len 64
 expect patsum 298493

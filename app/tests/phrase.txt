@@ -16,17 +16,17 @@ expect phrasemark 0
 wait 2000
 expect phrase 1
 preset HYP-11
-wait 1200
+wait 2200
 expect waiting 1
 expect phrasemark 1
 expect nextnamed 11
 expect named 15
 preset HYP-03
-wait 1200
+wait 2200
 expect waiting 1
 expect nextnamed 3
 shot phrase_wait.png
-wait 6000
+wait 4000
 expect phrase 6
 expect moving 0
 wait 3000
@@ -35,10 +35,10 @@ expect moving 1
 expect waiting 0
 expect phrasemark 0
 preset HYP-16
-wait 1500
+wait 2200
 expect pending 1
 shot phrase_pending.png
-wait 38000
+wait 37300
 expect moving 0
 expect pending 0
 expect named 3
@@ -58,10 +58,10 @@ tap PLAY
 wait 2500
 expect phrase 1
 preset HYP-12
-wait 1200
+wait 2200
 expect waiting 1
 expect phrasemark 1
-wait 3000
+wait 2000
 expect phrase 3
 expect moving 0
 wait 1500

@@ -94,7 +94,7 @@ wavstop
 tap PLAY
 wait 300
 preset HYP-11
-wait 1200
+wait 2200
 tap PLAY
 tap FX
 wait 3000
@@ -181,7 +181,7 @@ wavstop
 tap PLAY
 wait 300
 preset DEEP-12
-wait 1200
+wait 2200
 tap PLAY
 tap FX
 wait 3000
@@ -268,7 +268,7 @@ wavstop
 tap PLAY
 wait 300
 preset DEEP-15
-wait 1200
+wait 2200
 tap PLAY
 tap FX
 wait 3000
@@ -355,7 +355,7 @@ wavstop
 tap PLAY
 wait 300
 preset GRV-03
-wait 1200
+wait 2200
 tap PLAY
 tap FX
 wait 3000
@@ -442,7 +442,7 @@ wavstop
 tap PLAY
 wait 300
 preset GRV-08
-wait 1200
+wait 2200
 tap PLAY
 tap FX
 wait 3000
@@ -529,7 +529,7 @@ wavstop
 tap PLAY
 wait 300
 preset IND-01
-wait 1200
+wait 2200
 tap PLAY
 tap FX
 wait 3000
@@ -616,7 +616,7 @@ wavstop
 tap PLAY
 wait 300
 preset IND-04
-wait 1200
+wait 2200
 tap PLAY
 tap FX
 wait 3000

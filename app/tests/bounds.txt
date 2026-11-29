@@ -15,12 +15,12 @@ expect patsum 1069783
 tap SAVE
 wait 200
 preset U1
-wait 1200
+wait 2200
 turn PRESET 1
-wait 1200
+wait 2200
 expect hits 0
 turn PRESET -1
-wait 1200
+wait 2200
 expect len 64
 expect patsum 1069783
 expect newidx 0

@@ -5,7 +5,7 @@ wait 2500
 turn K4 -1
 expect mode 0
 turn PRESET 32
-wait 1200
+wait 2200
 tap PLAY
 wait 6000
 shot p_home.png

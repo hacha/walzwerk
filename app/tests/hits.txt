@@ -73,7 +73,7 @@ tapkey w7
 wait 2500
 wavstop
 preset DEEP-12
-wait 1200
+wait 2200
 tap EDIT
 tapkey b0
 wait 300
@@ -142,7 +142,7 @@ tapkey w7
 wait 2500
 wavstop
 preset GRV-03
-wait 1200
+wait 2200
 tap EDIT
 tapkey b0
 wait 300
@@ -211,7 +211,7 @@ tapkey w7
 wait 2500
 wavstop
 preset IND-01
-wait 1200
+wait 2200
 tap EDIT
 tapkey b0
 wait 300

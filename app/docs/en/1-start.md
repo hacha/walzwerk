@@ -96,7 +96,7 @@ The button is lit while one of its pages shows.
 | MASTER | The volume. (The MASTER page, for the sound of the whole mix, is FX's second page.) |
 | SELECT | Moves along the selected track: the step on STEP and LOCK, the window of 16 steps on TRIG and on ARP's notes (see [SEQ](3-seq.md)). The window follows the step. |
 | ALGORITHM | Picks the track, on every page. |
-| PRESETS | Picks the song (see [Songs](7-songs-glo.md)). |
+| PRESETS | Picks the song. Press HOME before it is taken to cancel (see [Songs](7-songs-glo.md)). |
 | K1 to K4 | The four knobs of the page that is shown. |
 | OCT- · OCT+ | The previous (OCT-) or the next (OCT+) page of the button, on every page: on SEQ, for instance, they go round TRIG, STEP, LOCK and LANES. After the last page comes the first again, and before the first, the last. They do nothing on a button with one page. |
 | White keys | Their job depends on the page (see the pages). |

@@ -447,7 +447,7 @@ static struct {
     uint32_t btn_at[NB];                 /* when each button went down */
     uint32_t turned_at[4];               /* when each knob last turned */
     uint32_t hit_seen[WZ_NTRACK], hit_at[WZ_NTRACK];
-    int preset, preset_shown;            /* PRESETS' song: chosen, and on screen (not yet taken) */
+    int preset, preset_shown, preset_from;   /* PRESETS' song: chosen, and on screen (not yet taken); before it */
     uint32_t preset_at, list_until;      /* (when PRESETS last turned; its list on the page until) */
     int arp_range;
     uint32_t unkept;                     /* FX: kept effects pressed alone, held until let go */
@@ -1725,22 +1725,32 @@ static void preset_title(int p, char *out)
         song_title(out, st, n, 0);
     }
 }
-/* PRESETS' song chosen and not yet taken (a move under way: taken at its end) */
-static int preset_pending(uint32_t now) { return ui.preset_shown && now - ui.preset_at > 900u; }
-
-/* PRESETS' list, on the page while PRESETS turns and a moment after (not while a choice waits for a move's end) */
-#define LIST_MS 1500u
+/* PRESETS' list, on the page while PRESETS turns and a moment after; its song taken as it goes (HOME before that
+ * leaves it: preset_cancel) */
+#define LIST_MS 2000u
 static int list_shown(uint32_t now) { return now < ui.list_until; }
+/* PRESETS' song chosen, its list gone and not yet taken (a move under way: taken at its end) */
+static int preset_pending(uint32_t now) { return ui.preset_shown && now - ui.preset_at > LIST_MS; }
 /* PRESETS turned to song p: its name said, the list shown, taken a moment after it is left */
 static void preset_turn(int p, uint32_t now)
 {
     char t[24];
+    if (!ui.preset_shown)              /* (where it was, for HOME to go back to) */
+        ui.preset_from = ui.preset;
     ui.preset = p;
     ui.preset_at = now;
     ui.preset_shown = 1;
     ui.list_until = now + LIST_MS;
     preset_name(p, t);
     app_say("SONG", t);
+}
+/* PRESETS' song left before it is taken: the song playing goes on, PRESETS where it was */
+static void preset_cancel(void)
+{
+    ui.preset = ui.preset_from;
+    ui.preset_shown = 0;
+    ui.list_until = plat_ms();
+    app_say("NEXT", "CANCELLED");
 }
 /* the list's row p found (a preset made or a saved song read: one a frame). 1 work done */
 static int rinfo_fill(int p)
@@ -1851,6 +1861,8 @@ static void save_song(void)
         int_text(u + 1, t + 1);
         app_say("SAVED", t);
         ui.preset = u;
+        ui.preset_shown = 0;           /* (a slot chosen to save into: saved there, not taken) */
+        ui.list_until = plat_ms();
     } else
         app_say("SAVE", "FAILED");
 }
@@ -2059,6 +2071,18 @@ static void page_step(int d)           /* OCT-/+: the button's other pages, on e
 
 static void button_down(int b)
 {
+    if (b == B_HOME && ui.preset_shown) {   /* PRESETS' song not yet taken: left, and HOME (from AUTO and AUTO ARC
+                                             * too; on HOME, it stays) */
+        preset_cancel();
+        if (PAGE_BTN[ui.page] != B_HOME)
+            goto_button(B_HOME);
+        else if (ui.page != PG_HOME) {
+            page_to(PG_HOME);
+            if (ann_on())
+                ann_say(PAGE_NAME[PG_HOME], 0, ANN_NOW);
+        }
+        return;
+    }
     switch (b) {
     case B_PLAY:
         wz.stir = wz.stir * 2654435761u + plat_ms();   /* (a human's timing: the only thing that differs at boot) */
@@ -2214,7 +2238,7 @@ static void input(void)
     if ((e = plat_enc(EN_PRESET)) != 0 && ++in_events)
         preset_turn(clampi(ui.preset + spun((int)e, spin_pace(SPIN_PRESET, (int)e), 8), back_has ? P_BACK : 0, NPRESET - 1),
                     now);
-    if (ui.preset_shown && now - ui.preset_at > 900u) {   /* PRESETS left a moment: taken */
+    if (ui.preset_shown && now - ui.preset_at > LIST_MS) {   /* PRESETS left a moment (its list gone): taken */
         int r = preset_take(ui.preset);
         if (r >= 0)
             ui.preset_shown = 0;

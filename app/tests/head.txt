@@ -3,20 +3,20 @@
 # The header's names through a move: the song left, > the song gone to, all the way, the bar between the kick's going
 # over and the move's end too (they were turned round there: HYP-11 > HYP-15); after it, the new song alone. The > and
 # the next song steady while it waits, blinking with the beat in the move (out one beat, lit the next).
-# HYP-15 at 129 BPM in FLOW, HYP-11 taken at 5.7 s, its move from bar 8, the kick over at about 54.2 s, the end 56 s
+# HYP-15 at 129 BPM in FLOW, HYP-11 taken at 6.5 s, its move from bar 8, the kick over at about 54.2 s, the end 56 s
 preset HYP-15
 wait 2500
 tap PLAY
 wait 2000
 preset HYP-11
-wait 1200
+wait 2200
 expect waiting 1
 expect headname 15
 expect headnext 11
 expect headlit 1
 wait 230
 expect headlit 1
-wait 46070
+wait 45070
 expect moving 1
 expect named 15
 expect headname 15

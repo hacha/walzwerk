@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# PRESETS turned by mistake: HOME before its song is taken (while its list shows, or while it waits for a move's end)
+# leaves it: the song playing goes on, PRESETS back where it was, HOME the page (from SEQ, from AUTO; on HOME it stays,
+# not AUTO). Left alone, it is taken as its list goes (2 s). SAVE into the slot PRESETS shows: saved there, not taken.
+# From MIN-01 at boot (PRESETS 8)
+wait 2500
+expect preset 8
+expect named 1
+tap SEQ
+expect page 2
+turn PRESET 3
+wait 300
+expect list 1
+expect preset 11
+tap HOME
+expect page 0
+expect list 0
+expect preset 8
+wait 2500
+expect pending 0
+expect named 1
+# on HOME: it stays on HOME
+turn PRESET 2
+wait 1500
+expect list 1
+tap HOME
+expect page 0
+expect preset 8
+# from AUTO
+tap HOME
+expect page 1
+turn PRESET 2
+tap HOME
+expect page 0
+expect preset 8
+wait 2500
+expect named 1
+# stopped, left alone: taken as the list goes
+turn PRESET 1
+wait 1500
+expect list 1
+expect named 1
+wait 700
+expect list 0
+expect named 2
+expect preset 9
+# playing: left before it is taken, nothing waits; left alone, it waits for the phrase
+tap PLAY
+wait 2000
+turn PRESET 5
+wait 800
+tap HOME
+wait 2500
+expect waiting 0
+expect named 2
+expect preset 9
+turn PRESET 1
+wait 2200
+expect waiting 1
+expect nextnamed 3
+expect preset 10
+wait 16000
+expect moving 1
+# during the move a choice waits for its end; HOME leaves it too
+turn PRESET 2
+wait 2200
+expect list 0
+expect pending 1
+tap HOME
+expect pending 0
+expect preset 10
+wait 40000
+expect moving 0
+expect waiting 0
+expect named 3
+# SAVE into the slot PRESETS shows (U1, empty): saved there, nothing taken
+turn PRESET -10
+wait 300
+expect preset 0
+tap SAVE
+wait 2500
+expect pending 0
+expect waiting 0
+expect named 101
+expect preset 0
+expect nonfinite 0

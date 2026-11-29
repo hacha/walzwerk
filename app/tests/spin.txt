@@ -25,14 +25,14 @@ wait 400
 turn K1 -1
 expect macro0 >25
 preset HYP-15
-wait 1500
+wait 2200
 expect preset 54
 turn PRESET 3
 expect preset 57
 wait 400
 turn PRESET 10 10
 expect preset >100
-wait 1500
+wait 2200
 tap OCT+
 expect page 1
 turn K2 -1000 1
