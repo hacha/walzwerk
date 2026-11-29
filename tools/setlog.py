@@ -34,7 +34,7 @@ for r in rows:
         brk.append(run); run = 0
 print("breaks (bars):", brk, " songs with a break:", sum(1 for v in songs.values() if any(x[4] == 'B' for x in v)))
 fx = collections.Counter()
-NAMES = "1/4 1/8 1/16 1/32 LP HP BAND LOWCUT THROW WASH DUB FREEZE RISER ROLL GATE CRUSH".split()
+NAMES = "1/4 1/8 1/16 3/16 LP HP BAND LOWCUT THROW WASH DUB FREEZE RISER ROLL GATE CRUSH".split()
 for r in rows:
     v = int(r[7], 16)
     for i in range(16):

@@ -848,14 +848,15 @@ static void hands_step(void)
         log_fx |= fx_auto;
 #endif
     }
-    {                                  /* REPEAT: the hand's held repeat, or the hands' */
-        uint32_t held = wz.fx_held | wz.fx_latch | fx_auto, len = held & (1u << FX_R4) ? 4u : held & (1u << FX_R8) ? 2u
-                                                  : held & ((1u << FX_R16) | (1u << FX_R32)) ? 1u : 0u;
+    {                                  /* REPEAT: the hand's held repeat, or the hands' (the longest held) */
+        uint32_t held = wz.fx_held | wz.fx_latch | fx_auto,
+                 len = held & (1u << FX_R4) ? 4u : held & (1u << FX_R3) ? 3u : held & (1u << FX_R8) ? 2u
+                     : held & (1u << FX_R16) ? 1u : 0u, grid = len == 3u ? 4u : len;   /* (3/16: from a beat) */
         if (len && !rep_on) {
             rep_on = 1;
             rep_len = len;
-            rep_base = (s16 + 1u) / len * len;   /* (the last whole beat; from the first sixteenth, the start) */
-            rep_base = rep_base >= len ? rep_base - len : 0u;
+            rep_base = (s16 + 1u) / grid * grid;   /* (the last whole one; from the first sixteenth, the start) */
+            rep_base = rep_base >= grid ? rep_base - grid : 0u;
         } else if (!len)
             rep_on = 0;
         else

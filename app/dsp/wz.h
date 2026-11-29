@@ -86,7 +86,8 @@ enum { MODE_HAND, MODE_FLOW, MODE_AUTO, WZ_NMODE };
 
 /* the performance's sixteen (FX's white keys), held: bit i */
 enum {
-    FX_R4, FX_R8, FX_R16, FX_R32,      /* REPEAT: the sequencer loops the last 1/4, 1/8, 1/16 beat (1/32: ratchets) */
+    FX_R4, FX_R8, FX_R16, FX_R3,       /* REPEAT: the sequencer loops the last 1/4, 1/8, 1/16 beat; 3/16, the last beat's
+                                        * first three sixteenths, round against the four */
     FX_LP, FX_HP, FX_FLANGER, FX_LOWCUT,   /* FILTER */
     FX_THROW, FX_WASH, FX_DUB, FX_FREEZE,   /* SPACE */
     FX_RISER, FX_ROLL, FX_GATE, FX_CRUSH,   /* TENSION */

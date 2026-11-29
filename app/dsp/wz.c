@@ -73,7 +73,7 @@ void wz_scale_notes(int scale, int8_t out[7])
     for (i = 0; i < 7; i++)
         out[i] = SCALE_NOTES[scale >= 0 && scale < WZ_NSCALE ? scale : 0][i];
 }
-static const char *const FXN[WZ_NFX] = {"1/4", "1/8", "1/16", "1/32", "LP", "HP", "FLANGER", "LOW CUT",
+static const char *const FXN[WZ_NFX] = {"1/4", "1/8", "1/16", "3/16", "LP", "HP", "FLANGER", "LOW CUT",
                                         "THROW", "WASH", "DUB", "FREEZE", "RISER", "ROLL", "GATE", "CRUSH"};
 const char *wz_fx_name(int i) { return i >= 0 && i < WZ_NFX ? FXN[i] : ""; }
 
@@ -491,8 +491,6 @@ static void step(uint32_t at)
         if (!on || ((wz.mute | amute) >> t & 1u) || (t == T_HAT && open_now))
             continue;
         open_now |= t == T_OPEN;
-        if ((wz.fx_held | wz.fx_latch | fx_auto) & (1u << FX_R32))
-            rat = rat < 2 ? 2 : rat;
         for (k = 0; k < rat; k++)
             push(d + (uint32_t)((float)k * sp16 / (float)rat), t, note, k ? vel * 3 / 4 : vel);
     }

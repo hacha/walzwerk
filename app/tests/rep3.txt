@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# FX's REPEAT 3/16 (white key 4): the steps go round the last beat's first three sixteenths, the kick every three,
+# while it is held (not the fourth: e16q never 3); let go, the steps go on as before (the fourth comes back)
+wait 2500
+preset GRV-03
+wait 2500
+turn K4 -1
+expect mode 0
+tap PLAY
+wait 4000
+tap FX
+expect page 10
+key w3 down
+wait 150
+expect e16q 0
+wait 110
+expect e16q 1
+wait 110
+expect e16q 2
+wait 110
+expect e16q 0
+wait 110
+expect e16q 1
+wait 110
+expect e16q 2
+wait 110
+expect e16q 0
+wait 110
+expect e16q 1
+key w3 up
+wait 1000
+expect e16q 1
+wait 113
+expect e16q 2
+wait 113
+expect e16q 3
+wait 113
+expect e16q 0
+expect nonfinite 0

@@ -21,7 +21,7 @@ To keep an effect on after you let go, hold the FX button and press its key (the
 | Row | Key | What it does |
 | --- | --- | --- |
 | REPEAT | 1/4, 1/8, 1/16 | Repeats the last beat, eighth or sixteenth. |
-| | 1/32 | Doubles the hits. |
+| | 3/16 | Repeats the first three sixteenths of the last beat: the kick every three, rolling against the four. |
 | FILTER | LP, HP | Filter the whole mix over a bar: LP darkens it, HP thins it. |
 | | FLANGER | A jet-like whoosh over the whole mix, up and back down over two bars. |
 | | LOW CUT | Takes the lows away. |

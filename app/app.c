@@ -34,7 +34,7 @@
  *                     and back
  *   FX       1 FX     K1..K4 Echo time, Feedback, Reverb size, Rumble (above them ECHO and REVERB, what comes back
  *                     from each now). White keys: sixteen effects while held
- *                     (REPEAT 1/4 1/8 1/16 1/32, FILTER LP HP FLANGER LOW CUT, SPACE THROW WASH DUB FREEZE, TENSION
+ *                     (REPEAT 1/4 1/8 1/16 3/16, FILTER LP HP FLANGER LOW CUT, SPACE THROW WASH DUB FREEZE, TENSION
  *                     RISER ROLL GATE CRUSH); with the FX button held, a key keeps its effect on (again: off; the
  *                     key alone: held now). The kept ones stay on other pages (an FX mark in the header) until STOP.
  *                     Black keys: the tracks muted and back. FX pressed here turns to MASTER on its release (not
@@ -4732,6 +4732,8 @@ int app_expect(const char *what, int *got)
         *got = (int)wz.mute;
     else if (!strcmp(what, "section"))
         *got = wz_st.section;
+    else if (!strcmp(what, "e16q"))       /* the sixteenth the steps play, in its beat (0..3; REPEAT 3/16: never 3) */
+        *got = (int)(wz_st.e16 & 3u);
     else if (!strcmp(what, "load"))
         *got = (int)st_last;
     else if (!strcmp(what, "peak"))
