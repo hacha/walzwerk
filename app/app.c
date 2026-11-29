@@ -2289,8 +2289,9 @@ static const uint8_t GROUP[WZ_NTRACK] = {0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 3};
 static const char *const SHORT[WZ_NTRACK] = {"KI", "LW", "CL", "HH", "OH", "RD", "TM", "MT", "LP", "ST", "AT"};
 static const uint16_t TEMPER[4] = {RGB(200, 165, 90), RGB(170, 100, 60), RGB(120, 70, 140), RGB(60, 100, 170)};
 static uint16_t lane_ground(int t) { return mix565(C_LANE, TEMPER[GROUP[t]], 30); }
-/* HOME's names: the selected one C_HOT, the others a little under C_LABEL, one out (muted, or the hands keeping it out)
+/* HOME's names: the selected one near white (C_HOT whiter), the others a little under C_LABEL, one out (muted, or the hands keeping it out)
  * darker; a lane played thin, a grey line towards ember */
+#define C_NAME_SEL RGB(255, 251, 232)
 #define C_NAME RGB(150, 155, 163)
 #define C_NAME_OUT RGB(54, 58, 65)
 #define C_THIN RGB(134, 100, 90)
@@ -2419,7 +2420,7 @@ static void draw_lanes(uint32_t now, int y0, int h)
         int glow = since < 160u ? 255 - (int)since * 255 / 160 : 0;
         uint16_t band = mix565(RGB(6, 7, 8), TEMPER[GROUP[t]], 10);
         cv_rect(0, y, 2, h - 1, sel ? C_ORANGE : mix565(C_LANE, TEMPER[GROUP[t]], muted ? 60 : 150));
-        cv_text(4, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_HOT : muted ? C_NAME_OUT : C_NAME);
+        cv_text(4, y + (h - 12) / 2, &FONT_T, wz_track_name(t), sel ? C_NAME_SEL : muted ? C_NAME_OUT : C_NAME);
         cv_rect(44, y, bw, h - 1, band);   /* (only as far as its steps: past them, the screen's black) */
         if (len > 16) {                /* its sixteens: a short line each, the one shown long, two wide, a column a
                                         * sixteen (names end by x 30, a gap before the lane) */
