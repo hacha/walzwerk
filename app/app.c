@@ -3566,7 +3566,7 @@ static void set_log(void)
 /* AUTO and AUTO ARC: AUTO PLAY's line at the top (whether a set plays, its time); under it the set's arc, sixteen
  * columns (each a sixteenth of the set; endless, of an hour, round and round) and the line the hands read through
  * them; where the set is now, the columns gone hot. AUTO ARC frames a column (chosen >= 0, hot while turned) */
-enum { AR_X0 = 8, AR_CW = 14 };
+enum { AR_X0 = 8, AR_CW = 14, AR_Y1 = 116, AR_HT = 80 };   /* (the same on both pages) */
 static const uint16_t SET_LEN_S[4] = {1800, 3600, 5400, 3600};
 static void arc_head(void)
 {
@@ -3582,6 +3582,7 @@ static void arc_head(void)
     }
     cv_text(AR_X0 + 16 * AR_CW - text_w(&FONT_XS, t), 2, &FONT_XS, t, C_LABEL);
 }
+#define AR_BACK C_DARK
 static void arc_columns(int y1, int ht, int chosen, int hot)
 {
     const int run = wz.mode == MODE_AUTO && wz.playing;
@@ -3590,7 +3591,7 @@ static void arc_columns(int y1, int ht, int chosen, int hot)
     for (i = 0; i < 16; i++) {
         const int x = AR_X0 + i * AR_CW, h = 2 + wz.arc[i] * (ht - 2) / 100,
                   gone = pos >= 0.0f && (float)(i + 1) <= pos * 16.0f;
-        cv_rect(x + 1, y1 - ht, AR_CW - 2, ht, i == chosen ? mix565(C_LANE, C_STEEL, 60) : C_LANE);
+        cv_rect(x + 1, y1 - ht, AR_CW - 2, ht, i == chosen ? mix565(C_LANE, C_STEEL, 60) : AR_BACK);
         cv_rect(x + 1, y1 - h, AR_CW - 2, h, i == chosen ? (hot ? C_HOT : C_ORANGE)
                                              : gone ? heat(110 + wz.arc[i] * 140 / 100) : mix565(C_LANE, C_STEEL, 150));
     }
@@ -3609,7 +3610,7 @@ static void arc_columns(int y1, int ht, int chosen, int hot)
  * set's songs so far, a mark where each began, the one playing orange; under them the set's start and end */
 static void draw_auto(void)
 {
-    enum { Y1 = 110, HT = 74, SY = Y1 + 3 };
+    enum { Y1 = AR_Y1, HT = AR_HT, SY = Y1 + 3 };
     const int run = wz.mode == MODE_AUTO && wz.playing, endless = (wz.auto_len & 3u) == 3u;
     const uint32_t len = SET_LEN_S[wz.auto_len & 3u], W = 16 * AR_CW;
     char t[40];
@@ -3663,7 +3664,7 @@ static void draw_auto(void)
  * time */
 static void draw_arc(void)
 {
-    enum { Y1 = 118, HT = 90 };
+    enum { Y1 = AR_Y1, HT = AR_HT };
     const int c = ui.arc_col & 15, hot = plat_ms() - ui.turned_at[1] < 600u;
     const uint32_t len = SET_LEN_S[wz.auto_len & 3u];
     char t[32];
