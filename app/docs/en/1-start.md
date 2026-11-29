@@ -64,7 +64,7 @@ white-hot in an orange ring as it sounds, and the one before it cools to ember. 
 line for each sixteen between its name and its steps: the sixteen it shows has a long one. The selected track has
 a thin frame. A track that is out (you muted it, or the hands
 left it out of the arrangement) has its name dimmed and its tiles faint.
-A thin grey line along the bottom of a lane means the track is playing thin, its low end cut away: the longer the
+A thin reddish grey line along the bottom of a lane means the track is playing thin, its low end cut away: the longer the
 line, the thinner, and it shrinks as the track opens up again. It shows when the hands bring a part back into the
 arrangement, and while the next song is blended in: a part about to go thins out first, and the new one comes in thin
 and opens. The kick and the bass change straight over, so they have no line then.

@@ -2290,10 +2290,10 @@ static const char *const SHORT[WZ_NTRACK] = {"KI", "LW", "CL", "HH", "OH", "RD",
 static const uint16_t TEMPER[4] = {RGB(200, 165, 90), RGB(170, 100, 60), RGB(120, 70, 140), RGB(60, 100, 170)};
 static uint16_t lane_ground(int t) { return mix565(C_LANE, TEMPER[GROUP[t]], 30); }
 /* HOME's names: the selected one C_HOT, the others a little under C_LABEL, one out (muted, or the hands keeping it out)
- * darker; a lane played thin, a steel line */
+ * darker; a lane played thin, a grey line towards ember */
 #define C_NAME RGB(150, 155, 163)
 #define C_NAME_OUT RGB(54, 58, 65)
-#define C_THIN RGB(120, 128, 138)
+#define C_THIN RGB(134, 100, 90)
 
 static void draw_header(uint32_t now)
 {
@@ -2436,9 +2436,9 @@ static void draw_lanes(uint32_t now, int y0, int h)
             cv_rect(44, y, 1, h - 1, f), cv_rect(43 + bw, y, 1, h - 1, f);
         }
         if (wz_st.xf[t] > 8)           /* the hands playing it thin (its high-pass: coming back into the arrangement,
-                                        * or in a move), the longer the thinner; steel, not the selection's orange (the
-                                        * selected lane: inside its frame) */
-            cv_rect(45, y + h - (sel ? 3 : 2), (bw - 2) * wz_st.xf[t] / 255, 1, C_THIN);
+                                        * or in a move), the longer the thinner; a grey towards ember, not the
+                                        * selection's orange (the selected lane: over its frame's foot) */
+            cv_rect(45, y + h - 2, (bw - 2) * wz_st.xf[t] / 255, 1, C_THIN);
         for (s = 0; s < 16; s++) {
             int idx = win * 16 + s, x = 44 + s * 12, here = idx == pos, before = idx == (pos + len - 1) % len;
             const wz_step_t *st;
