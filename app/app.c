@@ -12,9 +12,9 @@
  *                     energy moved; in MANUAL the later parts out under 50), K2 Space (the echo's and the reverb's
  *                     return), K3 Drive, K4 Mode (MANUAL, FLOW, AUTO). White keys 1..4: FILL, BREAK, DROP, NEXT (the
  *                     next song)
- *            2 AUTO   AUTO PLAY's set: K1 Length (30, 60, 90 min, endless; turned in a set, from the next bar),
- *                     K2 Seed (0: a new one each time), K3 Hands (how often the hands play the effects, in FLOW too),
- *                     K4 Mode. The set's song and style, its time (m:ss / its length; endless h:mm:ss), its arc
+ *            2 AUTO   AUTO PLAY's set: K1 Length (30, 45, 60, 90, 120 min, endless; turned in a set, from the next
+ *                     bar), K2 Seed (0: a new one each time), K3 Hands (how often the hands play the effects, in FLOW
+ *                     too), K4 Mode. The set's song and style, its time (m:ss / its length; endless h:mm:ss), its arc
  *                     hot where it has gone, and its songs so far (endless: the hour now in)
  *            3 AUTO ARC  AUTO PLAY's arc in sixteen columns (each a sixteenth of the set; endless, of an hour),
  *                     as on AUTO (the song, the time, the songs so far): a white key a column; K1 Shape (ARC,
@@ -93,8 +93,9 @@ void app_panic(void) { wz.playing = 0, wz.stop_beat = wz.stop_phrase = 0; }
 void app_overload(void) { st_over++; }
 
 /* --------------------------------------------------------------- settings --- */
-#define SET_MAGIC 0x32535A57u            /* "WZS2": MASTER's four after the first form's (a later build adds after them:
-                                          * a shorter one read, the rest as new) */
+#define SET_MAGIC 0x33535A57u            /* "WZS3": LENGTH's six places (a later build adds after the fields: a shorter
+                                          * one read, the rest as new) */
+#define SET_MAGIC_V2 0x32535A57u         /* "WZS2": MASTER's four after the first form's; LENGTH 30, 60, 90, endless */
 #define SET_MAGIC_V1 0x31535A57u         /* "WZS1": macro[0] HOME's FILTER (MASTER's now) */
 #define SET_LEN_V1 24
 typedef struct {
@@ -131,19 +132,20 @@ static void settings_defaults(void)
     set.magic = SET_MAGIC;
     set.lights = 1;
     set.mode = MODE_FLOW;
-    set.auto_len = 1;
+    set.auto_len = LEN_60;
     set.auto_fx = 50;
     set.preset = 8;
     set.mst[0] = set.mst[1] = set.mst[3] = 50;
     wz_arc_shape(set.arc, ARC_ARC);
 }
-/* the settings as saved (any form: the first's HOME FILTER to MASTER's; what a shorter one lacks as new) */
+/* the settings as saved (any form: the first's HOME FILTER to MASTER's; the first two's LENGTH to its place now; what
+ * a shorter one lacks as new) */
 static void settings_load(void)
 {
     int n;
     settings_defaults();
     n = plat_store_load(OBJ_SETTINGS, &set, sizeof set);
-    if (n < SET_LEN_V1 || (set.magic != SET_MAGIC && set.magic != SET_MAGIC_V1)) {
+    if (n < SET_LEN_V1 || (set.magic != SET_MAGIC && set.magic != SET_MAGIC_V2 && set.magic != SET_MAGIC_V1)) {
         settings_defaults();
         return;
     }
@@ -151,6 +153,10 @@ static void settings_load(void)
         const int had = set.macro[0] || set.macro[1];   /* (the macros saved: settings_apply's test) */
         set.mst[0] = had ? set.macro[0] : 50;
         set.macro[0] = had ? 50 : 0;
+    }
+    if (set.magic != SET_MAGIC) {      /* (30, 60, 90, endless: 45 and 120 between them now) */
+        static const uint8_t WAS[4] = {LEN_30, LEN_60, LEN_90, LEN_ENDLESS};
+        set.auto_len = WAS[set.auto_len & 3u];
         set.magic = SET_MAGIC;
     }
 }
@@ -158,7 +164,7 @@ static void settings_apply(void)
 {
     int i;
     wz.mode = set.mode < WZ_NMODE ? set.mode : MODE_FLOW;
-    wz.auto_len = set.auto_len & 3u;
+    wz.auto_len = set.auto_len < WZ_NLEN ? set.auto_len : LEN_60;
     wz.auto_fx = set.auto_fx > 100 ? 100 : set.auto_fx;
     wz.auto_seed = set.auto_seed;
     if (set.macro[0] || set.macro[1])
@@ -611,7 +617,7 @@ static const char *const SHAPE_NAME[WZ_NLSHAPE] = {"SINE", "TRI", "DOWN", "UP", 
 static const char *const DEST_NAME[WZ_NLDEST] = {"TONE", "DECAY", "PITCH", "LEVEL", "PAN", "ECHO", "MOD", "DRIVE"};
 static const char *const RATE_NAME[9] = {"1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS", "4 BARS", "8 BARS",
                                          "16 BARS"};
-static const char *const LEN_NAME[4] = {"30 MIN", "60 MIN", "90 MIN", "ENDLESS"};
+static const char *const LEN_NAME[WZ_NLEN] = {"30 MIN", "45 MIN", "60 MIN", "90 MIN", "120 MIN", "ENDLESS"};
 static const char *const ARC_NAME[WZ_NARC] = {"ARC", "RISE", "EARLY", "TWO", "WAVE", "FLAT"};
 static const char *const ECHO_NAME[6] = {"1/16", "1/8", "3/16", "1/4", "3/8", "1/2"};
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
@@ -800,7 +806,7 @@ static void knob_text(int page, int k, char *out)
     case PG_HOME * 4 + 3: case PG_AUTO * 4 + 3: case PG_ARC * 4 + 3: text_cat(out, MODE_NAME[wz.mode]); break;
     case PG_ARC * 4 + 1: int_text(wz.arc[ui.arc_col & 15], out); break;
     case PG_ARC * 4 + 0: text_cat(out, arc_shape == ARC_DRAWN ? "DRAWN" : ARC_NAME[arc_shape]); break;
-    case PG_AUTO * 4 + 0: text_cat(out, LEN_NAME[wz.auto_len & 3u]); break;
+    case PG_AUTO * 4 + 0: text_cat(out, LEN_NAME[wz.auto_len % WZ_NLEN]); break;
     case PG_AUTO * 4 + 1:
         if (wz.auto_seed)
             int_text(wz.auto_seed, out);
@@ -1565,7 +1571,7 @@ static void knob_turn(int k, int e)
             stop_held_off();
         break;
     }
-    case PG_AUTO * 4 + 0: wz.auto_len = (uint8_t)clampi(wz.auto_len + (e > 0 ? 1 : -1), 0, 3); break;
+    case PG_AUTO * 4 + 0: wz.auto_len = (uint8_t)clampi(wz.auto_len + (e > 0 ? 1 : -1), 0, WZ_NLEN - 1); break;
     case PG_AUTO * 4 + 1: wz.auto_seed = (uint16_t)clampi(wz.auto_seed + spun(e, pace, 16), 0, 999); break;
     case PG_AUTO * 4 + 2: wz.auto_fx = (uint8_t)clampi(wz.auto_fx + spun(e, pace, 4), 0, 100); break;
     case PG_TRIG * 4 + 0:
@@ -1661,7 +1667,7 @@ static void knob_turn(int k, int e)
         else
             part_knob(k, e);
         break;
-    case PG_GLO * 4 + 0: wz.bpm = (float)clampi((int)(wz.bpm + 0.5f) + e, 80, 180); break;
+    case PG_GLO * 4 + 0: wz.bpm = (float)clampi((int)(wz.bpm + 0.5f) + e, 60, 180); break;
     case PG_GLO * 4 + 1: wz.tempo_hold = e > 0; break;   /* (AUTO, HOLD) */
     case PG_GLO * 4 + 2: set.lights = (uint8_t)clampi(set.lights + (e > 0 ? 1 : -1), 0, 2); break;
     default: break;
@@ -3605,10 +3611,10 @@ static void set_log(void)
  * where each began, the one playing orange, and the set's start and end. AUTO ARC frames a column (chosen >= 0, hot
  * while turned) and gives its time */
 enum { AR_X0 = 8, AR_CW = 14, AR_W = 16 * AR_CW, AR_Y1 = 116, AR_HT = 95 };
-static const uint16_t SET_LEN_S[4] = {1800, 3600, 5400, 3600};
+static const uint16_t SET_LEN_S[WZ_NLEN] = {1800, 2700, 3600, 5400, 7200, 3600};
 static void arc_head(void)
 {
-    const int run = wz.mode == MODE_AUTO && wz.playing, endless = (wz.auto_len & 3u) == 3u;
+    const int run = wz.mode == MODE_AUTO && wz.playing, endless = wz.auto_len % WZ_NLEN == LEN_ENDLESS;
     char t[40];
     t[0] = 0;
     text_cat(t, "SONG ");
@@ -3627,7 +3633,7 @@ static void arc_head(void)
     clock_cat(t, run ? wz_st.set_sec : 0u, endless);
     if (!endless) {
         text_cat(t, " / ");
-        clock_cat(t, SET_LEN_S[wz.auto_len & 3u], 0);
+        clock_cat(t, SET_LEN_S[wz.auto_len % WZ_NLEN], 0);
     }
     cv_text(AR_X0 + AR_W - text_w(&FONT_XS, t), 2, &FONT_XS, t, C_LABEL);
 }
@@ -3683,8 +3689,8 @@ static void arc_foot(int y1)           /* the songs so far (endless: the hour no
     clock_cat(t, 0, 0);
     cv_text(AR_X0, y1 + 10, &FONT_T, t, C_STEEL);
     t[0] = 0;
-    clock_cat(t, SET_LEN_S[wz.auto_len & 3u], 0);
-    if ((wz.auto_len & 3u) == 3u)
+    clock_cat(t, SET_LEN_S[wz.auto_len % WZ_NLEN], 0);
+    if (wz.auto_len % WZ_NLEN == LEN_ENDLESS)
         text_cat(t, " ...");
     cv_text(AR_X0 + AR_W - text_w(&FONT_T, t), y1 + 10, &FONT_T, t, C_STEEL);
 }
@@ -3699,7 +3705,7 @@ static void draw_auto(void)
 static void draw_arc(void)
 {
     const int c = ui.arc_col & 15, hot = plat_ms() - ui.turned_at[1] < 600u;
-    const uint32_t len = SET_LEN_S[wz.auto_len & 3u];
+    const uint32_t len = SET_LEN_S[wz.auto_len % WZ_NLEN];
     char t[32];
     arc_head();
     arc_columns(AR_Y1, AR_HT, c, hot);
@@ -4507,6 +4513,17 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         plat_store_save((uint32_t)(OBJ_SONG0 + 2 * u + 1), old + len / 2u, len - len / 2u);
         return 1;
     }
+    if (!strcmp(cmd, "oldset")) {      /* oldset [FORM]: the saved settings as an older build saved them (FORM 2, the
+                                        * default: WZS2, LENGTH 30, 60, 90, endless; 1: WZS1 too); then reboot */
+        settings_t o;
+        const int f = a ? atoi(a) : 2;
+        if (plat_store_load(OBJ_SETTINGS, &o, sizeof o) < SET_LEN_V1)
+            return printf("oldset: no settings saved\n"), 1;
+        o.auto_len = o.auto_len == LEN_30 ? 0u : o.auto_len == LEN_90 ? 2u : o.auto_len == LEN_ENDLESS ? 3u : 1u;
+        o.magic = f == 1 ? SET_MAGIC_V1 : SET_MAGIC_V2;
+        plat_store_save(OBJ_SETTINGS, &o, sizeof o);
+        return 1;
+    }
     if (!strcmp(cmd, "splash")) {      /* the boot's screen, drawn now (the host boots without it) */
         app_splash();
         return 1;
@@ -4551,7 +4568,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             wz.mst[k] = (uint8_t)WILD();
         }
         wz.fx_held = RND() % 4u ? 0u : (uint32_t)(RND() & 0xFFFFu);
-        wz.bpm = (float)(80 + RND() % 101u);
+        wz.bpm = (float)(60 + RND() % 121u);
         for (i = 0; i < 16; i++)       /* (AUTO PLAY's arc, drawn) */
             arc_drawn[i] = wz.arc[i] = (uint8_t)WILD();
         arc_has = 1, arc_shape = ARC_DRAWN;
@@ -4742,6 +4759,10 @@ int app_expect(const char *what, int *got)
         *got = wz.auto_fx;
     else if (!strcmp(what, "bpm10"))      /* the tempo asked for, x10 */
         *got = (int)(wz.bpm * 10.0f + 0.5f);
+    else if (!strcmp(what, "autolen"))    /* AUTO's LENGTH: its place (LEN_*) */
+        *got = wz.auto_len;
+    else if (!strcmp(what, "setlen"))     /* AUTO PLAY's set: its length, s (0: endless) */
+        *got = (int)wz_st.set_len;
     else if (!strcmp(what, "hold"))       /* GLO's BPM: 1 HOLD */
         *got = wz.tempo_hold;
     else if (!strcmp(what, "songbpm10"))  /* the song the kick plays: its own tempo, x10 */

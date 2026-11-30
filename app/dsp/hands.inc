@@ -325,7 +325,7 @@ void wz_move_to_other(int bars)
     H.mv_glide = H.swap_at[T_KICK] > 0 && (uint32_t)H.swap_at[T_KICK] < 4u * q ? (uint32_t)H.swap_at[T_KICK] : 4u * q;
     H.dst = (uint8_t)to;
     wz_st.move_dst = (uint8_t)to;
-    H.bpm_from = clampf(wz.bpm, 80.0f, 180.0f);   /* (the tempo playing: GLO may have moved it) */
+    H.bpm_from = clampf(wz.bpm, 60.0f, 180.0f);   /* (the tempo playing: GLO may have moved it) */
     H.mv_held = wz.tempo_hold;
     H.bpm_to = (float)b->bpm10 * 0.1f;
     wz_st.moving = 1;
@@ -498,7 +498,7 @@ static void ask_next(void)
                                         * the tempo playing: one TEMPO moved, or HOLD held, the set's goes on under
                                         * it, and the next move glides back to it in AUTO) */
         int want = (int)(10.0f * (128.0f + 10.0f * arc + (float)((r >> 16) % 3u) - 1.0f)),
-            now = SG(T_KICK)->bpm10 >= 800u && SG(T_KICK)->bpm10 <= 1800u ? (int)SG(T_KICK)->bpm10 : 1280;
+            now = SG(T_KICK)->bpm10 >= 600u && SG(T_KICK)->bpm10 <= 1800u ? (int)SG(T_KICK)->bpm10 : 1280;
         want = want > now + 20 ? now + 20 : want < now - 20 ? now - 20 : want;
         wz_want_bpm10 = (uint16_t)want;
     }
@@ -507,7 +507,7 @@ static void ask_next(void)
     H.asked = 1;
 }
 
-static const uint16_t LEN_S[4] = {1800, 3600, 5400, 0};   /* LENGTH's seconds (0: endless) */
+static const uint16_t LEN_S[WZ_NLEN] = {1800, 2700, 3600, 5400, 7200, 0};   /* LENGTH's seconds (0: endless) */
 
 static void set_begin(void)
 {
@@ -515,7 +515,7 @@ static void set_begin(void)
     H.ending = 0;
     H.cut = 0;
     H.set_s = 0.0f;
-    H.len_was = wz.auto_len & 3u;
+    H.len_was = wz.auto_len % WZ_NLEN;
     H.len_s = LEN_S[H.len_was];
     H.a_t = H.a_p = 0.0f;
     H.song_n = 1;
@@ -534,7 +534,7 @@ static void set_begin(void)
 static void set_length(void)
 {
     const float p = set_place();
-    H.len_was = wz.auto_len & 3u;
+    H.len_was = wz.auto_len % WZ_NLEN;
     H.len_s = LEN_S[H.len_was];
     H.a_t = H.set_s;
     H.a_p = p >= 1.0f ? 0.999f : p;
@@ -812,20 +812,20 @@ static void hands_bar(void)
             for (t = 0; t < WZ_NTRACK; t++)
                 tone_off[t] = t == H.sweep_t && !touched_lately(t) ? H.sweep_d * tsin01(H.sweep_ph) : 0.0f;
         }
-        if (H.set_on && (wz.auto_len & 3u) != H.len_was)
+        if (H.set_on && wz.auto_len % WZ_NLEN != H.len_was)
             set_length();
         if (H.set_on && H.len_s && !H.ending && !H.moving && (!H.asked || (float)H.len_s <= H.set_s)) {
             /* the last song: the next would have under 96 bars before the set's end, so this one plays to it (48
              * bars at least: its outro); LENGTH turned short of the time played: this one, the next not taken */
             uint32_t left = (float)H.len_s > H.set_s
-                                ? (uint32_t)(((float)H.len_s - H.set_s) * clampf(wz.bpm, 80.0f, 180.0f) / 240.0f)
+                                ? (uint32_t)(((float)H.len_s - H.set_s) * clampf(wz.bpm, 60.0f, 180.0f) / 240.0f)
                                 : 0u,
                      rest = H.song_len > H.song_bar ? H.song_len - H.song_bar : 0u;
             if (left < rest + 96u) {
                 H.cut = H.asked;
                 H.song_len = (H.song_bar + (left > 48u ? left : 48u) + 7u) / 8u * 8u;
                 H.ending = 1;
-                H.end_bpm = clampf(wz.bpm, 80.0f, 180.0f);
+                H.end_bpm = clampf(wz.bpm, 60.0f, 180.0f);
                 if (H.brk_at >= 0 && (uint32_t)(H.brk_at + H.brk_len + 4) * 8u > H.song_len)
                     H.brk_at = -1;     /* (no break inside the outro) */
             }
@@ -845,7 +845,7 @@ static void hands_bar(void)
             H.cue_next = 0;
         }
         if (H.set_on && H.ending && wz.tempo_hold)
-            H.end_bpm = clampf(wz.bpm, 80.0f, 180.0f);   /* (HOLD: as it is; let go, from there) */
+            H.end_bpm = clampf(wz.bpm, 60.0f, 180.0f);   /* (HOLD: as it is; let go, from there) */
         else if (H.set_on && H.ending && !H.moving && H.song_len >= 64u && H.song_bar + 64u >= H.song_len) {
             /* the set's last 64 bars: the tempo eases down, 4 BPM at most (not under 126) */
             float to = H.end_bpm - 4.0f < 126.0f ? (H.end_bpm < 126.0f ? H.end_bpm : 126.0f) : H.end_bpm - 4.0f;

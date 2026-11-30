@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# AUTO's LENGTH: 30, 45, 60 (at first), 90, 120 MIN, ENDLESS, each a set's length as it plays (turned in a set: from
+# the next bar); saved by GLO's SAVE, and an older build's saved LENGTH (30, 60, 90, ENDLESS) read as the same length
+wait 2500
+expect page 0
+turn K4 1
+expect mode 2
+tap HOME
+expect page 1
+expect autolen 2
+turn K1 -1
+expect autolen 1
+tap PLAY
+wait 3000
+expect setlen 2700
+turn K1 3
+expect autolen 4
+wait 3000
+expect setlen 7200
+shot len120.png
+turn K1 1
+expect autolen 5
+wait 3000
+expect setlen 0
+turn K1 1
+expect autolen 5
+turn K1 -2
+wait 3000
+expect setlen 5400
+turn K1 -1
+wait 3000
+expect setlen 3600
+turn K1 -10
+expect autolen 0
+wait 3000
+expect setlen 1800
+# saved and read back; an older build's ENDLESS, 90, 30 and 60 (its two forms)
+turn K1 5
+expect autolen 5
+tap GLO
+tap SAVE
+oldset
+reboot
+wait 2500
+expect autolen 5
+tap HOME
+tap HOME
+expect page 1
+turn K1 -2
+expect autolen 3
+tap GLO
+tap SAVE
+oldset 1
+reboot
+wait 2500
+expect autolen 3
+tap HOME
+tap HOME
+expect page 1
+turn K1 -10
+tap GLO
+tap SAVE
+oldset
+reboot
+wait 2500
+expect autolen 0
+tap HOME
+tap HOME
+expect page 1
+turn K1 2
+expect autolen 2
+tap GLO
+tap SAVE
+oldset
+reboot
+wait 2500
+expect autolen 2
+tap HOME
+tap HOME
+expect page 1
+turn K1 -1
+expect autolen 1
+tap GLO
+tap SAVE
+reboot
+wait 2500
+expect autolen 1
+expect nonfinite 0

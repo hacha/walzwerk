@@ -1181,7 +1181,7 @@ void wz_init(void)
     wz.fxk[1] = 45;
     wz.fxk[2] = 55;
     wz.fxk[3] = 60;
-    wz.auto_len = 1;
+    wz.auto_len = LEN_60;
     wz_arc_shape(wz.arc, ARC_ARC);
     wz.auto_fx = 50;
     wz.scope_t = 255;

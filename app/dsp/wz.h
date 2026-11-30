@@ -83,6 +83,7 @@ extern volatile uint8_t wz_src[WZ_NTRACK];   /* the song each track plays from *
 
 /* the hands: how much the machine plays (HOME's K4) */
 enum { MODE_HAND, MODE_FLOW, MODE_AUTO, WZ_NMODE };
+enum { LEN_30, LEN_45, LEN_60, LEN_90, LEN_120, LEN_ENDLESS, WZ_NLEN };   /* AUTO PLAY's LENGTH (wz.auto_len) */
 
 /* the performance's sixteen (FX's white keys), held: bit i */
 enum {
@@ -112,9 +113,9 @@ typedef struct {
     volatile int8_t audition;          /* a key's test hit on the selected track: the note + 1 (0 none), taken */
     volatile uint8_t audition_track, audition_vel;
     volatile uint8_t cue;              /* HOME's keys: CUE_* asked, taken at the next bar */
-    volatile uint8_t auto_len;         /* AUTO PLAY's length: 0 30 min, 1 60, 2 90, 3 endless (turned in a set: from
-                                        * the next bar, the arc from where it is stretched or squeezed to the new
-                                        * end) */
+    volatile uint8_t auto_len;         /* AUTO PLAY's length: 0 30 min, 1 45, 2 60, 3 90, 4 120, 5 endless (turned in
+                                        * a set: from the next bar, the arc from where it is stretched or squeezed
+                                        * to the new end) */
     volatile uint8_t arc[16];          /* AUTO PLAY's arc: its height (0..100) at each sixteenth of the set (endless: of
                                         * an hour, again and again): the next songs' styles and tempos follow it */
     volatile uint16_t auto_seed;       /* 0: a new one each start */

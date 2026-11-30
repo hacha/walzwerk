@@ -71,10 +71,10 @@ ENDLESS, the time with hours, 1:23:45, and no length). Then come the set's arc, 
 those already played lit and a line at now, and under the columns a strip with a mark where each song of the set began,
 the one playing in orange.
 
-- **K1 LENGTH.** The set lasts 30 MIN, 60 MIN or 90 MIN, or goes on without end (ENDLESS). It works while a set plays,
-  too: the change takes effect at once, and the arc is stretched or squeezed from where the set is to the new end. If
-  you turn it shorter than the time already played, the song playing becomes the last one and plays out. Turned to
-  ENDLESS, the set simply goes on.
+- **K1 LENGTH.** The set lasts 30 MIN, 45 MIN, 60 MIN, 90 MIN or 120 MIN, or goes on without end (ENDLESS). It works
+  while a set plays, too: the change takes effect at once, and the arc is stretched or squeezed from where the set is
+  to the new end. If you turn it shorter than the time already played, the song playing becomes the last one and plays
+  out. Turned to ENDLESS, the set simply goes on.
 - **K2 SEED.** NEW plays a different set each time; while it plays, the knob shows its number (NEW 27, say). A number
   plays the same set again, if it starts from the same song. It counts from the next set you start.
 - **K3 HANDS.** How often the hands play effects and mark phrases (see FLOW above) in FLOW and AUTO, 0 to 100

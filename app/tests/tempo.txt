@@ -1,10 +1,30 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# GLO's BPM (K2): AUTO, a move glides to the next song's own tempo; HOLD, only TEMPO moves it. HYP-11 (130) turned
-# down to 110 and held: NEXT's song comes in at 110 (its own still 130); AUTO again: no change at once, the next NEXT
-# back to 130. Held, a PRESETS take while playing and a load while stopped keep the tempo (AUTO: the song's own). AUTO
-# PLAY held at 100: its songs' own tempos go on along the arc (~130) under it; let go, the next move glides back to them
+# GLO's TEMPO (K1) from 60: NEXT's move glides up from there to the song's own. GLO's BPM (K2): AUTO, a move glides
+# to the next song's own tempo; HOLD, only TEMPO moves it. HYP-11 (130) turned down to 110 and held: NEXT's song
+# comes in at 110 (its own still 130); AUTO again: no change at once, the next NEXT back to 130. Held, a PRESETS take
+# while playing and a load while stopped keep the tempo (AUTO: the song's own). AUTO PLAY held at 100: its songs' own
+# tempos go on along the arc (~130) under it; let go, the next move glides back to them
 wait 2500
+preset HYP-11
+wait 2500
+tap PLAY
+wait 3000
+tap GLO
+turn K1 -100
+expect bpm10 600
+tap HOME
+tapkey w3
+wait 40000
+expect moving 1
+expect bpm10 >600
+expect bpm10 <800
+wait 160000
+expect moving 0
+expect bpm10 >1200
+tap PLAY
+wait 3000
+expect playing 0
 preset HYP-11
 wait 2500
 expect mode 1
