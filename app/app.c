@@ -4080,8 +4080,8 @@ static void intro_band(uint32_t t)
         const int32_t h = 255 - (x - 120) * 3 / 2;
         in_rect(x, IN_GAP - 2, 1, 4, heat(h < 70 ? 70 : h));
     }
-    in_roll(IN_GAP - 2 - IN_R, ang, 0, glow);
-    in_roll(IN_GAP + 2 + IN_R, -ang, 1, glow);
+    in_roll(IN_GAP - 2 - IN_R, -ang, 0, glow);   /* (the upper anticlockwise, the lower clockwise: at the bite both */
+    in_roll(IN_GAP + 2 + IN_R, ang, 1, glow);    /* faces move right, carrying the strip out) */
     if (glow) {                        /* (the bite: a white-hot glow) */
         int32_t dy;
         for (dy = -5; dy <= 5; dy++) {
