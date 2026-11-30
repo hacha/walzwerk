@@ -552,7 +552,7 @@ static const uint8_t MARK_K[WZ_NSTYLE][4] = {   /* (one of four) */
     {MK_LIFT, MK_LIFT, MK_KICK, MK_LIFT},   /* ACID: the line opened over the last two beats, or the low end out */
     {MK_TOPS, MK_TOPS, MK_THROW, MK_TOPS},   /* MINIMAL: the clicks out a beat, or the chord into the echo */
 };
-#if defined(PLAT_HOST) && !defined(PLAT_WEB)
+#ifdef PLAT_HOST
 static int marks_n;
 int wz_marks(void) { return marks_n; }
 #endif
@@ -578,7 +578,7 @@ static void hand_mark(void)
     if (r % 100u >= p)
         return;
     H.mark = MARK_K[st][(r >> 8) & 3u];
-#if defined(PLAT_HOST) && !defined(PLAT_WEB)
+#ifdef PLAT_HOST
     marks_n++;
 #endif
 }
