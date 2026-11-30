@@ -121,6 +121,8 @@ typedef struct {
     volatile uint32_t stir;            /* the UI's clock at each PLAY: NEW's sets differ from boot to boot */
     volatile uint8_t auto_start;       /* the style it starts in */
     volatile uint8_t auto_fx;          /* how much it plays the effects (0..100) */
+    volatile uint8_t tempo_hold;       /* GLO's BPM: 0 AUTO (a move glides to the next song's tempo), 1 HOLD (only
+                                        * TEMPO moves it: the songs keep their own, played at this one) */
     volatile uint8_t lights_unused;
     volatile int two;                  /* hand half the voices to the second core (when it runs) */
     volatile uint8_t scope_t;          /* the track whose sound wz_scope takes (EDIT open; 255: none) */

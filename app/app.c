@@ -730,7 +730,7 @@ static const char *knob_label(int page, int k)
         {"ENERGY", "SPACE", "DRIVE", "MODE"}, {"LENGTH", "SEED", "HANDS", "MODE"},
         {"LENGTH", "ROTATE", "LATE", "SWING"}, {"VELOCITY", "CHANCE", "RATCHET", "NOTE"},
         {0}, {0}, {0}, {"ATTACK", "DECAY", "", "TARGET"}, {0}, {0},
-        {"TIME", "FEEDBACK", "SIZE", "RUMBLE"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "SWING", "LIGHTS", ""},
+        {"TIME", "FEEDBACK", "SIZE", "RUMBLE"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "BPM", "LIGHTS", "SWING"},
         {"ATTACK", "DECAY", "AMOUNT", "TARGET"}, {"ATTACK", "DECAY", "AMOUNT", "TARGET"},
         {"LANE 1", "LANE 2", "LANE 3", "LANE 4"}, {0}, {"FILTER", "TONE", "GLUE", "WIDTH"},
         {"SHAPE", "HEIGHT", "", "MODE"}};
@@ -814,7 +814,8 @@ static void knob_text(int page, int k, char *out)
     case PG_TRIG * 4 + 0: int_text(tr->len, out); break;
     case PG_TRIG * 4 + 1: text_cat(out, "< >"); break;
     case PG_TRIG * 4 + 2: int_text(tr->late, out); break;
-    case PG_TRIG * 4 + 3: case PG_GLO * 4 + 1: int_text(sel_song()->swing, out); break;
+    case PG_TRIG * 4 + 3: case PG_GLO * 4 + 3: int_text(sel_song()->swing, out); break;
+    case PG_GLO * 4 + 1: text_cat(out, wz.tempo_hold ? "HOLD" : "AUTO"); break;
     case PG_STEP * 4 + 0: int_text(st->v & 127, out); break;
     case PG_STEP * 4 + 1: int_text(st->chance, out), text_cat(out, "%"); break;
     case PG_STEP * 4 + 2: int_text(st->ratchet ? st->ratchet : 1, out); break;
@@ -1590,7 +1591,7 @@ static void knob_turn(int k, int e)
         break;
     }
     case PG_TRIG * 4 + 2: tr->late = (uint8_t)clampi(tr->late + spun(e, pace, 4), 0, 50); break;
-    case PG_TRIG * 4 + 3: case PG_GLO * 4 + 1:
+    case PG_TRIG * 4 + 3: case PG_GLO * 4 + 3:
         sel_song()->swing = (uint8_t)clampi(sel_song()->swing + spun(e, pace, 4), 0, 100);
         break;
     case PG_STEP * 4 + 0:
@@ -1661,6 +1662,7 @@ static void knob_turn(int k, int e)
             part_knob(k, e);
         break;
     case PG_GLO * 4 + 0: wz.bpm = (float)clampi((int)(wz.bpm + 0.5f) + e, 80, 180); break;
+    case PG_GLO * 4 + 1: wz.tempo_hold = e > 0; break;   /* (AUTO, HOLD) */
     case PG_GLO * 4 + 2: set.lights = (uint8_t)clampi(set.lights + (e > 0 ? 1 : -1), 0, 2); break;
     default: break;
     }
@@ -1828,7 +1830,7 @@ static int preset_take(int p)
         gen_preset(s, p);
     if (wz.playing)
         wz_song_ready();
-    if (!wz.playing || wz.mode != MODE_AUTO)
+    if ((!wz.playing || wz.mode != MODE_AUTO) && !wz.tempo_hold)   /* (HOLD: the tempo as it is) */
         wz.bpm = (float)s->bpm10 * 0.1f;
     return 1;
 }
@@ -4738,6 +4740,12 @@ int app_expect(const char *what, int *got)
         *got = wz_marks();
     else if (!strcmp(what, "hands"))      /* AUTO's HANDS */
         *got = wz.auto_fx;
+    else if (!strcmp(what, "bpm10"))      /* the tempo asked for, x10 */
+        *got = (int)(wz.bpm * 10.0f + 0.5f);
+    else if (!strcmp(what, "hold"))       /* GLO's BPM: 1 HOLD */
+        *got = wz.tempo_hold;
+    else if (!strcmp(what, "songbpm10"))  /* the song the kick plays: its own tempo, x10 */
+        *got = (int)wz_song[wz_src[T_KICK] & 1u].bpm10;
     else if (!strcmp(what, "p16q"))       /* the sixteenth the clock last played, in its beat (0..3) */
         *got = (int)((wz_st.s16 + 3u) & 3u);
     else if (!strcmp(what, "load"))

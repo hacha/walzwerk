@@ -29,12 +29,16 @@ keeps the settings (see GLO below).
 
 ## GLO
 
-![The GLO page (GLOBAL on the screen): LOAD 0%, PEAK 0% and MAX 1%, 2 CORES and 0 XRUN, the load of each track and of the bus, under them the last minute of the load, low and flat, and the knobs Tempo 133.0, Swing 39 and Lights LOW](../img/screen-glo.png "GLO")
+![The GLO page (GLOBAL on the screen): LOAD 0%, PEAK 0% and MAX 0%, 2 CORES and 0 XRUN, the load of each track and of the bus, under them the last minute of the load, low and flat, and the knobs Tempo 133.0, BPM AUTO, Lights LOW and Swing 39](../img/screen-glo.png "GLO")
 
 - **K1 TEMPO.** The tempo, 80 to 180 beats per minute. In FLOW and AUTO, while one song blends into the next, the
-  tempo glides to the new song's.
-- **K2 SWING.** The swing of the song.
+  tempo glides to the new song's (with BPM on AUTO).
+- **K2 BPM.** AUTO or HOLD. On AUTO each song brings its own tempo: TEMPO moves it until the next song comes in, from
+  PRESETS, NEXT or AUTO PLAY, and then it goes to that song's. On HOLD only TEMPO moves it: every song that comes in
+  plays at the tempo you set, so you can take a set on slower or faster than its songs. Turned back to AUTO, the tempo
+  stays as it is until the next song comes in. The FM-1 always starts on AUTO.
 - **K3 LIGHTS.** How brightly the buttons glow: OFF, LOW or HIGH.
+- **K4 SWING.** The swing of the song.
 
 LOAD and PEAK show how hard the FM-1 is working to make the sound, in all and for each track. MAX is the highest PEAK
 since you last pressed PLAY, on whatever page you were, so you can play on other pages and read it here afterwards. If
