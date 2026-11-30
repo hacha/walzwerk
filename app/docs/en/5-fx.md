@@ -38,9 +38,10 @@ On FX the black keys mute and unmute the tracks. The strip under the effects sho
 dark, and a track the hands keep out for now is grey.
 
 In FLOW and AUTO the hands sometimes play some of the effects themselves, as often as HANDS on the AUTO page says (see
-[AUTO PLAY](2-home.md)), and their keys light: THROW, DUB, LP, HP, 1/8 or GATE near the end of a phrase (their GATE
-for a beat, two, or the second half of the bar, in sixteenths or eighths), WASH as a break begins, RISER as it ends,
-and LOW CUT for the bar before the bass and the kick go over to the next song.
+[AUTO PLAY](2-home.md)), and their keys light: THROW, DUB, LP, HP, 1/8, 3/16 or GATE near the end of a phrase
+(their 3/16 over the second half of the phrase's last bar, their GATE for a beat, two, or the second half of the bar,
+in sixteenths or eighths), WASH as a break begins, RISER as it ends, and LOW CUT for the bar before the bass and the
+kick go over to the next song.
 
 ---
 

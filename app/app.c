@@ -4734,6 +4734,8 @@ int app_expect(const char *what, int *got)
         *got = wz_st.section;
     else if (!strcmp(what, "e16q"))       /* the sixteenth the steps play, in its beat (0..3; REPEAT 3/16: never 3) */
         *got = (int)(wz_st.e16 & 3u);
+    else if (!strcmp(what, "p16q"))       /* the sixteenth the clock last played, in its beat (0..3) */
+        *got = (int)((wz_st.s16 + 3u) & 3u);
     else if (!strcmp(what, "load"))
         *got = (int)st_last;
     else if (!strcmp(what, "peak"))

@@ -424,7 +424,8 @@ static uint32_t s16;                   /* sixteenths since PLAY */
 static float pos16;                    /* samples into the current sixteenth */
 static float sp16;                     /* samples to a sixteenth now */
 static float bpm_now = 130.0f;
-static uint32_t rep_base, rep_len;     /* REPEAT: the loop's start and length in sixteenths (0: none) */
+static uint32_t rep_base, rep_len,     /* REPEAT: the loop's start and length in sixteenths (0: none) */
+                rep_ph;                /* (and where its first round began: 3/16 from its start on the beat) */
 static int rep_on;
 typedef struct { uint32_t at; uint8_t t, note, vel; } ev_t;
 #define NEV 96
@@ -470,7 +471,7 @@ static void step(uint32_t at)
     uint32_t e16 = s16, swing = 0;
     const float swg = (float)SG(T_HAT)->swing * 0.01f * 0.33f;
     if (rep_on && rep_len)
-        e16 = rep_base + (s16 - rep_base) % rep_len;
+        e16 = rep_base + (s16 - rep_ph) % rep_len;
     wz_st.e16 = e16;
     if (s16 & 1u)
         swing = (uint32_t)(swg * sp16);

@@ -582,12 +582,13 @@ static void hand_fx(void)
         H.fx_bits = k == 0 ? 1u << FX_THROW : k == 1 ? 1u << FX_LP : 1u << FX_HP;
         H.fx_hold_until = (int)(s16 + 32u);
     } else if (inbar == 15u) {  /* a phrase's last bar: a throw, a sweep or a repeat */
-        uint32_t k = rnd() % 4u;
+        uint32_t r = rnd(), k = r % 4u, r3 = (r >> 2) & 1u;   /* (one draw: the hands' chances kept) */
         H.fx_bits = k == 0 ? (deep ? 1u << FX_DUB : 1u << FX_THROW)   /* (DEEP: the dub throw, darker) */
-                  : k == 1 ? 1u << FX_LP : k == 2 ? 1u << FX_HP : 1u << FX_R8;
+                  : k == 1 ? 1u << FX_LP : k == 2 ? 1u << FX_HP : r3 ? 1u << FX_R3 : 1u << FX_R8;
         H.fx_hold_until = (int)(s16 + 16u);
-        if (k == 3)                    /* (the repeat: the bar's last beat only) */
-            H.fx_from = (int)(s16 + 12u);
+        if (k == 3)                    /* (the repeat: 1/8 the bar's last beat only; 3/16 its second half, the
+                                        * kick rolling in threes into the phrase) */
+            H.fx_from = (int)(s16 + (r3 ? 8u : 12u));
     } else if (inbar == 7u) {          /* the gate: a beat, two, or the bar's second half into the phrase; in
                                         * sixteenths or eighths (one draw, as before: the hands' chances kept) */
         uint32_t g = rnd();
@@ -855,8 +856,8 @@ static void hands_step(void)
         if (len && !rep_on) {
             rep_on = 1;
             rep_len = len;
-            rep_base = (s16 + 1u) / grid * grid;   /* (the last whole one; from the first sixteenth, the start) */
-            rep_base = rep_base >= grid ? rep_base - grid : 0u;
+            rep_ph = (s16 + 1u) / grid * grid;   /* (the last whole one; from the first sixteenth, the start) */
+            rep_base = rep_ph >= grid ? rep_ph - grid : 0u;
         } else if (!len)
             rep_on = 0;
         else
