@@ -31,9 +31,11 @@ The filter for the whole mix is on MASTER (see [MASTER](5-fx.md)).
 - **MANUAL.** Everything plays as written. Nothing is changed for you.
 - **FLOW** (the default). The hands arrange the song. From PLAY it starts with the kick and the hats (and the
   atmosphere, in HYPNOTIC and DEEP songs), the bass joining after a phrase. Parts come in and drop out with the
-  phrases, there are breaks, there are fills before a new phrase, and now and then an effect. A phrase is eight bars,
-  counted from the song's start (the line under the header shows it). When the song has played through, it goes round
-  again.
+  phrases, there are breaks, there are fills before a new phrase, and now and then an effect. Other phrases are marked
+  now and then too: a fill, the kick or the hats left out for the last beat, a part opening up, or a chord thrown into
+  the echo. HYPNOTIC and MINIMAL songs mark them seldom and lightly, HARD GROOVE and INDUSTRIAL ones most often. A
+  phrase is eight bars, counted from the song's start (the line under the header shows it). When the song has played
+  through, it goes round again.
 - **AUTO.** AUTO PLAY, a DJ-like set of songs (see AUTO PLAY below).
 
 If you edit a track while the hands play, it comes in from the next bar, and the hands leave it alone for a while
@@ -75,8 +77,8 @@ the one playing in orange.
   ENDLESS, the set simply goes on.
 - **K2 SEED.** NEW plays a different set each time; while it plays, the knob shows its number (NEW 27, say). A number
   plays the same set again, if it starts from the same song. It counts from the next set you start.
-- **K3 HANDS.** How often the hands play effects in FLOW and AUTO, 0 to 100 (default 50; at 0 they play none). See
-  [FX](5-fx.md).
+- **K3 HANDS.** How often the hands play effects and mark phrases (see FLOW above) in FLOW and AUTO, 0 to 100
+  (default 50; at 0 they do neither). See [FX](5-fx.md).
 - **K4 MODE.** As on HOME.
 
 The columns are the set's arc: how its energy rises and falls over its length. You draw it yourself on the next page

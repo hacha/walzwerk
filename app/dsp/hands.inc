@@ -56,6 +56,7 @@ static struct {
     int next_quick;                    /* the set's next move quick (from its SEED) */
     int acid_n;                        /* the set's last acid song (its number; 0: none yet) */
     float end_bpm;                     /* the set's last song: its tempo as it began to end */
+    int mark;                          /* the phrase's mark on this bar, its last beat (MK_*; 0 none) */
 } H;
 #if defined(PLAT_HOST) && !defined(PLAT_WEB)
 static uint32_t log_fx;                /* (the host's log: the hands' effects over the bar) */
@@ -538,6 +539,72 @@ static void set_length(void)
 
 static void hand_fx_off(void);
 
+/* the phrases marked: on the eighth bar of sixteen (the sixteenth has its fill and the hands' effects), and in a move
+ * on each phrase's last bar (no fills there), now and then a small mark on the last beat, so that the eight bars are
+ * heard; how often and which by the style (the quiet ones seldom and small), times HANDS (50 as here, 0 none) */
+enum { MK_NONE, MK_FILL, MK_KICK, MK_HATS, MK_TOPS, MK_LIFT, MK_THROW };
+static const uint8_t MARK_P[WZ_NSTYLE] = {25, 40, 70, 60, 50, 30};   /* (HYP DEEP GRV IND ACID MIN, at HANDS 50) */
+static const uint8_t MARK_K[WZ_NSTYLE][4] = {   /* (one of four) */
+    {MK_HATS, MK_HATS, MK_LIFT, MK_TOPS},   /* HYPNOTIC: the hats or the tops out a beat, the swept part opened */
+    {MK_HATS, MK_THROW, MK_HATS, MK_THROW},   /* DEEP: the hats out a beat, the chord thrown into the echo */
+    {MK_FILL, MK_FILL, MK_KICK, MK_FILL},   /* GROOVE: a fill, or the low end out a beat */
+    {MK_KICK, MK_KICK, MK_FILL, MK_KICK},   /* INDUSTRIAL: the low end out a beat, or a fill */
+    {MK_LIFT, MK_LIFT, MK_KICK, MK_LIFT},   /* ACID: the line opened over the last two beats, or the low end out */
+    {MK_TOPS, MK_TOPS, MK_THROW, MK_TOPS},   /* MINIMAL: the clicks out a beat, or the chord into the echo */
+};
+#if defined(PLAT_HOST) && !defined(PLAT_WEB)
+static int marks_n;
+int wz_marks(void) { return marks_n; }
+#endif
+static void hand_mark(void)
+{
+    const int st = SG(T_KICK)->style % WZ_NSTYLE;
+    const uint32_t ph = H.song_bar / 8u, nph = H.song_len / 8u;
+    uint32_t r, p;
+    H.mark = MK_NONE;
+    if (wz.mode == MODE_HAND || H.fx_hold_until || H.cue_break || H.cue_drop || H.dropping || H.in_break)
+        return;                        /* (a bar with the hands' effect, or a break: as it is) */
+    if (H.moving ? (H.song_bar % 8u) != 7u
+                 : (H.song_bar % 16u) != 7u || ph < 4u || ph + 4u >= nph)
+        return;                        /* (not in the intro nor the outro: their phrases change already) */
+    r = (uint32_t)SG(T_KICK)->seed * 2654435761u ^ H.bar * 0x85EBCA6Bu ^ 0x9E3779B9u;   /* (not rnd(): the hands'
+                                                                                       * draws as they were) */
+    r ^= r >> 16;
+    r *= 0x7FEB352Du;
+    r ^= r >> 15;
+    r *= 0x846CA68Bu;
+    r ^= r >> 16;
+    p = (uint32_t)MARK_P[st] * (uint32_t)wz.auto_fx / 50u;
+    if (r % 100u >= p)
+        return;
+    H.mark = MARK_K[st][(r >> 8) & 3u];
+#if defined(PLAT_HOST) && !defined(PLAT_WEB)
+    marks_n++;
+#endif
+}
+/* the tracks a mark leaves out over the last beat (those playing, not one being edited) */
+static uint32_t mark_mask(void)
+{
+    uint32_t m = H.mark == MK_KICK ? (1u << T_KICK) | (1u << T_LOW)
+               : H.mark == MK_HATS ? (1u << T_HAT) | (1u << T_OPEN) | (1u << T_RIDE)
+               : H.mark == MK_TOPS ? (1u << T_HAT) | (1u << T_OPEN) | (1u << T_RIDE) | (1u << T_METAL) | (1u << T_TOM)
+               : 0u;
+    int t;
+    for (t = 0; t < WZ_NTRACK; t++)
+        if (touched_lately(t))
+            m &= ~(1u << t);
+    return m;
+}
+/* a part a mark works on (the swept one opened; the chord, else the loop or the metal, thrown): -1 none playing */
+static int mark_part(int a, int b)
+{
+    if (has_notes(TR(a)) && !((wz.mute | amute) >> a & 1u) && !touched_lately(a))
+        return a;
+    if (has_notes(TR(b)) && !((wz.mute | amute) >> b & 1u) && !touched_lately(b))
+        return b;
+    return -1;
+}
+
 /* the effects the hands play now and then (AUTO's HANDS, auto_fx: how often, in FLOW too) */
 static void hand_fx(void)
 {
@@ -633,6 +700,8 @@ static void hands_stop(void)
     fx_auto = 0;
     H.fx_hold_until = 0;
     H.fx_bits = 0;
+    H.mark = MK_NONE;
+    mark_out = 0;
     if (H.moving) {                    /* a move stopped half way: every part back in the song the kick plays */
         for (t = 0; t < WZ_NTRACK; t++)
             wz_src[t] = wz_src[T_KICK];
@@ -774,6 +843,7 @@ static void hands_bar(void)
         if (H.moving)
             move_bar();
         hand_fx();
+        hand_mark();
         H.song_bar++;
         if (H.set_on) {                /* (the bar about to play counted: the time at its end) */
             H.set_s += 16.0f * sp16 * (1.0f / WZ_SR);
@@ -810,9 +880,9 @@ static void hands_bar(void)
             if (line[0])
                 printf(line, line_fx | log_fx);
             static const char *const STY[WZ_NSTYLE] = {"HYP", "DEEP", "GRV", "IND", "ACID", "MIN"};
-            snprintf(line, sizeof line, "bar %4u song %u.%3u/%3u %c %s mv%d fx %%04x bpm %.1f %s\n", H.bar - 1u,
+            snprintf(line, sizeof line, "bar %4u song %u.%3u/%3u %c %s mv%d fx %%04x bpm %.1f %s mk %c\n", H.bar - 1u,
                      (unsigned)H.song_n, H.song_bar, H.song_len, SEC[wz_st.section % 6u], m, H.moving, (double)bpm_now,
-                     STY[SG(T_KICK)->style % WZ_NSTYLE]);
+                     STY[SG(T_KICK)->style % WZ_NSTYLE], "-FKHTLE"[H.mark % 7]);
             line_fx = (unsigned)fx_auto;
             log_fx = 0;
         }
@@ -834,10 +904,23 @@ static void hands_step(void)
             want = 1;                  /* (the bar before the drop: always a fill) */
         if (wz.mode != MODE_HAND && H.cue_drop && (H.song_bar % 4u) == 0u)
             want = 1;                  /* (and before a drop asked for) */
+        if (H.mark == MK_FILL)
+            want = 1;                  /* (the phrase's mark: a fill) */
         fill_on = want;
         H.cue_fill = 0;
+        mark_out = mark_mask();        /* (or a part out) */
+        if (H.mark == MK_THROW) {      /* (or the chord's last beat into the echo) */
+            int t = mark_part(T_STAB, SG(T_KICK)->style == ST_MINIMAL ? T_METAL : T_LOOP);
+            if (t >= 0)
+                send_add[t] = 0.6f;
+        }
+    } else if (in_bar == 8u && H.mark == MK_LIFT) {   /* (or the swept part opened over the last two beats: the
+                                                       * next bar's sweep puts it back) */
+        int t = mark_part(SG(T_KICK)->style == ST_ACID ? T_LOOP : H.sweep_t, T_LOOP);
+        if (t >= 0)
+            tone_off[t] += 0.2f;
     } else if (in_bar == 0u)
-        fill_on = 0;
+        fill_on = 0, mark_out = 0, H.mark = MK_NONE;
     if (H.fx_hold_until) {             /* the hands' effect, from its sixteenth to its last */
         int nx = (int)(s16 + 1u);
         if (nx >= H.fx_hold_until)
