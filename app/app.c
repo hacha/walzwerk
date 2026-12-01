@@ -4081,7 +4081,8 @@ static void draw_main(uint32_t now)
  * strip, white-hot at the bite and cooling to its end, sparks thrown off; the name's letters heat white as the pass
  * goes under them and cool to orange; TECHNO under the rolls; it all fades, then the pages. The white keys' lights
  * follow the heat. The splash is its frame at 0.4 s, so the boot's screen runs on into it */
-enum { INTRO_FROM = 400, INTRO_MS = 3600, INTRO_FADE = 3250, INTRO_CALM = 250, IN_GAP = 126, IN_R = 30 };
+enum { INTRO_FROM = 400, INTRO_MS = 3600, INTRO_FADE = 3250, INTRO_CALM = 250, IN_GAP = 126, IN_R = 30,
+       IN_TOUCH = 1020, IN_BITE = 1100 };   /* (the slab's front at the rolls' faces, x 104; at the bite, x 120) */
 static uint32_t intro_t0, intro_ev;    /* (its start; the touches counted then: one more ends it) */
 
 static void intro_start(void)
@@ -4136,15 +4137,15 @@ static void intro_band(uint32_t t)
 {
     const float ang = (float)t * 0.0055f;
     const int32_t front = in_front(t), slab = t < 300u ? -200 : (int32_t)((t - 300u) / 5u) - 40,
-                  strip = t < 900u ? 120 : 120 + (int32_t)((t - 900u) / 5u);
-    const int glow = t < 860u ? 0 : t < 1100u ? (int)((t - 860u) * 255u / 240u) : 255;
+                  strip = t < IN_BITE ? 120 : 120 + (int32_t)((t - IN_BITE) / 5u);
+    const int glow = t < IN_TOUCH ? 0 : t < IN_TOUCH + 240u ? (int)((t - IN_TOUCH) * 255u / 240u) : 255;
     const char *const NAME = "WALZWERK";
     int32_t x, i, nx;
     char ch[2] = {0, 0};
     in_rect(0, IN_GAP + 8, 240, 1, C_FAINT);   /* (the table the strip runs on) */
-    for (x = 0; x < slab && x < 104; x++) {   /* (the slab: thick, hotter towards the rolls, lit along its top) */
-        const int h = 150 + (int)x * 50 / 104;
-        in_rect(x, IN_GAP - 7, 1, 15, heat(h));
+    for (x = 0; x < slab && x < 120; x++) {   /* (the slab: thick, hotter towards the rolls, lit along its top; from */
+        const int h = x < 104 ? 150 + (int)x * 50 / 104 : 200 + (int)(x - 104) * 55 / 16;   /* 104 between the */
+        in_rect(x, IN_GAP - 7, 1, 15, heat(h));            /* rolls, drawn over it: it thins to the strip at the bite) */
         in_rect(x, IN_GAP - 7, 1, 1, heat(h + 40));
         in_rect(x, IN_GAP + 7, 1, 1, heat(h - 50));
     }
@@ -4154,15 +4155,16 @@ static void intro_band(uint32_t t)
     }
     in_roll(IN_GAP - 2 - IN_R, -ang, 0, glow);   /* (the upper anticlockwise, the lower clockwise: at the bite both */
     in_roll(IN_GAP + 2 + IN_R, ang, 1, glow);    /* faces move right, carrying the strip out) */
-    if (glow) {                        /* (the bite: a white-hot glow) */
+    if (slab > 104) {                  /* (the bite: a white-hot glow, as far as the steel has come) */
         int32_t dy;
         for (dy = -5; dy <= 5; dy++) {
-            const int32_t hw = 14 - dy * dy / 2;
-            in_rect(121 - hw / 2, IN_GAP + dy, hw, 1, heat((255 - (dy < 0 ? -dy : dy) * 30) * glow / 255));
+            const int32_t hw = 14 - dy * dy / 2, x0 = 121 - hw / 2, x1 = x0 + hw < slab ? x0 + hw : slab;
+            if (x1 > x0)
+                in_rect(x0, IN_GAP + dy, x1 - x0, 1, heat(255 - (dy < 0 ? -dy : dy) * 30));
         }
     }
     for (i = 0; i < 64; i++) {         /* (sparks off the bite, until the fade) */
-        const uint32_t born = 950u + (uint32_t)i * 36u, hsh = (uint32_t)i * 2654435761u;
+        const uint32_t born = IN_BITE + 50u + (uint32_t)i * 36u, hsh = (uint32_t)i * 2654435761u;
         if (t > born && t - born < 480u) {
             const float a = (float)(t - born), u1 = (float)(hsh >> 24) * (1.0f / 256.0f),
                         u2 = (float)((hsh >> 16) & 255u) * (1.0f / 256.0f), vx = 0.06f + 0.22f * u1,
