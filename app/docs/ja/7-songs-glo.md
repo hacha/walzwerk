@@ -25,7 +25,7 @@ LOAD と PEAK は、音を作るのに FM-1 がどれだけ忙しいかを、全
 
 トラックの下には直近1分が出ます。いちばん新しい1秒が右端です。1秒ごとに LOAD の棒と、その上に PEAK の印（オレンジ。90% を超えると明るく）があり、90% のところに点線が引かれています。
 
-このページの SAVE は、設定を保存します。モード、AUTO の設定、アーク（[AUTO ARC](2-home.md) を参照）、HOME（SPACE と DRIVE）と FX のノブ、MASTER、光の強さ、そして開始曲（SAVE を押したときに PRESETS が示している曲）です。ENERGY は保存されず、起動のたびに 0 に戻ります。
+このページの SAVE は、設定を保存します。モード、AUTO の設定、アーク（[AUTO ARC](2-home.md) を参照）、HOME（SPACE と DRIVE）と FX の各ページ（DELAY、REVERB、MASTER）のノブ、光の強さ、そして開始曲（SAVE を押したときに PRESETS が示している曲）です。ENERGY は保存されず、起動のたびに 0 に戻ります。
 
 ---
 

@@ -107,7 +107,9 @@ typedef struct {
                                         * they come sooner), space, drive, (unused) */
     volatile uint8_t mst[4];           /* MASTER: filter (50 open), tone (50 flat), glue (0 none), width (50 as it
                                         * is) */
-    volatile uint8_t fxk[4];           /* FX's knobs: echo time, feedback, reverb size, rumble */
+    volatile uint8_t fxk[8];           /* the FX pages' knobs: the delay's time and feedback, the reverb's size and
+                                        * rumble; then the delay's tone and width, the reverb's pre-delay (ms) and
+                                        * tone */
     volatile uint32_t fx_held;         /* the performance's held keys (bit FX_*), the hand's */
     volatile uint32_t fx_latch;        /* the keys kept on (FX button held, key pressed), bit FX_*; STOP clears them */
     volatile uint32_t mute;            /* the hand's mutes (FX's black keys), 1 << T_* */

@@ -19,6 +19,7 @@ turn K3 100
 expect macro2 100
 tap FX
 tap FX
+tap FX
 expect page 17
 turn K3 60
 turn K4 30

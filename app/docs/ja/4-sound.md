@@ -61,7 +61,7 @@ ENV は3ページあり、ENV をもう一度押すか、OCT- か OCT+ を押す
 
 - **K1 RATE。** 16分音符ひとつぶんから16小節まで。
 - **K2 SHAPE。** SINE、TRI、DOWN、UP、SQUARE、RANDOM。
-- **K3 DEST。** 行き先。TONE、DECAY、PITCH、LEVEL、PAN、ECHO、MOD、DRIVE、REVERB、RES、WAVE。REVERB は、ECHO と同じように、MIX で決めたトラックのリバーブの送りから上へ揺らします。RES はフィルターのレゾナンスで、フィルターのあるトラック（LOW、HAT、OPEN、RIDE、METAL、LOOP、STAB、ATMOS）だけにかかります。WAVE は LOW、LOOP、STAB で音の波形を動かします。METAL では同じ場所が INDEX と表示され、FM の音の明るさを動かします。DEST を回すと、そのトラックにない行き先は飛ばされます。ゲージでは、そうした場所は短い横線で出ます。
+- **K3 DEST。** 行き先。TONE、DECAY、PITCH、LEVEL、PAN、DELAY、MOD、DRIVE、REVERB、RES、WAVE。REVERB は、DELAY と同じように、MIX で決めたトラックのリバーブの送りから上へ揺らします。RES はフィルターのレゾナンスで、フィルターのあるトラック（LOW、HAT、OPEN、RIDE、METAL、LOOP、STAB、ATMOS）だけにかかります。WAVE は LOW、LOOP、STAB で音の波形を動かします。METAL では同じ場所が INDEX と表示され、FM の音の明るさを動かします。DEST を回すと、そのトラックにない行き先は飛ばされます。ゲージでは、そうした場所は短い横線で出ます。
 - **K4 DEPTH。** かかる深さ。
 
 ![LFO 2 ページ。HAT トラック、上に LFO 2 の矩形波と、灰色の点線の LFO 1 の波。下に Rate 1/2、Shape SQUARE、Dest LEVEL、Depth 40 のノブ](../img/screen-lfo2.png "LFO 2")
@@ -70,13 +70,13 @@ LFO 2 には LFO 1 と同じ4つのノブと選択肢があり、LFO 1 と同じ
 
 ## MIX
 
-![MIX ページ。11のチャンネルが並んでレベルとメーターが見え、HAT が選ばれている。下に Level 50、Pan R15、Echo 5、Reverb 10 のノブ](../img/screen-mix.png "MIX")
+![MIX ページ。11のチャンネルが並んでレベルとメーターが見え、HAT が選ばれている。下に Level 50、Pan R15、Delay 5、Reverb 10 のノブ](../img/screen-mix.png "MIX")
 
 SEL を押すと MIX です。11のチャンネルが、それぞれのメーターつきで並びます。チャンネルは LEVEL の線より上が暗くなるので、音量が高さで分かります。ノブは選んでいるトラックのものです。黒鍵でトラックを選び、選んでいるトラックの黒鍵をもう一度押すとミュートと解除になります。選んでいるトラックの黒鍵は拍に合わせて明滅し、ほかのトラックの黒鍵はミュートしていなければ光ります。自分でミュートしたチャンネルは暗く、手がいま抜いているチャンネルは薄くなります。選んでいるトラックは上のオレンジの印で分かります。
 
 - **K1 LEVEL。** 音量。
 - **K2 PAN。** 定位。L、C、R。
-- **K3 ECHO。** エコーへ送る量。
+- **K3 DELAY。** ディレイへ送る量。
 - **K4 REVERB。** リバーブへ送る量。
 
 ---

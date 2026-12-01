@@ -50,8 +50,8 @@ static const char *const PNAME[WZ_NTRACK][12] = {
     {"CHORD", "CUTOFF", "RES", "DETUNE", "VOICES", "SPREAD", "DRIVE", "WAVE", "ATTACK", "DECAY", "ENV AMT", "ENV TIME"},
     {"COLOR", "MOTION", "DRONE", "RES", "TUNE", "SOURCE", "DARK", "GRIT", "ATTACK", "DECAY", "BLOOM", "BLM TIME"},
 };
-static const char *const PNAME_REST[WZ_NPAR - 12] = {"RATE", "SHAPE", "DEST", "DEPTH", "LEVEL", "PAN", "ECHO", "REVERB",
-                                                     "", "ENV2 TGT", "ENV2 ATK", "ENV3 AMT", "ENV3 DEC",
+static const char *const PNAME_REST[WZ_NPAR - 12] = {"RATE", "SHAPE", "DEST", "DEPTH", "LEVEL", "PAN", "DELAY",
+                                                     "REVERB", "", "ENV2 TGT", "ENV2 ATK", "ENV3 AMT", "ENV3 DEC",
                                                      "ENV3 TGT", "ENV3 ATK", "LFO2 RATE", "LFO2 SHP",
                                                      "LFO2 DEST", "LFO2 DPT"};
 const char *wz_par_name(int t, int p)
@@ -94,7 +94,7 @@ int wz_lfo_has(int t, int d)
 }
 const char *wz_lfo_goal(int t, int d)
 {
-    static const char *const N[WZ_NLDEST] = {"TONE", "DECAY", "PITCH", "LEVEL", "PAN",  "ECHO",
+    static const char *const N[WZ_NLDEST] = {"TONE", "DECAY", "PITCH", "LEVEL", "PAN",  "DELAY",
                                              "MOD",  "DRIVE", "REVERB", "RES", "WAVE"};
     return d < 0 || d >= WZ_NLDEST ? "" : d == LD_WAVE && t == T_METAL ? "INDEX" : N[d];
 }
@@ -749,6 +749,11 @@ static PLAT_POOL float ap_buf[225 + 341];
 static uint16_t rv_pos[RV_N], ap_pos[2];
 static float rv_lp[RV_N];
 
+#define PD_N 4412u                     /* the reverb's pre-delay: 100 ms */
+static PLAT_POOL float pd_buf[PD_N];
+static uint32_t pd_w;
+static float pd_dly;                   /* its delay now, samples (glided; 0 none: the line not read) */
+
 #define RU_A 1123u
 #define RU_B 1871u
 static PLAT_POOL float ru_buf[RU_A + RU_B];
@@ -775,6 +780,16 @@ static float duck_s;
 
 static const float ECHO_DIV[6] = {1.0f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f};
 
+/* a TONE knob (0..100) as a one-pole's coefficient: mid at 50 exactly (the sound as it was before the knob), lo at 0,
+ * hi at 100, evenly in octaves between */
+static float tone_k(int v, float lo, float mid, float hi)
+{
+    if (v == 50)
+        return mid;
+    return v < 50 ? mid * fm_exp2f(fm_log2f(lo / mid) * (float)(50 - v) * 0.02f)
+                  : mid * fm_exp2f(fm_log2f(hi / mid) * (float)(v - 50) * 0.02f);
+}
+
 static void bus(float *l, float *r, uint32_t n)
 {
     acc_t *a = &ACC[0], *b = &ACC[1];
@@ -782,11 +797,16 @@ static void bus(float *l, float *r, uint32_t n)
     const eff_t *ke = &EF[T_KICK];
     uint32_t i, j;
     float want_dly = sp16 * ECHO_DIV[clamp(wz.fxk[0] * 6 / 101, 0, 5)];
-    float fb = 0.85f * (float)wz.fxk[1] * 0.01f, rfb = 0.3f + 0.18f * (float)wz.fxk[2] * 0.01f, rdamp = 0.45f;
+    float fb = 0.85f * (float)wz.fxk[1] * 0.01f, rfb = 0.3f + 0.18f * (float)wz.fxk[2] * 0.01f,
+          rdamp = tone_k(wz.fxk[7], 0.12f, 0.45f, 0.9f);
+    /* the delay's WIDTH: its repeats from the middle (0) to left and right in turn (100, as it was); the reverb's
+     * pre-delay */
+    const float ewid = wz.fxk[5] >= 100 ? 1.0f : (float)wz.fxk[5] * 0.01f,
+                want_pd = (float)wz.fxk[6] * (WZ_SR * 0.001f);
     /* HOME's SPACE: the echo's and the reverb's return, none at 0, as they are at 50, 1.6x at 100 (and past 50 the
      * tracks send more: params). DRIVE: the drums' sum driven, and past 30 the whole mix too, the kick with it (at
      * 100 1.6 times into the soft clip, the quiet parts 1.25x: the peaks held, the mix denser; from 30 blended in) */
-    float elp = 0.35f, drv = (float)wz.macro[2] * 0.01f,
+    float elp = tone_k(wz.fxk[4], 0.09f, 0.35f, 1.0f), drv = (float)wz.macro[2] * 0.01f,
           space = wz.macro[1] >= 50 ? 0.4f + 1.2f * (float)wz.macro[1] * 0.01f : (float)wz.macro[1] * 0.02f;
     const float md = wz.macro[2] > 30 ? (float)(wz.macro[2] - 30) * (1.0f / 70.0f) : 0.0f, mdg = 1.0f + 0.6f * md,
                 mdo = (1.0f + 0.25f * md) / mdg, mdw = md * (2.0f - md);   /* (mdw: how much of it, from 0 gently) */
@@ -805,7 +825,7 @@ static void bus(float *l, float *r, uint32_t n)
         fb = fm_maxf(fb, 0.6f);
     if (dub_tail > 0.0f) {
         const float bp = ((float)((s16 - 1u) & 15u) + pos16 / sp16) * (1.0f / 16.0f);
-        fb = fm_maxf(fb, 0.9f), elp = 0.12f;
+        fb = fm_maxf(fb, 0.9f), elp = fm_minf(elp, 0.12f);
         want_dly *= 1.0f + 0.01f * dub_tail * tsin01(bp);
     }
     if (want_dly > (float)(ECHO_N - 2u))   /* (after DUB's sway: the line's length at most) */
@@ -899,6 +919,9 @@ static void bus(float *l, float *r, uint32_t n)
             duck_s += (d > duck_s ? 0.6f : 0.08f) * (d - duck_s);
             kick_g += 0.2f * (kg - kick_g);
             echo_dly += 0.05f * (want_dly - echo_dly);
+            pd_dly += 0.05f * (want_pd - pd_dly);
+            if (fm_fabsf(want_pd - pd_dly) < 0.5f)
+                pd_dly = want_pd;
             if ((held & (1u << FX_GATE))) {   /* the gate: each sixteenth's first part open (the hands': maybe each
                                                 * eighth's) */
                 float ph = (pos16 + (float)i) / sp16;
@@ -933,14 +956,36 @@ static void bus(float *l, float *r, uint32_t n)
             echo_buf[1][echo_w] = (int16_t)(clampf(fb * echo_lp[0], -1.99f, 1.99f) * 16384.0f);
             echo_w = (echo_w + 1u) & (ECHO_N - 1u);
             yl = space * 0.6f * echo_ret * (0.5f + 0.5f * duck);
-            ol += yl * echo_lp[0];
-            or_ += yl * echo_lp[1];
+            if (ewid < 1.0f) {         /* (WIDTH: the repeats drawn in towards the middle) */
+                const float mid = 0.5f * (1.0f - ewid) * (echo_lp[0] + echo_lp[1]);
+                ol += yl * (mid + ewid * echo_lp[0]);
+                or_ += yl * (mid + ewid * echo_lp[1]);
+            } else {
+                ol += yl * echo_lp[0];
+                or_ += yl * echo_lp[1];
+            }
             if ((i & (CR - 1u)) == 0u)    /* (the meters: a sample in sixteen is enough) */
                 em = fm_maxf(em, yl * fm_maxf(fm_fabsf(echo_lp[0]), fm_fabsf(echo_lp[1])));
         }
         {                              /* the reverb: two all-passes, then four lines mixed (Hadamard), damped */
             float x = rv * rin, y[RV_N], m[RV_N];
             uint32_t off = 0;
+            pd_buf[pd_w] = x;          /* the pre-delay: the line always written, read when there is one (FREEZE
+                                        * catches the mix at once) */
+            if (pd_dly > 0.0f && !(held & (1u << FX_FREEZE))) {
+                float rd = (float)pd_w - pd_dly, fr;
+                uint32_t r0, r1;
+                if (rd < 0.0f)
+                    rd += (float)PD_N;
+                r0 = (uint32_t)rd;
+                fr = rd - (float)r0;
+                if (r0 >= PD_N)
+                    r0 -= PD_N;
+                r1 = r0 + 1u >= PD_N ? 0u : r0 + 1u;
+                x = pd_buf[r0] + fr * (pd_buf[r1] - pd_buf[r0]);
+            }
+            if (++pd_w >= PD_N)
+                pd_w = 0;
             for (j = 0; j < 2u; j++) {
                 float *p = ap_buf + (j ? AP_LEN[0] : 0u), d = p[ap_pos[j]], w = x + 0.6f * d;
                 p[ap_pos[j]] = w;
@@ -1205,6 +1250,10 @@ void wz_init(void)
     wz.fxk[1] = 45;
     wz.fxk[2] = 55;
     wz.fxk[3] = 60;
+    wz.fxk[4] = 50;                    /* (the tones, the width, as they were before their knobs; no pre-delay) */
+    wz.fxk[5] = 100;
+    wz.fxk[6] = 0;
+    wz.fxk[7] = 50;
     wz.auto_len = LEN_60;
     wz_arc_shape(wz.arc, ARC_ARC);
     wz.auto_fx = 50;

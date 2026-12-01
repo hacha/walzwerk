@@ -1,17 +1,26 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# MASTER (FX's second page): FILTER, TONE, GLUE, WIDTH; FX turns to it on its release, not when a key is kept
-# meanwhile; its keys as FX's. HOME's ENERGY: the parts out under 50 (MANUAL: the later ones), in over it
+# MASTER (FX's third page, after DELAY and REVERB): FILTER, TONE, GLUE, WIDTH; FX turns to the next page on its
+# release, not when a key is kept meanwhile; its keys as DELAY's. HOME's ENERGY: the parts out under 50 (MANUAL: the
+# later ones), in over it
 wait 2500
 tap FX
 expect page 10
 press FX
 expect page 10
 release FX
+expect page 20
+tap FX
 expect page 17
 tap FX
 expect page 10
 tap OCT+
+expect page 20
+tap OCT+
+expect page 17
+tap OCT+
+expect page 10
+tap OCT-
 expect page 17
 # a key kept with FX held, on MASTER: the page stays
 tap PLAY
@@ -73,6 +82,7 @@ tap SAVE
 wait 300
 reboot
 wait 2500
+tap FX
 tap FX
 tap FX
 expect page 17

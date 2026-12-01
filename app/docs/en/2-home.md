@@ -12,16 +12,16 @@ HOME has the lanes and four knobs.
   need more energy fall silent, more of them the further you turn (the kick always stays); a track you have just
   edited keeps playing. Turned up does nothing in MANUAL. ENERGY is not kept: it is back at 0 every time the FM-1
   starts.
-- **K2 SPACE.** How much echo and reverb the mix has, 0 to 100 (default 50). At 0 the mix is dry: no echo or reverb
-  comes back. Up to 50 the echo and the reverb come back more and more, as each track sends them. Past 50, every track
+- **K2 SPACE.** How much delay and reverb the mix has, 0 to 100 (default 50). At 0 the mix is dry: no delay or reverb
+  comes back. Up to 50 the delay and the reverb come back more and more, as each track sends them. Past 50, every track
   except the kick and the bass also sends more into them, so even dry parts get some room; at 100 the mix is very wet.
 - **K3 DRIVE.** How hard the drums are driven, 0 to 100 (default 30). Past 30 the whole mix (the kick and the synths
   too) is driven as well, more and more as you turn, denser and rougher, without getting louder.
 - **K4 MODE.** MANUAL, FLOW or AUTO.
 
 While you turn SPACE or DRIVE, and for a moment after, the lanes give way to a picture of what it does. For SPACE it
-is a hit and what comes back of it: the echo's repeats (as FX's FEEDBACK makes them) and the reverb's tail (as its SIZE
-makes it), as high as SPACE lets them, with the echo and reverb bars of FX under it. For DRIVE it is the curve the mix
+is a hit and what comes back of it: the delay's repeats (as FEEDBACK on DELAY makes them) and the reverb's tail (as SIZE on REVERB
+makes it), as high as SPACE lets them, with the DELAY and REVERB bars of FX under it. For DRIVE it is the curve the mix
 goes through and a loud wave flattened by it.
 
 The filter for the whole mix is on MASTER (see [MASTER](5-fx.md)).
@@ -33,7 +33,7 @@ The filter for the whole mix is on MASTER (see [MASTER](5-fx.md)).
   atmosphere, in HYPNOTIC and DEEP songs), the bass joining after a phrase. Parts come in and drop out with the
   phrases, there are breaks, there are fills before a new phrase, and now and then an effect. Other phrases are marked
   now and then too: a fill, the kick or the hats left out for the last beat, a part opening up, or a chord thrown into
-  the echo (not while one song blends into the next). HYPNOTIC and MINIMAL songs mark them seldom and lightly, HARD
+  the delay (not while one song blends into the next). HYPNOTIC and MINIMAL songs mark them seldom and lightly, HARD
   GROOVE and INDUSTRIAL ones most often. A phrase is eight bars, counted from the song's start (the line under the
   header shows it). When the song has played through, it goes round again.
 - **AUTO.** AUTO PLAY, a DJ-like set of songs (see AUTO PLAY below).

@@ -50,7 +50,7 @@ Under the tracks is the last minute, the newest second at the right: a bar for e
 for its PEAK (orange; above 90%, bright), with a dotted line at 90%.
 
 SAVE on this page keeps the settings: the mode, the AUTO settings, the arc (see [AUTO ARC](2-home.md)), the knobs of HOME
-(SPACE and DRIVE) and FX, MASTER, the lights, and the song to start with: the one PRESETS shows when you press SAVE. ENERGY is not kept: it is
+(SPACE and DRIVE) and the FX pages (DELAY, REVERB and MASTER), the lights, and the song to start with: the one PRESETS shows when you press SAVE. ENERGY is not kept: it is
 back at 0 at every start.
 
 ---

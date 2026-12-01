@@ -30,16 +30,17 @@
  *   EDIT     1, 2     the selected track's sound: eight values, four a page
  *   ENV               Attack, Decay, and the envelope that moves its pitch or its filter (how far, how long)
  *   LFO      1, 2     Rate (a sixteenth to sixteen bars), Shape, Dest (where it goes), Depth; two on one goal add
- *   SEL      MIX      the eleven side by side: the selected one's Level, Pan, Echo, Reverb; black keys: the tracks muted
- *                     and back
- *   FX       1 FX     K1..K4 Echo time, Feedback, Reverb size, Rumble (above them ECHO and REVERB, what comes back
- *                     from each now). White keys: sixteen effects while held
+ *   SEL      MIX      the eleven side by side: the selected one's Level, Pan, Delay, Reverb; black keys: the tracks
+ *                     muted and back
+ *   FX       1 DELAY  K1..K4 Time, Feedback, Tone, Width (above them what comes back from it now). White keys: sixteen
+ *                     effects while held
  *                     (REPEAT 1/4 1/8 1/16 3/16, FILTER LP HP FLANGER LOW CUT, SPACE THROW WASH DUB FREEZE, TENSION
  *                     RISER ROLL GATE CRUSH); with the FX button held, a key keeps its effect on (again: off; the
  *                     key alone: held now). The kept ones stay on other pages (an FX mark in the header) until STOP.
  *                     Black keys: the tracks muted and back. FX pressed here turns to MASTER on its release (not
  *                     when a key was kept meanwhile)
- *            2 MASTER the whole mix: K1 Filter (left low-pass, right high-pass), K2 Tone (dark .. bright), K3 Glue (a
+ *            2 REVERB K1..K4 Size, Pre-delay, Tone, Rumble; the keys as on DELAY
+ *            3 MASTER the whole mix: K1 Filter (left low-pass, right high-pass), K2 Tone (dark .. bright), K3 Glue (a
  *                     compressor, up to breathing with the kick), K4 Width (mono .. wide, the lows kept); the keys as
  *                     FX's
  *   ARP      1 ARP    the track's pattern, as suits it. LOW, LOOP, STAB, ATMOS the notes: K1 Root, K2 Scale, K3 New
@@ -110,6 +111,8 @@ typedef struct {
     uint8_t mst[4];                      /* (WZS2) */
     uint8_t arc[16], arc_shape, rsv3, rsv2[2];   /* AUTO PLAY's arc (AUTO ARC); rsv3 was its SMOOTH */
     uint8_t arc_drawn[16], arc_has, rsv4[3];     /* the arc as last drawn (arc_has: there is one) */
+    uint8_t fxk2[4];                     /* the FX pages' knobs since: DELAY's TONE and WIDTH, REVERB's PRE-DELAY and
+                                          * TONE (wz.fxk[4..7]) */
 } settings_t;
 static settings_t set;
 /* AUTO ARC: SHAPE's place (a shape, or ARC_DRAWN, left of them all: the arc as last drawn, kept in arc_drawn once
@@ -139,6 +142,7 @@ static void settings_defaults(void)
     set.auto_fx = 50;
     set.preset = 8;
     set.mst[0] = set.mst[1] = set.mst[3] = 50;
+    set.fxk2[0] = 50, set.fxk2[1] = 100, set.fxk2[2] = 0, set.fxk2[3] = 50;   /* (as the engine starts: wz.c) */
     wz_arc_shape(set.arc, ARC_ARC);
 }
 /* the settings as saved (any form: the first's HOME FILTER to MASTER's; the first two's LENGTH to its place now; what
@@ -172,7 +176,7 @@ static void settings_apply(void)
     wz.auto_seed = set.auto_seed;
     if (set.macro[0] || set.macro[1])
         for (i = 0; i < 4; i++)
-            wz.macro[i] = set.macro[i], wz.fxk[i] = set.fxk[i];
+            wz.macro[i] = set.macro[i], wz.fxk[i] = set.fxk[i], wz.fxk[4 + i] = set.fxk2[i] > 100 ? 100 : set.fxk2[i];
     wz.macro[0] = 50;                  /* (ENERGY: each power-on as the hands play) */
     for (i = 0; i < 4; i++)
         wz.mst[i] = set.mst[i] > 100 ? 100 : set.mst[i];
@@ -206,7 +210,7 @@ static void settings_take(void)
     set.auto_fx = wz.auto_fx;
     set.auto_seed = wz.auto_seed;
     for (i = 0; i < 4; i++)
-        set.macro[i] = wz.macro[i], set.fxk[i] = wz.fxk[i], set.mst[i] = wz.mst[i];
+        set.macro[i] = wz.macro[i], set.fxk[i] = wz.fxk[i], set.fxk2[i] = wz.fxk[4 + i], set.mst[i] = wz.mst[i];
     set.macro[0] = 50;
     for (i = 0; i < 16; i++)
         set.arc[i] = wz.arc[i], set.arc_drawn[i] = arc_drawn[i];
@@ -459,12 +463,14 @@ static void user_scan(void)
 /* --------------------------------------------------------------------- UI --- */
 /* (ENV 2 and 3 last: the pages before keep their numbers; a button's pages follow each other in this order) */
 enum { PG_HOME, PG_AUTO, PG_TRIG, PG_STEP, PG_LOCK, PG_EDIT1, PG_EDIT2, PG_ENV, PG_LFO, PG_MIX, PG_FX, PG_ARP, PG_GLO,
-       PG_ENV2, PG_ENV3, PG_LANES, PG_LFO2, PG_MASTER, PG_ARC, PG_ARP2, NPAGE };
+       PG_ENV2, PG_ENV3, PG_LANES, PG_LFO2, PG_MASTER, PG_ARC, PG_ARP2, PG_REVERB, NPAGE };
 static const char *const PAGE_NAME[NPAGE] = {"HOME", "AUTO", "TRIG", "STEP", "LOCK", "EDIT 1", "EDIT 2", "ENV 1",
-                                             "LFO 1", "MIX", "FX", "ARP", "GLOBAL", "ENV 2", "ENV 3", "LANES", "LFO 2",
-                                             "MASTER", "AUTO ARC", "ARP 2"};
+                                             "LFO 1", "MIX", "DELAY", "ARP", "GLOBAL", "ENV 2", "ENV 3", "LANES",
+                                             "LFO 2", "MASTER", "AUTO ARC", "ARP 2", "REVERB"};
 static const uint8_t PAGE_BTN[NPAGE] = {B_HOME, B_HOME, B_SEQ, B_SEQ, B_SEQ, B_EDIT, B_EDIT, B_ENV, B_LFO, B_SEL, B_FX,
-                                        B_ARP, B_GLO, B_ENV, B_ENV, B_SEQ, B_LFO, B_FX, B_HOME, B_ARP};
+                                        B_ARP, B_GLO, B_ENV, B_ENV, B_SEQ, B_LFO, B_FX, B_HOME, B_ARP, B_FX};
+/* where page p comes among its button's: the numbers' order, but REVERB (numbered last) after DELAY */
+static int page_ord(int p) { return p == PG_REVERB ? 2 * PG_FX + 1 : 2 * p; }
 
 static struct {
     int page, track, step, lane;         /* the page, the selected track, STEP's step, LOCK's lane */
@@ -643,6 +649,8 @@ static const char *const RATE_NAME[9] = {"1/16", "1/8", "1/4", "1/2", "1 BAR", "
 static const char *const LEN_NAME[WZ_NLEN] = {"30 MIN", "45 MIN", "60 MIN", "90 MIN", "120 MIN", "ENDLESS"};
 static const char *const ARC_NAME[WZ_NARC] = {"ARC", "RISE", "EARLY", "TWO", "WAVE", "FLAT"};
 static const char *const ECHO_NAME[6] = {"1/16", "1/8", "3/16", "1/4", "3/8", "1/2"};
+/* DELAY's and REVERB's knobs: which of wz.fxk each turns (the first four as they were on the one FX page) */
+static const uint8_t FX_K[2][4] = {{0, 1, 4, 5}, {2, 6, 7, 3}};
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 static const char *const CHORD_NAME[8] = {"MIN7", "MIN9", "SUS", "FIFTHS", "MINOR", "MIN11", "OCTAVES", "DARK"};
 
@@ -776,10 +784,10 @@ static const char *knob_label(int page, int k)
         {"ENERGY", "SPACE", "DRIVE", "MODE"}, {"LENGTH", "SEED", "HANDS", "MODE"},
         {"LENGTH", "ROTATE", "LATE", "SWING"}, {"VELOCITY", "CHANCE", "RATCHET", "NOTE"},
         {0}, {0}, {0}, {"ATTACK", "DECAY", "", "TARGET"}, {0}, {0},
-        {"TIME", "FEEDBACK", "SIZE", "RUMBLE"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "BPM", "LIGHTS", "SWING"},
+        {"TIME", "FEEDBACK", "TONE", "WIDTH"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "BPM", "LIGHTS", "SWING"},
         {"ATTACK", "DECAY", "AMOUNT", "TARGET"}, {"ATTACK", "DECAY", "AMOUNT", "TARGET"},
         {"LANE 1", "LANE 2", "LANE 3", "LANE 4"}, {0}, {"FILTER", "TONE", "GLUE", "WIDTH"},
-        {"SHAPE", "HEIGHT", "", "MODE"}, {"NEW", "DENSITY", "ACCENT", "VARY"}};
+        {"SHAPE", "HEIGHT", "", "MODE"}, {"NEW", "DENSITY", "ACCENT", "VARY"}, {"SIZE", "PRE-DELAY", "TONE", "RUMBLE"}};
     int p = knob_par(page, k);
     if (page == PG_LOCK) {             /* (a lane a knob: named by what it locks) */
         const int lp = sel_tr()->lock_par[k];
@@ -887,9 +895,14 @@ static void knob_text(int page, int k, char *out)
     }
     case PG_ENV * 4 + 3: text_cat(out, "LEVEL"); break;   /* (ENV 1's target, fixed) */
     case PG_FX * 4 + 0: text_cat(out, ECHO_NAME[echo_bin(wz.fxk[0])]); break;
-    case PG_FX * 4 + 1: int_text(wz.fxk[1], out); break;
-    case PG_FX * 4 + 2: int_text(wz.fxk[2], out); break;
-    case PG_FX * 4 + 3: int_text(wz.fxk[3], out); break;
+    case PG_FX * 4 + 1: case PG_FX * 4 + 2: case PG_FX * 4 + 3: int_text(wz.fxk[FX_K[0][k]], out); break;
+    case PG_REVERB * 4 + 1:            /* (PRE-DELAY: in ms) */
+        if (wz.fxk[6])
+            int_text(wz.fxk[6], out), text_cat(out, " MS");
+        else
+            text_cat(out, "OFF");
+        break;
+    case PG_REVERB * 4 + 0: case PG_REVERB * 4 + 2: case PG_REVERB * 4 + 3: int_text(wz.fxk[FX_K[1][k]], out); break;
     case PG_ARP2 * 4 + 0: case PG_ARP2 * 4 + 1: case PG_ARP2 * 4 + 2: case PG_ARP2 * 4 + 3:
         part_knob_text(k, out);
         break;
@@ -1754,8 +1767,11 @@ static void knob_turn(int k, int e)
         break;
     case PG_FX * 4 + 0: wz.fxk[0] = (uint8_t)echo_step(wz.fxk[0], e > 0 ? 1 : -1); break;
     case PG_FX * 4 + 1: case PG_FX * 4 + 2: case PG_FX * 4 + 3:
-        wz.fxk[k] = (uint8_t)clampi(wz.fxk[k] + spun(e, pace, 4), 0, 100);
+    case PG_REVERB * 4 + 0: case PG_REVERB * 4 + 1: case PG_REVERB * 4 + 2: case PG_REVERB * 4 + 3: {
+        const int i = FX_K[page == PG_REVERB][k];
+        wz.fxk[i] = (uint8_t)clampi(wz.fxk[i] + spun(e, pace, 4), 0, 100);
         break;
+    }
     case PG_ARP * 4 + 0: case PG_ARP * 4 + 1: case PG_ARP * 4 + 2: case PG_ARP * 4 + 3:
         if (pitched(ui.track))
             arp_knob(k, e);
@@ -2025,7 +2041,7 @@ static void key_down(uint32_t key, int vel)
         if (BK[i] == key)
             b = i;
     if (b >= 0) {
-        if (ui.page == PG_FX || ui.page == PG_MASTER || (ui.page == PG_MIX && b == ui.track)) {   /* FX, MASTER:
+        if (PAGE_BTN[ui.page] == B_FX || (ui.page == PG_MIX && b == ui.track)) {   /* FX's pages:
                                                                             * the tracks muted and back; MIX: the
                                                                             * selected one's (a key selects) */
             wz.mute ^= 1u << b;
@@ -2089,7 +2105,7 @@ static void key_down(uint32_t key, int vel)
     case PG_ARC:                       /* a column: its sixteenth of the set */
         ui.arc_col = w;
         break;
-    case PG_FX: case PG_MASTER:
+    case PG_FX: case PG_REVERB: case PG_MASTER:
         if (ui.btn & (1u << B_FX)) {   /* the FX button held: the effect kept on, or let go */
             ui.fx_keyed = 1;
             wz.fx_latch ^= 1u << w;
@@ -2116,7 +2132,7 @@ static void key_up(uint32_t key)
 {
     int i;
     for (i = 0; i < 16; i++)
-        if (WK[i] == key && (ui.page == PG_FX || ui.page == PG_MASTER)) {
+        if (WK[i] == key && PAGE_BTN[ui.page] == B_FX) {
             wz.fx_held &= ~(1u << i);
             if (ui.unkept >> i & 1u) {  /* (a kept one let go: off now) */
                 ui.unkept &= ~(1u << i);
@@ -2140,16 +2156,30 @@ static int page_here(int p, int b)    /* a page of button b, for the selected tr
     return PAGE_BTN[p] == b && (p != PG_ARP2 || pitched(ui.track));
 }
 
+/* the button's page after (d 1) or before (d -1) page cur, round the ends; cur itself when it is the one */
+static int page_next(int cur, int d)
+{
+    const int b = PAGE_BTN[cur], o = page_ord(cur);
+    int p, best = cur, wrap = cur;
+    for (p = 0; p < NPAGE; p++) {
+        int q;
+        if (p == cur || !page_here(p, b))
+            continue;
+        q = page_ord(p);
+        if (d > 0 ? q > o && (best == cur || q < page_ord(best)) : q < o && (best == cur || q > page_ord(best)))
+            best = p;
+        if (d > 0 ? wrap == cur || q < page_ord(wrap) : wrap == cur || q > page_ord(wrap))
+            wrap = p;
+    }
+    return best != cur ? best : wrap;
+}
 static void goto_button(int b)
 {
     int p, first = -1, cur = ui.page;
-    if (PAGE_BTN[cur] == b) {          /* again: its next page */
-        for (p = cur + 1; p < NPAGE && first < 0; p++)
-            if (page_here(p, b))
-                first = p;
-    }
-    for (p = 0; p < NPAGE && first < 0; p++)
-        if (page_here(p, b))
+    if (PAGE_BTN[cur] == b)            /* again: its next page */
+        first = page_next(cur, 1);
+    for (p = 0; p < NPAGE; p++)        /* (else its first) */
+        if (page_here(p, b) && (first < 0 || (PAGE_BTN[cur] != b && page_ord(p) < page_ord(first))))
             first = p;
     if (first >= 0 && first != cur) {
         if (PAGE_BTN[cur] == B_FX && b != B_FX)   /* (leaving FX and MASTER: the held effects let go; the kept ones
@@ -2176,14 +2206,12 @@ static void win_step(int d)            /* SELECT on TRIG and ARP's notes: the wi
 
 static void page_step(int d)           /* OCT-/+: the button's other pages, on every page, round the ends */
 {
-    int p;
-    for (p = (ui.page + d + NPAGE) % NPAGE; p != ui.page; p = (p + d + NPAGE) % NPAGE)   /* (past the end: round) */
-        if (page_here(p, PAGE_BTN[ui.page])) {
-            page_to(p);
-            if (ann_on())
-                ann_say(PAGE_NAME[p], 0, ANN_NOW);
-            return;
-        }                              /* (a button of one page: nothing) */
+    const int p = page_next(ui.page, d);
+    if (p != ui.page) {                /* (a button of one page: nothing) */
+        page_to(p);
+        if (ann_on())
+            ann_say(PAGE_NAME[p], 0, ANN_NOW);
+    }
 }
 
 static void button_down(int b)
@@ -3478,7 +3506,7 @@ static void draw_master(void)
     }
 }
 
-static void draw_fx(void)
+static void draw_fx(int rev)          /* DELAY (0) or REVERB (1) */
 {
     static const char *const ROW[4] = {"REPEAT", "FILTER", "SPACE", "TENSION"};
     int r, c;
@@ -3501,11 +3529,11 @@ static void draw_fx(void)
         }
     }
     draw_mutes();
-    for (r = 0; r < 2; r++) {          /* above the knobs: K1 K2 the echo's, K3 K4 the reverb's (and the rumble), each
-                                        * with what comes back from it now (nothing sent to it: nothing to hear) */
-        static const char *const GRP[2] = {"ECHO", "REVERB"};
-        int x = 6 + r * 118, m = r ? wz_st.rev_m : wz_st.echo_m, x0 = x + text_w(&FONT_T, GRP[r]) + 6, w = x + 106 - x0;
-        cv_text(x, 129, &FONT_T, GRP[r], C_LABEL);
+    {                                  /* above the knobs: what comes back from the page's effect now (nothing sent to
+                                        * it: nothing to hear) */
+        const char *g = rev ? "REVERB" : "DELAY";
+        const int m = rev ? wz_st.rev_m : wz_st.echo_m, x0 = 6 + text_w(&FONT_T, g) + 6, w = 234 - x0;
+        cv_text(6, 129, &FONT_T, g, C_LABEL);
         cv_rect(x0, 133, w, 4, C_LANE);
         cv_rect(x0, 133, w * m / 255, 4, heat(90 + m / 2));
     }
@@ -4035,7 +4063,7 @@ static void draw_home_pic(void)
     const int k = ui.home_pic, v = wz.macro[k];
     int32_t i, x;
     cv_text(8, 2, &FONT_XS, k == 1 ? "SPACE" : "DRIVE", C_ORANGE);
-    cv_text(8 + text_w(&FONT_XS, "SPACE") + 10, 6, &FONT_T, k == 1 ? "THE ECHO AND REVERB OF THE MIX" :
+    cv_text(8 + text_w(&FONT_XS, "SPACE") + 10, 6, &FONT_T, k == 1 ? "THE DELAY AND REVERB OF THE MIX" :
             "THE WHOLE MIX PUSHED HARDER", C_LABEL);
     if (k == 1) {
         const float ret = v >= 50 ? 0.4f + 1.2f * (float)v * 0.01f : (float)v * 0.02f,
@@ -4054,7 +4082,7 @@ static void draw_home_pic(void)
             cv_rect(x, base - (int32_t)tap, 3, (int32_t)tap, heat(150 + (int)tap));
         cv_rect(12, base - 72, 3, 72, C_HOT);   /* (the hit) */
         for (i = 0; i < 2; i++) {      /* (what comes back now, as on FX) */
-            static const char *const GRP[2] = {"ECHO", "REVERB"};
+            static const char *const GRP[2] = {"DELAY", "REVERB"};
             const int32_t gx = 6 + i * 118, m = i ? wz_st.rev_m : wz_st.echo_m,
                           x0 = gx + text_w(&FONT_T, GRP[i]) + 6, w = gx + 106 - x0;
             cv_text(gx, 120, &FONT_T, GRP[i], C_LABEL);
@@ -4122,7 +4150,7 @@ static void draw_main(uint32_t now)
     case PG_ENV: case PG_ENV2: case PG_ENV3: draw_track_title(); draw_env(now); break;
     case PG_LFO: case PG_LFO2: draw_track_title(); draw_lfo(ui.page == PG_LFO2); draw_gauges(now, 72); break;
     case PG_MIX: draw_mix(); break;
-    case PG_FX: draw_fx(); break;
+    case PG_FX: case PG_REVERB: draw_fx(ui.page == PG_REVERB); break;
     case PG_MASTER: draw_master(); break;
     case PG_ARC: draw_arc(); break;
     case PG_ARP:
@@ -4289,8 +4317,8 @@ static void draw_knobs(uint32_t now)
     cv_begin(240, 64, C_BLACK);
     for (p = 0; p < NPAGE; p++)
         if (page_here(p, PAGE_BTN[ui.page])) {
-            if (p == ui.page)
-                at = n;
+            if (page_ord(p) < page_ord(ui.page))
+                at++;
             n++;
         }
     cv_rect(0, 6, 240, 1, C_FAINT);
@@ -4308,7 +4336,7 @@ static void draw_knobs(uint32_t now)
     }
     if (rec.state)
         cv_rect(150, 2, 8, 8, rec.state == 2 || (now / 250u) & 1u ? C_ORANGE : C_EMBER);
-    if (ui.page != PG_AUTO && ui.page != PG_ARC && ui.page != PG_GLO && ui.page != PG_FX && ui.page != PG_MASTER) {
+    if (ui.page != PG_AUTO && ui.page != PG_ARC && ui.page != PG_GLO && PAGE_BTN[ui.page] != B_FX) {
         /* (the track, where the page is about one) */
         cv_rect(228 - text_w(&FONT_T, wz_track_name(ui.track)), 0, text_w(&FONT_T, wz_track_name(ui.track)) + 12, 13,
                 C_BLACK);
@@ -4345,7 +4373,7 @@ static void lights(uint32_t now)
         b |= 1u << B_PLAY;
     if (rec.state == 2 || (rec.state == 1 && (now / 200u) & 1u))
         b |= 1u << B_REC;
-    if (ui.page == PG_FX || ui.page == PG_MASTER || ui.page == PG_MIX) {
+    if (PAGE_BTN[ui.page] == B_FX || ui.page == PG_MIX) {
         if (ui.page != PG_MIX)
             for (i = 0; i < 16; i++) {
                 if ((wz.fx_held | wz.fx_latch | wz_st.fx_auto) >> i & 1u)
@@ -4702,6 +4730,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         for (k = 0; k < 4; k++) {
             wz.macro[k] = (uint8_t)WILD();
             wz.fxk[k] = (uint8_t)WILD();
+            wz.fxk[4 + k] = (uint8_t)WILD();
             wz.mst[k] = (uint8_t)WILD();
         }
         wz.fx_held = RND() % 4u ? 0u : (uint32_t)(RND() & 0xFFFFu);
@@ -4850,6 +4879,8 @@ int app_expect(const char *what, int *got)
         *got = wz.auto_seed;
     else if (!strncmp(what, "macro", 5) && what[5] >= '0' && what[5] <= '2' && !what[6])   /* HOME's K1..K3 */
         *got = wz.macro[what[5] - '0'];
+    else if (!strncmp(what, "fxk", 3) && what[3] >= '0' && what[3] <= '7' && !what[4])   /* DELAY's and REVERB's */
+        *got = wz.fxk[what[3] - '0'];
     else if (!strncmp(what, "mst", 3) && what[3] >= '0' && what[3] <= '3' && !what[4])   /* MASTER's four */
         *got = wz.mst[what[3] - '0'];
     else if (!strcmp(what, "gluem"))      /* GLUE's turn down now (0..255: 12 dB) */

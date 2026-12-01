@@ -88,23 +88,23 @@ The button is lit while one of its pages shows.
 | ENV | ENV 1, ENV 2, ENV 3 |
 | LFO | LFO 1, LFO 2 |
 | SEL | MIX |
-| FX | FX, MASTER |
+| FX | DELAY, REVERB, MASTER |
 | ARP | ARP, ARP 2 (ARP 2 on LOW, LOOP, STAB and ATMOS) |
 | GLO | GLOBAL |
 
 | Control | What it does |
 | --- | --- |
-| MASTER | The volume. (The MASTER page, for the sound of the whole mix, is FX's second page.) |
+| MASTER | The volume. (The MASTER page, for the sound of the whole mix, is the third page of FX.) |
 | SELECT | Moves along the selected track: the step on STEP and LOCK, the window of 16 steps on TRIG and on ARP's notes (see [SEQ](3-seq.md)). The window follows the step. |
 | ALGORITHM | Picks the track, on every page. |
 | PRESETS | Picks the song. Press HOME before it is taken to cancel (see [Songs](7-songs-glo.md)). |
 | K1 to K4 | The four knobs of the page that is shown. |
 | OCT- · OCT+ | The previous (OCT-) or the next (OCT+) page of the button, on every page: on SEQ, for instance, they go round TRIG, STEP, LOCK and LANES. After the last page comes the first again, and before the first, the last. They do nothing on a button with one page. |
 | White keys | Their job depends on the page (see the pages). |
-| Black keys | Pick the track: KICK to ATMOS, from left to right. On MIX, the chosen track's key mutes and unmutes it (see [MIX](4-sound.md)). On FX and MASTER they mute and unmute the tracks instead, and ALGORITHM picks the track (see [FX](5-fx.md)). |
+| Black keys | Pick the track: KICK to ATMOS, from left to right. On MIX, the chosen track's key mutes and unmutes it (see [MIX](4-sound.md)). On the FX pages they mute and unmute the tracks instead, and ALGORITHM picks the track (see [FX](5-fx.md)). |
 | SAVE | Saves (see [Songs](7-songs-glo.md)). |
 | REC | Writes what you turn into a track (see [REC](3-seq.md)). |
-| PLAY | Plays or stops. It stops at the next beat: what is sounding fades away and the echo and the reverb ring on. While it waits, the PLAY light flickers; press PLAY again to stop at once. Hold PLAY for a moment while it plays, and it stops where the phrase ends instead (the line under the header): the PLAY light blinks with the beats, and a square marks the end of the line. Hold PLAY again, or ask for something else meanwhile (a cue on HOME, a song from PRESETS, another mode), and the music plays on; tap PLAY and it stops at the next beat. |
+| PLAY | Plays or stops. It stops at the next beat: what is sounding fades away and the delay and the reverb ring on. While it waits, the PLAY light flickers; press PLAY again to stop at once. Hold PLAY for a moment while it plays, and it stops where the phrase ends instead (the line under the header): the PLAY light blinks with the beats, and a square marks the end of the line. Hold PLAY again, or ask for something else meanwhile (a cue on HOME, a song from PRESETS, another mode), and the music plays on; tap PLAY and it stops at the next beat. |
 
 A value with many places (a sound's value, the songs in PRESETS, SEED, a step along the track) moves one place a notch
 when you turn slowly, and further with each notch the faster you spin. A value that is a choice, and the tempo, always
@@ -137,13 +137,13 @@ Every track can be 1 to 64 steps long, so lines of different lengths slip agains
 Every song has one of six styles:
 
 - **HYPNOTIC.** A few notes repeating, slowly opening.
-- **DEEP.** Dub chords thrown into the echo, offbeat hats and a softer kick.
+- **DEEP.** Dub chords thrown into the delay, offbeat hats and a softer kick.
 - **HARD GROOVE.** Swung sixteenth hats, rolling toms and ghost kicks.
 - **INDUSTRIAL.** A driven kick and bass, metallic hits and loops of odd lengths.
 - **ACID.** A resonant line that squelches over a punchy kick and steady hats: its loud steps open further, some of its
   notes slide into the next, and its tone turns slowly. The bass plays where the line rests, or the line is the bass.
 - **MINIMAL.** Few and small sounds: short clicks and ticks looping at lengths of their own and moving from side to
-  side, a bass bouncing between the kicks, now and then a short chord into the echo. The small sounds sit a little
+  side, a bass bouncing between the kicks, now and then a short chord into the delay. The small sounds sit a little
   behind the kick, each by its own amount.
 
 ---

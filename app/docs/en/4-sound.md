@@ -95,8 +95,8 @@ OCT+, for LFO 2.
 
 - **K1 RATE.** From a sixteenth step to 16 bars.
 - **K2 SHAPE.** SINE, TRI, DOWN, UP, SQUARE or RANDOM.
-- **K3 DEST.** Where it goes: TONE, DECAY, PITCH, LEVEL, PAN, ECHO, MOD, DRIVE, REVERB, RES or WAVE. REVERB swings the
-  track's reverb send up from where MIX sets it, as ECHO does. RES moves the filter's resonance, on the tracks that have
+- **K3 DEST.** Where it goes: TONE, DECAY, PITCH, LEVEL, PAN, DELAY, MOD, DRIVE, REVERB, RES or WAVE. REVERB swings the
+  track's reverb send up from where MIX sets it, as DELAY does. RES moves the filter's resonance, on the tracks that have
   one: LOW, HAT, OPEN, RIDE, METAL, LOOP, STAB and ATMOS. WAVE sweeps the sound's waveform on LOW, LOOP and STAB; on
   METAL the same place reads INDEX and sweeps how bright its FM sound is. Turning DEST passes over a goal the track
   doesn't have; on the gauge such a place is a short dash.
@@ -111,13 +111,13 @@ LFO is moving (its DEPTH above 0), its wave is shown too, dotted in grey. LFO 2'
 
 ## MIX
 
-![The MIX page: the eleven channels side by side with their levels and meters, the track HAT selected, and the knobs Level 50, Pan R15, Echo 5 and Reverb 10](../img/screen-mix.png "MIX")
+![The MIX page: the eleven channels side by side with their levels and meters, the track HAT selected, and the knobs Level 50, Pan R15, Delay 5 and Reverb 10](../img/screen-mix.png "MIX")
 
 Press SEL for MIX: the eleven channels side by side, each with its meter. Above its level a channel is darker, so the levels read as heights. The knobs are for the selected track. A black key picks the track; press the selected track's key again to mute or unmute it. Its light blinks with the beat, and the other tracks' keys are lit unless they are muted. A channel you muted goes dark, one the hands are keeping out is dim, and the selected one keeps its orange mark on top.
 
 - **K1 LEVEL.** How loud it is.
 - **K2 PAN.** Where it stands, L, C or R.
-- **K3 ECHO.** How much of it goes into the echo.
+- **K3 DELAY.** How much of it goes into the delay.
 - **K4 REVERB.** How much of it goes into the reverb.
 
 ---

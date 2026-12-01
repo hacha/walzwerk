@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# FX's pages: DELAY (TIME, FEEDBACK, TONE, WIDTH), REVERB (SIZE, PRE-DELAY, TONE, RUMBLE), MASTER; at first as the one
+# FX page sounded (the tones 50, the width 100, no pre-delay); each knob its own value; the white keys and the black
+# keys work on REVERB as on DELAY; SAVE on GLO keeps the new four over a reboot. A loud song with them at their ends:
+# nothing not finite
+wait 2500
+expect fxk4 50
+expect fxk5 100
+expect fxk6 0
+expect fxk7 50
+tap FX
+expect page 10
+turn K1 1
+expect fxk0 >45
+turn K2 5
+expect fxk1 50
+turn K3 -20
+expect fxk4 30
+turn K4 -40
+expect fxk5 60
+expect fxk2 55
+expect fxk3 60
+tap FX
+expect page 20
+turn K1 5
+expect fxk2 60
+turn K2 25
+expect fxk6 25
+turn K3 20
+expect fxk7 70
+turn K4 -10
+expect fxk3 50
+expect fxk4 30
+expect fxk5 60
+shot fx_reverb.png
+key w5 down
+wait 100
+expect fx 32
+key w5 up
+wait 100
+expect fx 0
+tapkey b3
+expect mute 8
+tapkey b3
+expect mute 0
+tap OCT-
+expect page 10
+shot fx_delay.png
+tap GLO
+tap SAVE
+wait 300
+reboot
+wait 2500
+expect fxk4 30
+expect fxk5 60
+expect fxk6 25
+expect fxk7 70
+# at their ends, playing, with the space effects held
+preset IND-08
+wait 2500
+tap PLAY
+wait 4000
+tap FX
+spin K3 200
+spin K4 -200
+tap FX
+spin K1 200
+spin K2 200
+spin K3 -200
+spin K4 200
+wait 1500
+expect fxk6 100
+key w8 down
+wait 3000
+key w8 up
+key w11 down
+wait 3000
+key w11 up
+wait 3000
+tap FX
+tap FX
+spin K3 -200
+spin K4 200
+tap FX
+spin K2 -200
+spin K3 200
+wait 6000
+expect fxk4 0
+expect fxk5 100
+expect fxk6 0
+expect fxk7 100
+expect nonfinite 0
