@@ -2,7 +2,8 @@
 # Copyright (C) 2026 hacha
 # The night's review fixes, kept fixed: a break takes out a kick edited lately; the STEP knobs count as an edit (a
 # track the hands keep out comes in); on STEP a key toggles only a step a key chose there; on LOCK, DEST passes over a
-# value another lane locks, and NONE empties its lane only; SCALE through PENTA and back gives the notes back
+# value another lane locks, and NONE empties its lane only (DEST taken a moment after the last notch); SCALE through
+# PENTA and back gives the notes back
 preset HYP-15
 wait 2500
 expect mode 1
@@ -55,24 +56,28 @@ expect steps 4401
 tap SEQ
 expect page 4
 turn K3 4
+wait 900
 expect lock0 3
 tapkey w0
 expect lanelocks 1
 tap OCT+
 expect page 15
 turn K3 4
+wait 900
 expect lock1 4
 tapkey w0
 tapkey w1
 expect lanelocks 2
 tap OCT-
 turn K3 -4
+wait 900
 expect lock0 -1
 expect lanelocks 0
 tap OCT+
 expect lock1 4
 expect lanelocks 2
 turn K3 -1
+wait 900
 expect lock1 3
 turn SELECT -1
 expect step 0
@@ -140,8 +145,8 @@ tapkey b0
 expect step 13
 tapkey w13
 expect steps 4369
-# OCT- / OCT+ turn the button's pages on SEQ too (TRIG, STEP, LOCK 1, LOCK 2 as lane 1 locks something, both ways,
-# round the ends; LOCK 3 once lane 2 does); on LOCK SELECT moves the step along the track, the window with it
+# OCT- / OCT+ turn the button's pages on SEQ too (TRIG, STEP, LOCK 1 to 4, both ways, round the ends); on LOCK SELECT
+# moves the step along the track, the window with it
 gen 0 7
 tapkey b1
 tap HOME
@@ -151,9 +156,9 @@ turn K1 60
 expect len 64
 turn SELECT -3
 expect win 0
-expect lockpages 2
+expect lockpages 4
 tap OCT-
-expect page 15
+expect page 22
 tap OCT+
 expect page 2
 tap OCT+
@@ -163,11 +168,17 @@ expect page 4
 tap OCT+
 expect page 15
 tap OCT+
+expect page 21
+tap OCT+
+expect page 22
+tap OCT+
 expect page 2
 tap OCT-
+expect page 22
+tap OCT-
+expect page 21
+tap OCT-
 expect page 15
-turn K3 1
-expect lockpages 3
 tap OCT-
 expect page 4
 tap OCT-

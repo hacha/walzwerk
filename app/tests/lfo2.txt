@@ -70,6 +70,7 @@ tap SEQ
 tap SEQ
 expect page 4
 turn K3 1
+wait 900
 expect lock0 0
 turn K1 30
 tapkey w0

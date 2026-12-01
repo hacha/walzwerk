@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# LOCK 1..4, SEQ's pages after STEP, a lane each: K3 DEST chooses what the lane locks; a white key stamps VALUE on its
-# step, or takes the step's lock off; K1 VALUE turns the chosen step's lock with it (SELECT choosing a locked step: its
-# value VALUE's); K2 SHAPE pours UP, DOWN, RANDOM or ZIGZAG over the track's steps around VALUE as wide as K4 DEPTH, back
-# to - the lane as it was, a key keeping the pour; the next lane's page once a lane locks something; a track with fewer
-# lanes from a later LOCK page: its last
+# LOCK 1..4, SEQ's pages after STEP, always four, a lane each: K3 DEST chooses what the lane locks, taken a moment after
+# the last notch (turned back to the lane's own meanwhile: nothing; the lane's other knobs or a key: taken at once); a
+# white key stamps VALUE on its step, or takes the step's lock off; K1 VALUE turns the chosen step's lock with it
+# (SELECT choosing a locked step: its value VALUE's); K2 SHAPE pours one of thirteen shapes over the track's steps
+# around VALUE as wide as K4 DEPTH, back to - the lane as it was, a key keeping the pour
 wait 2500
 tap HOME
 turn K4 -1
@@ -13,7 +13,7 @@ tap SEQ
 tap SEQ
 tap SEQ
 expect page 4
-expect lockpages 1
+expect lockpages 4
 # nothing locked yet: a key only chooses the step, the knobs but DEST nothing
 tapkey w0
 expect step 0
@@ -21,10 +21,18 @@ expect lockv -1
 turn K1 3
 expect lockv -1
 shot lock_none.png
-# DEST: KICK's TONE (its fourth value); LOCK 2 there now
+# DEST: KICK's TONE (its fourth value), taken after the pause
 turn K3 4
+wait 300
+expect lock0 -1
+shot lock_wait.png
+wait 600
 expect lock0 3
-expect lockpages 2
+# turned on and back within the pause: nothing
+turn K3 1
+turn K3 -1
+wait 900
+expect lock0 3
 turn K1 -100
 expect lval 0
 tapkey w0
@@ -58,55 +66,102 @@ expect lanelocks 16
 shot lock_up.png
 turn K4 40
 expect ldepth 90
-turn K2 2
-expect lshape 3
+turn K2 11
+expect lshape 12
 expect lanelocks 16
-turn K2 -3
+turn K2 -12
 expect lshape 0
 expect lanelocks 1
 expect lockv >1
-# ZIGZAG, then a key: the step's lock off, the pour kept
+# the shapes' values: VALUE 50, DEPTH 50 (25 to 75)
+turn K1 -100
+turn K1 50
+expect lval 50
+turn K4 -40
+expect ldepth 50
+turn K2 1
+expect lshape 1
+expect lockv 25
+turn SELECT 15
+expect lockv 75
+turn K2 2
+expect lshape 3
+expect lockv 25
+turn SELECT -8
+expect lockv 71
 turn K2 4
-expect lshape 4
+expect lshape 7
+turn SELECT -7
+expect lockv 25
+turn SELECT 4
+expect lockv 41
+turn SELECT 8
+expect lockv 75
+turn K2 1
+expect lshape 8
+turn SELECT -4
+expect lockv 75
+turn K2 2
+expect lshape 10
+expect lockv 75
+turn SELECT -7
+expect lockv 25
+turn SELECT -1
+expect lockv 75
+turn K2 1
+expect lshape 11
+expect lockv 25
+turn SELECT 2
+expect lockv 75
+shot lock_offbeat.png
+turn K2 2
+expect lshape 13
+expect lanelocks 16
+turn K2 -13
+expect lshape 0
+expect lanelocks 1
+# ZIGZAG, then a key: the step's lock off, the pour kept
+turn K2 9
+expect lshape 9
 tapkey w2
 expect lshape 0
 expect lanelocks 15
 turn K2 -1
 expect lanelocks 15
 shot lock_zigzag.png
-# LOCK 2: the second lane; LOCK 3 then; past it TRIG
+# LOCK 2..4 always there; past LOCK 4 TRIG
 tap OCT+
 expect page 15
-turn K3 1
-expect lock1 0
-expect lockpages 3
 tap OCT+
 expect page 21
+tap OCT+
+expect page 22
 tap OCT+
 expect page 2
 tap OCT-
+expect page 22
+tap OCT-
 expect page 21
 tap OCT-
 expect page 15
-# NONE: the lane empty, LOCK 3 gone
-turn K3 -1
-expect lock1 -1
-expect lockpages 2
-turn K3 1
-expect lock1 0
+# LOCK 2: DEST passes over lane 1's TONE; a key right after the turn takes it at once
+turn K3 4
 tapkey w1
+expect lock1 4
 expect lanelocks 1
-turn K3 -1
+# NONE: the lane emptied
+turn K3 -5
+wait 900
 expect lock1 -1
 expect lanelocks 0
 turn K3 1
-# CLAP (no lanes): from LOCK 2 to LOCK 1; KICK again, LOCK 2 by OCT+
+wait 900
+expect lock1 0
+# CLAP (no lanes): LOCK 2 still; KICK again
 tapkey b1
-expect page 4
-expect lockpages 1
+expect page 15
+expect lockpages 4
 expect lock0 -1
 tapkey b0
-expect lockpages 3
-tap OCT+
 expect page 15
 expect lock1 0

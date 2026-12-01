@@ -47,8 +47,7 @@ hear it only once the step is on.
 ![The LOCK 1 page in MANUAL mode: the track LOW whole and small at the top with step 15 framed; below it the window's sixteen steps large, with bars of different heights on steps 1, 4, 7, 9, 12 and 15 and a dotted line across at the track's own CUTOFF; STEP 15/64 and LOCKED 6 on the left; the knobs VALUE 56, SHAPE -, DEST CUTOFF and DEPTH 50](../img/screen-lock.png "LOCK")
 
 A lock gives one step its own value for one of the sound's values (see [Shaping the sound](4-sound.md)). Each LOCK
-page is one lane, so a track can lock up to four of its values, one on each page. LOCK 1 is always there. Each next LOCK
-page appears once the lane before it locks something: LOCK 2 shows up as soon as LOCK 1 has a DEST, and so on.
+page is one lane, so a track can lock up to four of its values, one on each page. There are always four LOCK pages.
 
 At the top is the whole track, as on STEP. Below it are the window's 16 steps, large; a step with a note has a slightly
 brighter ground. A locked step has a bar as high as its value. The dotted line across is the track's own value, which a
@@ -65,14 +64,31 @@ a locked step, VALUE takes that step's value.
   too. While a shape is being poured, VALUE is the shape's middle. Values that are a choice (such as STAB's CHORD) move
   one place per notch.
 - **K2 SHAPE.** Pours a shape over the lane, across every step of the track (not just the window), around VALUE and as
-  wide as DEPTH. UP rises across the track, DOWN falls, RANDOM scatters, and ZIGZAG goes low and high step by step.
-  Turning back to RANDOM from another shape gives new random values. While the shape shows, turning VALUE or DEPTH
+  wide as DEPTH. The thirteen shapes, in the order the knob goes through them:
+    - UP: rises across the whole track.
+    - DOWN: falls across the whole track.
+    - ARCH: rises to the middle of the track and falls to its end.
+    - SWELL: rises slowly, then faster toward the end (for build-ups).
+    - SAW: rises over each bar, again and again.
+    - SAW DN: falls over each bar, again and again.
+    - STAIRS: a step up each beat, four steps a bar.
+    - WAVE: rises and falls smoothly once a bar.
+    - ZIGZAG: low and high, step by step.
+    - BEAT: high on each beat, low between.
+    - OFFBEAT: high on each offbeat eighth (the third sixteenth of each beat), low elsewhere.
+    - RANDOM: values scattered at random.
+    - DRIFT: wanders a little at a time, smoother than RANDOM.
+
+  Turning onto RANDOM or DRIFT again from another shape gives new values. While the shape shows, turning VALUE or DEPTH
   reshapes it. Turning SHAPE back to - gives the lane back as it was before the pour. Tapping a key, or leaving the page
   or the track, keeps the pour as it is; SHAPE then shows - again. The shape isn't remembered, only the values it
   poured.
 - **K3 DEST.** What the lane locks: any of the track's values, from EDIT, ENV, LFO and MIX. A value already locked by
-  another LOCK page is passed over. Changing it keeps the steps' values, and VALUE starts again from the track's own
-  value for the new one. Turn it back to NONE and the lane is emptied, its steps' values gone.
+  another LOCK page is passed over. While you turn it, the new name blinks and the lane goes on as it was; the new DEST
+  takes hold a moment after the last notch. Turning back to what the lane already locks within that moment changes
+  nothing, and the page's other knobs or a white key take the new DEST at once. Changing it keeps the steps' values, and
+  VALUE starts again from the track's own value for the new one. Turn it back to NONE and the lane is emptied, its
+  steps' values gone.
 - **K4 DEPTH.** How wide SHAPE pours, 0 to 100.
 
 ## REC

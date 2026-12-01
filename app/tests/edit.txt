@@ -37,6 +37,7 @@ shot step.png
 tap SEQ
 expect page 4
 turn K3 4
+wait 900
 expect lock0 3
 turn K1 20
 tapkey w0

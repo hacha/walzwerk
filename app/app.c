@@ -25,10 +25,11 @@
  *                     K1 Length, K2 Rotate, K3 Late, K4 Swing. Above, every track small; below, the track whole,
  *                     its sixteens in rows
  *            2 STEP   a step (SELECT, or a white key): K1 Velocity, K2 Chance, K3 Ratchet, K4 Note
- *            3 LOCK 1..4  a lane each (the next page once the one before locks something): K3 Dest (what it locks),
+ *            3 LOCK 1..4  a lane each, always four: K3 Dest (what it locks; taken a moment after the last notch),
  *                     K1 Value (a white key stamps it on its step, or takes the step's lock off; the chosen step's
- *                     lock turned with it), K2 Shape (UP DOWN RANDOM ZIGZAG poured over the track's steps around Value,
- *                     K4 Depth wide; - gives the lane back)
+ *                     lock turned with it), K2 Shape (thirteen: UP DOWN ARCH SWELL SAW SAW DN STAIRS WAVE ZIGZAG BEAT
+ *                     OFFBEAT RANDOM DRIFT, poured over the track's steps around Value, K4 Depth wide; - gives the lane
+ *                     back)
  *   EDIT     1, 2     the selected track's sound: eight values, four a page
  *   ENV               Attack, Decay, and the envelope that moves its pitch or its filter (how far, how long)
  *   LFO      1, 2     Rate (a sixteenth to sixteen bars), Shape, Dest (where it goes), Depth; two on one goal add
@@ -476,7 +477,7 @@ static int lock_lane(int p)
 {
     return p == PG_LOCK ? 0 : p == PG_LOCK2 ? 1 : p == PG_LOCK3 ? 2 : p == PG_LOCK4 ? 3 : -1;
 }
-static int lock_shown(int p);
+static const uint8_t LOCK_PG[WZ_NLOCK] = {PG_LOCK, PG_LOCK2, PG_LOCK3, PG_LOCK4};
 /* where page p comes among its button's: the numbers' order, but REVERB (numbered last) after DELAY */
 static int page_ord(int p) { return p == PG_REVERB ? 2 * PG_FX + 1 : 2 * p; }
 
@@ -510,8 +511,19 @@ static struct {
 /* LOCK's SHAPE: poured over the lane, every step of the track, around VALUE as wide as DEPTH; what the lane held
  * before kept, SHAPE back to - giving it back. Live while the lane is as it was poured (a key, another lane, track or
  * page: kept as it is) */
-enum { LF_NONE, LF_UP, LF_DOWN, LF_RANDOM, LF_ZIGZAG, LF_N };
-static const char *const FILL_NAME[LF_N] = {"-", "UP", "DOWN", "RANDOM", "ZIGZAG"};
+enum { LF_NONE, LF_UP, LF_DOWN, LF_ARCH, LF_SWELL, LF_SAW, LF_SAWDN, LF_STAIRS, LF_WAVE, LF_ZIGZAG, LF_BEAT, LF_OFFBEAT,
+       LF_RANDOM, LF_DRIFT, LF_N };
+static const char *const FILL_NAME[LF_N] = {"-",      "UP",   "DOWN",   "ARCH", "SWELL",   "SAW",    "SAW DN",
+                                            "STAIRS", "WAVE", "ZIGZAG", "BEAT", "OFFBEAT", "RANDOM", "DRIFT"};
+/* LOCK's DEST turned: taken a moment after the last notch (DEST_MS; the name blinking meanwhile, the lane as it was;
+ * turned back to the lane's own: nothing), or at once by the lane's other knobs and keys */
+enum { DEST_MS = 800 };
+static struct {
+    int on, lane, to, track;             /* to: the parameter (-1: NONE) */
+    wz_track_t *tr;
+    uint32_t at;
+} dpend;
+static int dest_mine(int l);
 static struct {
     int shape, lane, par;
     const wz_track_t *tr;
@@ -927,8 +939,11 @@ static void knob_text(int page, int k, char *out)
     case PG_LOCK3 * 4 + 0: case PG_LOCK3 * 4 + 1: case PG_LOCK3 * 4 + 2: case PG_LOCK3 * 4 + 3:
     case PG_LOCK4 * 4 + 0: case PG_LOCK4 * 4 + 1: case PG_LOCK4 * 4 + 2: case PG_LOCK4 * 4 + 3: {
         const int l = lock_lane(page), lp = tr->lock_par[l];
-        if (k == 2)
-            text_cat(out, lp < WZ_NPAR ? wz_par_name(ui.track, lp) : "NONE");
+        if (k == 2) {
+            const int to = dest_mine(l) ? dpend.to : lp < WZ_NPAR ? lp : -1;
+            text_cat(out, to >= 0 ? wz_par_name(ui.track, to) : "NONE");
+        } else if (dest_mine(l) && k != 3)   /* (DEST waiting: the rest as for the new one) */
+            text_cat(out, "-");
         else if (k == 3)
             int_text(ui.ldepth[ui.track][l], out);
         else if (lp >= WZ_NPAR)
@@ -1652,6 +1667,36 @@ static int spun(int e, int pace, int top) { return e * (pace < top ? pace : top)
 static int tempo_spun(int e, int pace)  /* (GLO's TEMPO, in tenths: 0.1 a notch turned slowly, spun 0.5, 1, 2, 4 BPM) */
 { return e * (pace >= 16 ? 40 : pace >= 8 ? 20 : pace >= 4 ? 10 : pace >= 2 ? 5 : 1); }
 
+/* LOCK: lane l's DEST waiting (the selected track's) */
+static int dest_mine(int l)
+{
+    return dpend.on && dpend.lane == l && dpend.tr == sel_tr();
+}
+/* the waiting DEST taken: NONE empties the lane; VALUE from the new one's own value */
+static void dest_take(void)
+{
+    wz_track_t *tr = dpend.tr;
+    const int l = dpend.lane, to = dpend.to < 0 ? WZ_NOLOCK : dpend.to;
+    int j, had = 0;
+    if (!dpend.on)
+        return;
+    dpend.on = 0;
+    if (tr->lock_par[l] == to)
+        return;
+    if (to == WZ_NOLOCK) {
+        for (j = 0; j < WZ_STEPS; j++) {
+            had |= tr->lock[l][j] != WZ_NOLOCK;
+            tr->lock[l][j] = WZ_NOLOCK;
+        }
+        if (had)
+            app_say(PAGE_NAME[LOCK_PG[l]], "CLEARED");
+    }
+    tr->lock_par[l] = (uint8_t)to;
+    ui.lval[dpend.track][l] = WZ_NOLOCK;
+    lfill.shape = LF_NONE;
+    wz_touched(dpend.track);
+}
+
 /* LOCK: SHAPE poured over lane l, every step of the track (past its end the lane as it was), around VALUE as wide as
  * DEPTH; a choice's values the middle of their place */
 static uint32_t fill_hash(uint32_t x)
@@ -1665,9 +1710,10 @@ static uint32_t fill_hash(uint32_t x)
 static void lock_pour(int l)
 {
     wz_track_t *tr = sel_tr();
+    static const int16_t WAVE[16] = {0, 38, 146, 309, 500, 691, 854, 962, 1000, 962, 854, 691, 500, 309, 146, 38};
     const int lp = tr->lock_par[l], len = part_len(tr), n = par_places(ui.track, lp), c = lock_value(l),
-              d = ui.ldepth[ui.track][l];
-    int i;
+              d = ui.ldepth[ui.track][l], lo = c - d / 2, per = len < 16 ? (len > 1 ? len : 2) : 16;
+    int i, walk = c;
     for (i = 0; i < WZ_STEPS; i++) {
         int v;
         if (i >= len) {
@@ -1678,6 +1724,23 @@ static void lock_pour(int l)
         case LF_UP: v = c - d / 2 + (len > 1 ? d * i / (len - 1) : 0); break;
         case LF_DOWN: v = c + d / 2 - (len > 1 ? d * i / (len - 1) : 0); break;
         case LF_RANDOM: v = c - d / 2 + (int)(fill_hash(lfill.seed + (uint32_t)i * 0x9e3779b9u) % (uint32_t)(d + 1)); break;
+        case LF_ARCH: {                /* (up to the middle, down to the end) */
+            const int a = len > 1 ? 2 * d * i / (len - 1) - d : -d;
+            v = lo + d - (a < 0 ? -a : a);
+            break;
+        }
+        case LF_SWELL: v = lo + (len > 1 ? d * i * i * i / ((len - 1) * (len - 1) * (len - 1)) : 0); break;
+        case LF_SAW: v = lo + d * (i % per) / (per - 1); break;
+        case LF_SAWDN: v = lo + d - d * (i % per) / (per - 1); break;
+        case LF_STAIRS: v = lo + d * (i % 16 / 4) / 3; break;   /* (a step a beat, four a bar) */
+        case LF_WAVE: v = lo + d * WAVE[i % 16] / 1000; break;  /* (once a bar, low at its start) */
+        case LF_BEAT: v = i % 4 == 0 ? lo + d : lo; break;
+        case LF_OFFBEAT: v = i % 4 == 2 ? lo + d : lo; break;
+        case LF_DRIFT:                 /* (from the middle, a little each step, kept inside) */
+            walk = clampi(walk + (int)(fill_hash(lfill.seed + (uint32_t)i * 0x9e3779b9u) % (uint32_t)(d / 2 + 1)) - d / 4,
+                          lo, lo + d);
+            v = walk;
+            break;
         default: v = i & 1 ? c + d - d / 2 : c - d / 2; break;   /* (ZIGZAG: low, high, a step each) */
         }
         v = clampi(v, 0, 100);
@@ -1695,8 +1758,8 @@ static void lock_turn(int l, int k, int e, int pace)
     int i;
     ui.lane = l;
     if (k == 2) {
-        const int d = e > 0 ? 1 : -1;
-        int cur = lp < WZ_NPAR ? lp : -1, j, had = 0;
+        const int d = e > 0 ? 1 : -1, mine = dest_mine(l);
+        int cur = mine ? dpend.to : lp < WZ_NPAR ? lp : -1, j;
         for (i = cur + d; i >= -1 && i < WZ_NPAR; i += d) {
             int used = i == P_FREE;
             for (j = 0; j < WZ_NLOCK && i >= 0; j++)
@@ -1706,18 +1769,17 @@ static void lock_turn(int l, int k, int e, int pace)
         }
         if (i < -1 || i >= WZ_NPAR)    /* (none free that way: it stays) */
             return;
-        if (i < 0) {
-            for (j = 0; j < WZ_STEPS; j++) {
-                had |= tr->lock[l][j] != WZ_NOLOCK;
-                tr->lock[l][j] = WZ_NOLOCK;
-            }
-            if (had)
-                app_say(PAGE_NAME[ui.page], "CLEARED");
-        }
-        tr->lock_par[l] = i < 0 ? WZ_NOLOCK : (uint8_t)i;
-        ui.lval[ui.track][l] = WZ_NOLOCK;   /* (VALUE: the new one's own value) */
-        lfill.shape = LF_NONE;
+        if (!mine)
+            dest_take();               /* (another lane's still waiting: taken first) */
+        dpend.on = 1, dpend.lane = l, dpend.to = i, dpend.track = ui.track, dpend.tr = tr, dpend.at = plat_ms();
         return;
+    }
+    if (dest_mine(l)) {                /* (the lane's DEST still waiting: taken now) */
+        dest_take();
+        if (tr->lock_par[l] != lp) {
+            lock_turn(l, k, e, pace);
+            return;
+        }
     }
     if (lp >= WZ_NPAR) {
         app_say(PAGE_NAME[ui.page], "TURN DEST FIRST");
@@ -1733,7 +1795,7 @@ static void lock_turn(int l, int k, int e, int pace)
         else if (locked)
             tr->lock[l][ui.step] = (uint8_t)w;
     } else if (k == 1) {
-        const int cur = live ? lfill.shape : LF_NONE, s = clampi(cur + (e > 0 ? 1 : -1), LF_NONE, LF_N - 1);
+        const int cur = live ? lfill.shape : LF_NONE, s = clampi(cur + e, LF_NONE, LF_N - 1);
         if (s == cur)
             return;
         if (cur == LF_NONE) {          /* (a new pour: the lane kept as it is) */
@@ -1747,7 +1809,7 @@ static void lock_turn(int l, int k, int e, int pace)
             lfill.shape = LF_NONE;
             return;
         }
-        if (s == LF_RANDOM)            /* (RANDOM again: new values) */
+        if (s == LF_RANDOM || s == LF_DRIFT)   /* (RANDOM, DRIFT again: new values) */
             lfill.seed = fill_hash(plat_ms() ^ (uint32_t)(l * 131 + ui.track * 7));
         lfill.shape = s;
         lock_pour(l);
@@ -1765,6 +1827,8 @@ static void lock_key(int l, int idx)
     ui.lane = l;
     if (idx >= part_len(tr))
         return;
+    if (dest_mine(l))
+        dest_take();
     lfill.shape = LF_NONE;
     if (tr->lock_par[l] >= WZ_NPAR) {
         ui.step = idx;
@@ -2145,10 +2209,6 @@ static void select_track(int t)
         ui.page = PG_ARP, ui.arp_fell = 1;
     else if (ui.page == PG_ARP && ui.arp_fell && pitched(ui.track))
         ui.page = PG_ARP2, ui.arp_fell = 0;
-    while (lock_lane(ui.page) > 0 && !lock_shown(ui.page))   /* (a LOCK page the track has not: the last it has) */
-        ui.page = lock_lane(ui.page) == 3 ? PG_LOCK3 : lock_lane(ui.page) == 2 ? PG_LOCK2 : PG_LOCK;
-    if (lock_lane(ui.page) >= 0)
-        ui.lane = lock_lane(ui.page);
     seq_fit();
 }
 
@@ -2292,22 +2352,9 @@ static void page_to(int p)             /* (a new page: no value white from the l
         ui.turned_at[k] = plat_ms() - 1000u;
 }
 
-/* LOCK page p's lane shown: the first, and each up to one past the last lane that locks something (REC's lanes, a
- * song's from before, all reached) */
-static int lock_shown(int p)
+static int page_here(int p, int b)    /* a page of button b, for the selected track (ARP 2: a pitched one's) */
 {
-    const int l = lock_lane(p);
-    int j, hi = -1;
-    for (j = 0; j < WZ_NLOCK; j++)
-        if (sel_tr()->lock_par[j] < WZ_NPAR)
-            hi = j;
-    return l <= hi + 1;
-}
-static int page_here(int p, int b)    /* a page of button b, for the selected track (ARP 2: a pitched one's; LOCK's:
-                                         * lock_shown, the one on screen always) */
-{
-    return PAGE_BTN[p] == b && (p != PG_ARP2 || pitched(ui.track)) &&
-           (lock_lane(p) < 0 || p == ui.page || lock_shown(p));
+    return PAGE_BTN[p] == b && (p != PG_ARP2 || pitched(ui.track));
 }
 
 /* the button's page after (d 1) or before (d -1) page cur, round the ends; cur itself when it is the one */
@@ -4537,7 +4584,9 @@ static void draw_knobs(uint32_t now)
         const int fixed = (ui.page == PG_ENV && k == 3) ||   /* (ENV 1's target: the level, not turned; LOCK's knobs
                                                                 * but DEST while it locks nothing) */
                           (lock_lane(ui.page) >= 0 && k != 2 && sel_tr()->lock_par[lock_lane(ui.page)] >= WZ_NPAR);
-        const uint16_t c = fixed ? C_STEEL : hot ? C_HOT : C_ORANGE;
+        const uint16_t c = lock_lane(ui.page) >= 0 && k == 2 && dest_mine(lock_lane(ui.page))
+                               ? ((now / 160u) & 1u ? C_HOT : C_STEEL)   /* (DEST waiting: blinking) */
+                           : fixed ? C_STEEL : hot ? C_HOT : C_ORANGE;
         x = 6 + k * 59;
         if (!lab[0])
             continue;
@@ -4703,6 +4752,8 @@ void app_frame(void)
     if (ui.page != PG_STEP)            /* (STEP's toggle: only for a step its key chose there) */
         ui.step_keyed = 0;
     rec_frame();
+    if (dpend.on && now - dpend.at >= (uint32_t)DEST_MS)   /* (LOCK's DEST: the pause after the last notch) */
+        dest_take();
     songs_frame();
     set_log();
     list_fill(now);
