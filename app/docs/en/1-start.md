@@ -88,7 +88,7 @@ The button is lit while one of its pages shows.
 | LFO | LFO 1, LFO 2 |
 | SEL | MIX |
 | FX | FX, MASTER |
-| ARP | ARP |
+| ARP | ARP, ARP 2 (ARP 2 on LOW, LOOP, STAB and ATMOS) |
 | GLO | GLOBAL |
 
 | Control | What it does |

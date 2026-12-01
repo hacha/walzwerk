@@ -42,17 +42,20 @@
  *            2 MASTER the whole mix: K1 Filter (left low-pass, right high-pass), K2 Tone (dark .. bright), K3 Glue (a
  *                     compressor, up to breathing with the kick), K4 Width (mono .. wide, the lows kept); the keys as
  *                     FX's
- *   ARP               the track's pattern, as suits it. LOW, LOOP, STAB, ATMOS the notes: K1 Root, K2 Scale, K3 New
- *                     (turned: the selected track's notes made anew), K4 Range. The drums the rhythm: K1 New (a part
- *                     made anew in the song's style, or one near it), K2 Density (hits out or in where the groove
- *                     leans least or most), K3 Accent, K4 Vary (the last bar answering the first): each from the part
- *                     the track had when one was first turned, so turned back it is as it was
- *   GLO               K1 Tempo, K2 Swing, K3 Lights; the render's load. SAVE here keeps the settings
+ *   ARP      1 ARP    the track's pattern, as suits it. LOW, LOOP, STAB, ATMOS the notes: K1 Root, K2 Scale, K3 New
+ *                     (right: the selected track's notes made anew; left: the ones before, back to its own), K4
+ *                     Range. The drums the rhythm: K1 New (a part made anew in the song's style, or one near it), K2
+ *                     Density (hits out or in where the groove leans least or most), K3 Accent, K4 Vary (the last bar
+ *                     answering the first): each from the part the track had when one was first turned, so turned
+ *                     back it is as it was
+ *            2 ARP 2  LOW, LOOP, STAB, ATMOS only: their rhythm, as the drums' on ARP
+ *   GLO               K1 Tempo (in tenths), K2 BPM, K3 Lights, K4 Swing; the render's load. SAVE here keeps the
+ *                     settings
  * PRESETS: a song (U1..U8 the saved ones, then each style's), from the next phrase, a part at a time. SAVE: the song
  * as it plays into the U slot PRESETS shows (or the first empty one). REC tapped: from the next bar, one turn of the
  * selected track, the knobs turned are written as locks at each step (the keys on TRIG as steps); held, the track's
  * locks gone. PLAY: play or stop.
- * On EDIT, ENV, LFO, MIX and ARP the white keys play the selected track (stopped too). */
+ * On EDIT, ENV, LFO, MIX, ARP and ARP 2 the white keys play the selected track (stopped too). */
 #include <stddef.h>
 #include "fastmath.h"
 #include "wz.h"
@@ -436,12 +439,12 @@ static void user_scan(void)
 /* --------------------------------------------------------------------- UI --- */
 /* (ENV 2 and 3 last: the pages before keep their numbers; a button's pages follow each other in this order) */
 enum { PG_HOME, PG_AUTO, PG_TRIG, PG_STEP, PG_LOCK, PG_EDIT1, PG_EDIT2, PG_ENV, PG_LFO, PG_MIX, PG_FX, PG_ARP, PG_GLO,
-       PG_ENV2, PG_ENV3, PG_LANES, PG_LFO2, PG_MASTER, PG_ARC, NPAGE };
+       PG_ENV2, PG_ENV3, PG_LANES, PG_LFO2, PG_MASTER, PG_ARC, PG_ARP2, NPAGE };
 static const char *const PAGE_NAME[NPAGE] = {"HOME", "AUTO", "TRIG", "STEP", "LOCK", "EDIT 1", "EDIT 2", "ENV 1",
                                              "LFO 1", "MIX", "FX", "ARP", "GLOBAL", "ENV 2", "ENV 3", "LANES", "LFO 2",
-                                             "MASTER", "AUTO ARC"};
+                                             "MASTER", "AUTO ARC", "ARP 2"};
 static const uint8_t PAGE_BTN[NPAGE] = {B_HOME, B_HOME, B_SEQ, B_SEQ, B_SEQ, B_EDIT, B_EDIT, B_ENV, B_LFO, B_SEL, B_FX,
-                                        B_ARP, B_GLO, B_ENV, B_ENV, B_SEQ, B_LFO, B_FX, B_HOME};
+                                        B_ARP, B_GLO, B_ENV, B_ENV, B_SEQ, B_LFO, B_FX, B_HOME, B_ARP};
 
 static struct {
     int page, track, step, lane;         /* the page, the selected track, STEP's step, LOCK's lane */
@@ -456,6 +459,7 @@ static struct {
     int preset, preset_shown, preset_from;   /* PRESETS' song: chosen, and on screen (not yet taken); before it */
     uint32_t preset_at, list_until;      /* (when PRESETS last turned; its list on the page until) */
     int arp_range;
+    int arp_fell;                        /* ARP 2 left for a drum's ARP (a track chosen): ARP 2 on the next pitched */
     uint32_t unkept;                     /* FX: kept effects pressed alone, held until let go */
     uint32_t load_avg, load_peak, load_max, shown_at, part[WZ_NTRACK + 2];   /* (MAX: PEAK's highest since PLAY) */
     int play_wait;                       /* PLAY pressed while it plays: tapped (on its release) or held (STOP at the
@@ -727,7 +731,8 @@ static void par_text(int t, int p, int v, char *out)
         int_text(v, out);
 }
 
-static void part_knob_text(int k, char *out);   /* (ARP on a drum: below) */
+static void part_knob_text(int k, char *out);   /* (ARP on a drum, ARP 2: below) */
+static void notes_knob_text(char *out);         /* (ARP's NEW on a pitched track: below) */
 
 static const char *knob_label(int page, int k)
 {
@@ -739,7 +744,7 @@ static const char *knob_label(int page, int k)
         {"TIME", "FEEDBACK", "SIZE", "RUMBLE"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "BPM", "LIGHTS", "SWING"},
         {"ATTACK", "DECAY", "AMOUNT", "TARGET"}, {"ATTACK", "DECAY", "AMOUNT", "TARGET"},
         {"LANE 1", "LANE 2", "LANE 3", "LANE 4"}, {0}, {"FILTER", "TONE", "GLUE", "WIDTH"},
-        {"SHAPE", "HEIGHT", "", "MODE"}};
+        {"SHAPE", "HEIGHT", "", "MODE"}, {"NEW", "DENSITY", "ACCENT", "VARY"}};
     int p = knob_par(page, k);
     if (page == PG_LOCK) {             /* (a lane a knob: named by what it locks) */
         const int lp = sel_tr()->lock_par[k];
@@ -850,6 +855,9 @@ static void knob_text(int page, int k, char *out)
     case PG_FX * 4 + 1: int_text(wz.fxk[1], out); break;
     case PG_FX * 4 + 2: int_text(wz.fxk[2], out); break;
     case PG_FX * 4 + 3: int_text(wz.fxk[3], out); break;
+    case PG_ARP2 * 4 + 0: case PG_ARP2 * 4 + 1: case PG_ARP2 * 4 + 2: case PG_ARP2 * 4 + 3:
+        part_knob_text(k, out);
+        break;
     case PG_ARP * 4 + 0: case PG_ARP * 4 + 1: case PG_ARP * 4 + 2: case PG_ARP * 4 + 3:
         if (!pitched(ui.track))
             part_knob_text(k, out);
@@ -858,7 +866,7 @@ static void knob_text(int page, int k, char *out)
         else if (k == 1)
             text_cat(out, wz_scale_name(sel_song()->scale));
         else if (k == 2)
-            text_cat(out, "TURN");
+            notes_knob_text(out);
         else
             int_text(ui.arp_range + 1, out), text_cat(out, " OCT");
         break;
@@ -953,7 +961,7 @@ static void par_turn(int t, int p, int e)
     rec_turned(t, p, v);
 }
 
-/* ARP's NEW: the selected track's notes made anew, from the scale, within RANGE */
+/* ARP's NEW on a pitched track: the selected track's notes made anew, from the scale, within RANGE */
 static uint32_t arp_seed = 0x1234567u;
 static uint32_t arp_rnd(void)
 {
@@ -974,11 +982,11 @@ static void arp_new(void)
     wz_touched(ui.track);
 }
 
-/* ARP on a drum (KICK, CLAP, HAT, OPEN, RIDE, TOM, METAL): the rhythm. A track keeps the part it had when one of
- * these knobs first turned for it (its own), and each turn makes the part again from that: NEW another part (0: its
- * own), DENSITY places out or in, ACCENT the heavy places louder or quieter, VARY the last bar answering the first
- * (0: as it was). So turning back is always the way back. Changed elsewhere since (SEQ, REC, another song): its own
- * again from there. */
+/* ARP on a drum (KICK, CLAP, HAT, OPEN, RIDE, TOM, METAL), and ARP 2 on a pitched one: the rhythm. A track keeps the
+ * part it had when one of these knobs first turned for it (its own), and each turn makes the part again from that: NEW
+ * another part (0: its own), DENSITY places out or in, ACCENT the heavy places louder or quieter, VARY the last bar
+ * answering the first (0: as it was). So turning back is always the way back. Changed elsewhere since (SEQ, REC,
+ * another song, ARP's notes): its own again from there. */
 typedef struct {
     uint32_t made;                       /* the pattern as ARP last wrote it (a sum): anything else, a new own */
     const wz_song_t *song;
@@ -1093,6 +1101,10 @@ static int part_weight(int t, int i)   /* how much the groove leans on a step (0
     case T_HAT: return b == 2 ? 90 : b == 0 ? 55 : b == 3 ? 45 : 40;
     case T_OPEN: return b == 2 ? 100 : b == 3 ? 30 : b == 1 ? 22 : 12;
     case T_RIDE: return b == 2 ? 85 : b == 0 ? 70 : b == 3 ? 45 : 40;
+    case T_LOW: case T_STAB: return b == 2 ? 90 : b == 3 ? 50 : b == 1 ? 40 : 20;   /* (the offbeat; the beat, under
+                                                                                       * the kick, first out) */
+    case T_LOOP: return q == 0 ? 90 : b == 2 ? 70 : b == 0 ? 55 : b == 3 ? 45 : 35;
+    case T_ATMOS: return q == 0 ? 100 : q == 8 ? 70 : b == 0 ? 50 : 30;   /* (the bar's start, its middle) */
     default: return b == 3 ? 52 : b == 2 ? 48 : b == 1 ? 44 : 36;   /* (the tom, the metal: off the heavy places) */
     }
 }
@@ -1354,7 +1366,7 @@ static int part_idx(void)               /* NEW's turn on the selected track (0: 
     part_t *p = part_of(ui.track);
     return p ? p->idx : 0;
 }
-static void part_knob(int k, int e)    /* ARP on a drum: its rhythm */
+static void part_knob(int k, int e)    /* ARP on a drum, ARP 2: its rhythm */
 {
     part_t *p = part_take();
     const char *nm = wz_track_name(ui.track);
@@ -1442,6 +1454,89 @@ static void part_knob_text(int k, char *out)   /* the knobs' values: how far eac
     }
 }
 
+/* ARP's NEW on a pitched track (LOW, LOOP, STAB, ATMOS): the notes the track has when NEW first turns for it are its
+ * own; a notch right new notes, a notch left the ones before, back to its own (TURN); right again, the same ones again
+ * up to the newest, then new. The last NOTES_N - 1 made are kept (the oldest let go). Changed elsewhere since (SCALE,
+ * ARP 2, SEQ, REC, another song): its own again from there */
+enum { NOTES_N = 9 };
+typedef struct {
+    uint32_t made;                       /* the pattern as NEW last wrote it (a sum): anything else, a new own */
+    const wz_song_t *song;
+    uint16_t seed;
+    uint8_t gen;                         /* the slot's load it was taken in */
+    int8_t at, top;                      /* the notes the track has (0: its own), the newest kept */
+    uint16_t num[NOTES_N];               /* each one's number as shown: how many were made before it, and it */
+    int8_t note[NOTES_N][WZ_STEPS];
+} notes_t;
+static notes_t notes_kept[4];
+static notes_t *notes_slot(int t) { return &notes_kept[t == T_LOW ? 0 : t == T_LOOP ? 1 : t == T_STAB ? 2 : 3]; }
+static notes_t *notes_of(int t)        /* a pitched track's notes, while NEW's turns still hold for it (else none) */
+{
+    notes_t *n = notes_slot(t);
+    const wz_song_t *sg = &wz_song[wz_src[t] & 1u];
+    return pitched(t) && n->song == sg && n->seed == sg->seed && n->gen == song_gen[sg - wz_song] &&
+                   n->made == part_sum(trk(t))
+               ? n : 0;
+}
+static void notes_knob(int e)
+{
+    notes_t *n = notes_of(ui.track);
+    wz_track_t *tr = sel_tr();
+    const char *nm = wz_track_name(ui.track);
+    int i, j;
+    if (!n) {                          /* (its own: kept now) */
+        n = notes_slot(ui.track);
+        n->song = sel_song();
+        n->seed = sel_song()->seed;
+        n->gen = song_gen[sel_song() - wz_song];
+        n->at = n->top = 0;
+        n->num[0] = 0;
+        for (i = 0; i < WZ_STEPS; i++)
+            n->note[0][i] = tr->step[i].note;
+    }
+    if (e < 0)
+        n->at = (int8_t)(n->at > 0 ? n->at - 1 : 0);
+    else if (n->at < n->top)
+        n->at++;
+    else {                             /* (past the newest: new ones) */
+        if (n->top == NOTES_N - 1) {
+            for (j = 1; j < NOTES_N - 1; j++) {
+                n->num[j] = n->num[j + 1];
+                for (i = 0; i < WZ_STEPS; i++)
+                    n->note[j][i] = n->note[j + 1][i];
+            }
+            n->top--;
+        }
+        arp_seed += 7919u;
+        arp_new();
+        n->top++;
+        n->at = n->top;
+        n->num[n->at] = (uint16_t)(n->num[n->at - 1] < 999u ? n->num[n->at - 1] + 1u : 999u);
+        for (i = 0; i < WZ_STEPS; i++)
+            n->note[n->at][i] = tr->step[i].note;
+    }
+    for (i = 0; i < WZ_STEPS; i++)
+        tr->step[i].note = n->note[n->at][i];
+    wz_touched(ui.track);
+    n->made = part_sum(tr);
+    if (n->at) {
+        char t[16];
+        t[0] = 0;
+        text_cat(t, "NOTES ");
+        int_cat(t, n->num[n->at]);
+        app_say(nm, t);
+    } else
+        app_say(nm, "ITS OWN");
+}
+static void notes_knob_text(char *out)
+{
+    const notes_t *n = notes_of(ui.track);
+    if (n && n->at)
+        int_text(n->num[n->at], out);
+    else
+        text_cat(out, "TURN");
+}
+
 static void arp_knob(int k, int e)    /* ARP on a pitched track: the notes */
 {
     switch (k) {
@@ -1453,11 +1548,7 @@ static void arp_knob(int k, int e)    /* ARP on a pitched track: the notes */
             rescale(sel_song(), was, sel_song()->scale);
         break;
     }
-    case 2:
-        arp_seed += (uint32_t)(e > 0 ? 7919 : 104729);
-        arp_new();
-        app_say(wz_track_name(ui.track), "NEW NOTES");
-        break;
+    case 2: notes_knob(e); break;
     default: ui.arp_range = clampi(ui.arp_range + (e > 0 ? 1 : -1), 0, 2); break;
     }
 }
@@ -1667,7 +1758,10 @@ static void knob_turn(int k, int e)
         else
             part_knob(k, e);
         break;
-    case PG_GLO * 4 + 0: wz.bpm = (float)clampi((int)(wz.bpm + 0.5f) + e, 60, 180); break;
+    case PG_ARP2 * 4 + 0: case PG_ARP2 * 4 + 1: case PG_ARP2 * 4 + 2: case PG_ARP2 * 4 + 3: part_knob(k, e); break;
+    case PG_GLO * 4 + 0:               /* (in tenths: one a notch, faster when spun) */
+        wz.bpm = (float)clampi((int)(wz.bpm * 10.0f + 0.5f) + spun(e, pace, 16), 600, 1800) * 0.1f;
+        break;
     case PG_GLO * 4 + 1: wz.tempo_hold = e > 0; break;   /* (AUTO, HOLD) */
     case PG_GLO * 4 + 2: set.lights = (uint8_t)clampi(set.lights + (e > 0 ? 1 : -1), 0, 2); break;
     default: break;
@@ -1895,6 +1989,11 @@ static void seq_fit(void)
 static void select_track(int t)
 {
     ui.track = (t % WZ_NTRACK + WZ_NTRACK) % WZ_NTRACK;
+    if (ui.page == PG_ARP2 && !pitched(ui.track))   /* (a drum has one ARP page, its rhythm: there, and back to
+                                                       * ARP 2 on the next pitched track) */
+        ui.page = PG_ARP, ui.arp_fell = 1;
+    else if (ui.page == PG_ARP && ui.arp_fell && pitched(ui.track))
+        ui.page = PG_ARP2, ui.arp_fell = 0;
     seq_fit();
 }
 
@@ -2002,7 +2101,7 @@ static void key_down(uint32_t key, int vel)
         }
         break;
     case PG_EDIT1: case PG_EDIT2: case PG_ENV: case PG_ENV2: case PG_ENV3: case PG_LFO: case PG_LFO2: case PG_MIX:
-    case PG_ARP: case PG_LANES:
+    case PG_ARP: case PG_ARP2: case PG_LANES:
         audition(w, vel);
         break;
     default: break;
@@ -2027,8 +2126,14 @@ static void page_to(int p)             /* (a new page: no value white from the l
 {
     int k;
     ui.page = p;
+    ui.arp_fell = 0;
     for (k = 0; k < 4; k++)
         ui.turned_at[k] = plat_ms() - 1000u;
+}
+
+static int page_here(int p, int b)    /* a page of button b, for the selected track (ARP 2: a pitched one's) */
+{
+    return PAGE_BTN[p] == b && (p != PG_ARP2 || pitched(ui.track));
 }
 
 static void goto_button(int b)
@@ -2036,11 +2141,11 @@ static void goto_button(int b)
     int p, first = -1, cur = ui.page;
     if (PAGE_BTN[cur] == b) {          /* again: its next page */
         for (p = cur + 1; p < NPAGE && first < 0; p++)
-            if (PAGE_BTN[p] == b)
+            if (page_here(p, b))
                 first = p;
     }
     for (p = 0; p < NPAGE && first < 0; p++)
-        if (PAGE_BTN[p] == b)
+        if (page_here(p, b))
             first = p;
     if (first >= 0 && first != cur) {
         if (PAGE_BTN[cur] == B_FX && b != B_FX)   /* (leaving FX and MASTER: the held effects let go; the kept ones
@@ -2069,7 +2174,7 @@ static void page_step(int d)           /* OCT-/+: the button's other pages, on e
 {
     int p;
     for (p = (ui.page + d + NPAGE) % NPAGE; p != ui.page; p = (p + d + NPAGE) % NPAGE)   /* (past the end: round) */
-        if (PAGE_BTN[p] == PAGE_BTN[ui.page]) {
+        if (page_here(p, PAGE_BTN[ui.page])) {
             page_to(p);
             if (ann_on())
                 ann_say(PAGE_NAME[p], 0, ANN_NOW);
@@ -3717,7 +3822,7 @@ static void draw_arc(void)
     cv_text(AR_X0 + (AR_W - text_w(&FONT_T, t)) / 2, AR_Y1 + 10, &FONT_T, t, C_ORANGE);
 }
 
-/* ARP on a drum: its bars, one row each (the last, VARY's, in orange), each step's height its velocity */
+/* ARP on a drum, ARP 2: its bars, one row each (the last, VARY's, in orange), each step's height its velocity */
 static void draw_part(void)
 {
     const wz_track_t *tr = sel_tr();
@@ -3998,6 +4103,7 @@ static void draw_main(uint32_t now)
         else
             draw_part();
         break;
+    case PG_ARP2: draw_part(); break;
     default: draw_glo(); break;
     }
     cv_blit(0, 32);
@@ -4151,7 +4257,7 @@ static void draw_knobs(uint32_t now)
     char t[24];
     cv_begin(240, 64, C_BLACK);
     for (p = 0; p < NPAGE; p++)
-        if (PAGE_BTN[p] == PAGE_BTN[ui.page]) {
+        if (page_here(p, PAGE_BTN[ui.page])) {
             if (p == ui.page)
                 at = n;
             n++;
@@ -4745,6 +4851,8 @@ int app_expect(const char *what, int *got)
         *got = part_of(ui.track) ? part_of(ui.track)->vary_got : 0;
     else if (!strcmp(what, "newidx"))
         *got = part_idx();
+    else if (!strcmp(what, "notesat"))    /* ARP's NEW on a pitched track: the notes' number shown (0: its own) */
+        *got = notes_of(ui.track) && notes_of(ui.track)->at ? notes_of(ui.track)->num[notes_of(ui.track)->at] : 0;
     else if (!strcmp(what, "latch"))
         *got = (int)wz.fx_latch;
     else if (!strcmp(what, "mute"))

@@ -56,7 +56,7 @@ HOME のレーンは画面の中心です。11のトラックにひとつずつ�
 | LFO | LFO 1、LFO 2 |
 | SEL | MIX |
 | FX | FX、MASTER |
-| ARP | ARP |
+| ARP | ARP、ARP 2（ARP 2 は LOW、LOOP、STAB、ATMOS のとき） |
 | GLO | GLOBAL |
 
 | 操作 | 働き |

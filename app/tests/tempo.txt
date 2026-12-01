@@ -1,17 +1,30 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# GLO's TEMPO (K1) from 60: NEXT's move glides up from there to the song's own. GLO's BPM (K2): AUTO, a move glides
-# to the next song's own tempo; HOLD, only TEMPO moves it. HYP-11 (130) turned down to 110 and held: NEXT's song
-# comes in at 110 (its own still 130); AUTO again: no change at once, the next NEXT back to 130. Held, a PRESETS take
-# while playing and a load while stopped keep the tempo (AUTO: the song's own). AUTO PLAY held at 100: its songs' own
-# tempos go on along the arc (~130) under it; let go, the next move glides back to them
+# GLO's TEMPO (K1) in tenths, one a notch, faster spun (a spin: the notches exactly, then the time the turn would take).
+# From 60: NEXT's move glides up from there to the song's own. GLO's BPM (K2): AUTO, a move glides to the next song's
+# own tempo; HOLD, only TEMPO moves it. HYP-11 (130) turned down to 110 and held: NEXT's song comes in at 110 (its own
+# still 130); AUTO again: no change at once, the next NEXT back to 130. Held, a PRESETS take while playing and a load
+# while stopped keep the tempo (AUTO: the song's own). AUTO PLAY held at 100: its songs' own tempos go on along the arc
+# (~130) under it; let go, the next move glides back to them
 wait 2500
 preset HYP-11
 wait 2500
 tap PLAY
 wait 3000
 tap GLO
-turn K1 -100
+spin K1 -1000
+wait 8000
+expect bpm10 600
+turn K1 1
+expect bpm10 601
+turn K1 3
+expect bpm10 604
+turn K1 -4
+expect bpm10 600
+turn K1 40 10
+expect bpm10 >800
+spin K1 -1000
+wait 3000
 expect bpm10 600
 tap HOME
 tapkey w3
@@ -34,7 +47,8 @@ tap GLO
 expect page 12
 expect hold 0
 expect bpm10 1300
-turn K1 -20
+spin K1 -200
+wait 1600
 expect bpm10 1100
 turn K2 1
 expect hold 1
@@ -58,7 +72,8 @@ wait 120000
 expect moving 0
 expect bpm10 1300
 tap GLO
-turn K1 -20
+spin K1 -200
+wait 1600
 turn K2 1
 expect hold 1
 expect bpm10 1100
@@ -86,7 +101,8 @@ tap HOME
 turn K4 1
 expect mode 2
 tap GLO
-turn K1 -30
+spin K1 -300
+wait 2400
 turn K2 1
 expect hold 1
 expect bpm10 1000

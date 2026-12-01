@@ -1072,9 +1072,9 @@ void wz_gen(wz_song_t *s, int style, int root, int bpm10, uint32_t seed)
             set(&s->tr[t], P_PAN, s->tr[t].par[P_PAN] + rn(-8, 8));
 }
 
-/* one track's part made anew in a style and a scale (ARP's NEW on a drum): into out, the whole track as the
- * generator makes it (the caller keeps the pattern and its locks, not the sound). HAT, OPEN and RIDE are made
- * together; the other two are dropped. The same arguments make the same part. */
+/* one track's part made anew in a style and a scale (ARP's NEW on a drum, ARP 2's on a pitched track): into out, the
+ * whole track as the generator makes it (the caller keeps the pattern and its locks, not the sound). HAT, OPEN and
+ * RIDE are made together; the other two are dropped. The same arguments make the same part. */
 void wz_gen_part(wz_track_t *out, int style, int scale, int t, uint32_t seed)
 {
     static wz_track_t hx[3];

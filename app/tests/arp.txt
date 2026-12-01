@@ -2,7 +2,8 @@
 # Copyright (C) 2026 hacha
 # ARP on a drum: each knob turned back gives the part as it was (NEW, DENSITY, ACCENT, VARY), each track keeping its
 # own; an edit elsewhere makes the part as it is its own; DENSITY puts the kick's ghosts in before the offbeats; a
-# clap only on the backbeat has nothing for ACCENT to shape; NEW on a part a style leaves out still gives hits
+# clap only on the backbeat has nothing for ACCENT to shape; NEW on a part a style leaves out still gives hits. A
+# pitched track's ARP 2, the same; its ARP's NEW back and forth through the notes it made
 preset HYP-15
 wait 2500
 tap ARP
@@ -108,8 +109,8 @@ tapkey b6
 turn K2 1
 turn K2 -1
 expect patsum 275328
-# ARP's notes move SEQ's window as SEQ's pages do (SELECT); OCT turns no window anywhere: the button's pages (ARP has
-# one); on a drum SELECT leaves the window
+# ARP's notes move SEQ's window as SEQ's pages do (SELECT); OCT turns no window anywhere: the button's pages (on a
+# pitched track ARP and ARP 2, where SELECT leaves the window); on a drum SELECT leaves the window
 gen 0 7
 tapkey b1
 tap HOME
@@ -122,12 +123,14 @@ turn SELECT 1
 expect win 1
 tap OCT+
 expect win 1
+expect page 19
+turn SELECT 2
+expect win 1
+tap OCT-
+expect win 1
 expect page 11
 turn SELECT 2
 expect win 3
-tap OCT-
-expect win 3
-expect page 11
 turn SELECT -1
 expect win 2
 tap HOME
@@ -140,3 +143,88 @@ expect win 0
 tap ARP
 turn SELECT 1
 expect win 0
+# a pitched track has two pages: ARP its notes, ARP 2 its rhythm (ARP pressed again, OCT round), as a drum's ARP: each
+# knob turned back gives the part as it was. A drum has ARP alone. A drum chosen on ARP 2: its ARP (the rhythm), and
+# the next pitched track ARP 2 again (a page chosen meanwhile: not)
+gen 0 7
+tapkey b8
+tap HOME
+tap ARP
+expect page 11
+tap ARP
+expect page 19
+expect len 14
+expect hits 4
+expect patsum 234871
+turn K2 -2
+expect hits 2
+turn K2 2
+expect patsum 234871
+turn K1 1
+expect newidx 1
+turn K1 -1
+expect newidx 0
+expect patsum 234871
+tap OCT+
+expect page 11
+tap OCT+
+expect page 19
+tapkey b0
+expect page 11
+tapkey b3
+expect page 11
+tapkey b1
+expect page 19
+tapkey b0
+tap ARP
+expect page 11
+tap OCT+
+expect page 11
+tap HOME
+tap ARP
+tapkey b8
+expect page 11
+# ARP's NEW on a pitched track: right new notes, left the ones before, back to its own (TURN); right again the same
+# ones up to the newest; the last 8 made kept. Turned on ARP 2 meanwhile: the notes as they are its own, and the
+# rhythm as it is ARP 2's own after NEW
+expect notesat 0
+expect notesum 10006
+turn K3 1
+expect notesat 1
+expect notesum 9994
+turn K3 1
+expect notesat 2
+expect notesum 9980
+turn K3 -1
+expect notesat 1
+expect notesum 9994
+turn K3 1
+expect notesat 2
+expect notesum 9980
+turn K3 -3
+expect notesat 0
+expect notesum 10006
+turn K3 10
+expect notesat 10
+turn K3 -7
+expect notesat 3
+turn K3 -1
+expect notesat 0
+expect notesum 10006
+turn K3 2
+expect notesat 4
+tap ARP
+turn K2 1
+tap OCT-
+expect notesat 0
+expect notesum 10025
+turn K3 -1
+expect notesat 0
+expect notesum 10025
+tap ARP
+turn K1 1
+expect newidx 1
+tap OCT-
+turn K3 1
+tap OCT+
+expect newidx 0
