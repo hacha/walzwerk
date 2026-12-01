@@ -303,6 +303,10 @@ static void old_widen(wz_song_t *s, int np)
             dst[i] = (uint8_t)wz_par_default(t, i);
     }
 }
+static int bin(int v, int n);
+static int place_step(int v, int n, int e);
+/* an LFO goal saved in the eight places of song form 5 and before, in its place of the eleven */
+static uint8_t goal_of8(uint8_t v) { return (uint8_t)place_step(0, WZ_NLDEST, bin(v, 8)); }
 static int user_load(int u, wz_song_t *s)
 {
     uint8_t *p = (uint8_t *)s;
@@ -366,6 +370,22 @@ static int user_load(int u, wz_song_t *s)
                         for (i = 0; i < WZ_STEPS; i++)
                             a->lock[k][i] = WZ_NOLOCK;
                     }
+            }
+        }
+    }
+    if (s->ver < 6) {                  /* (saved with the LFOs' eight goals: each in its place of the eleven, a lane's
+                                        * steps too) */
+        int t, k, i, g;
+        for (t = 0; t < WZ_NTRACK; t++) {
+            wz_track_t *a = &s->tr[t];
+            for (g = 0; g < 2; g++) {
+                const int p = g ? P_LDEST2 : P_LDEST;
+                a->par[p] = goal_of8(a->par[p]);
+                for (k = 0; k < WZ_NLOCK; k++)
+                    if (a->lock_par[k] == p)
+                        for (i = 0; i < WZ_STEPS; i++)
+                            if (a->lock[k][i] != WZ_NOLOCK)
+                                a->lock[k][i] = goal_of8(a->lock[k][i]);
             }
         }
     }
@@ -618,7 +638,6 @@ static void rescale(wz_song_t *s, int from, int to)
 /* ------------------------------------------------------------- the knobs --- */
 static const char *const MODE_NAME[WZ_NMODE] = {"MANUAL", "FLOW", "AUTO"};
 static const char *const SHAPE_NAME[WZ_NLSHAPE] = {"SINE", "TRI", "DOWN", "UP", "SQUARE", "RANDOM"};
-static const char *const DEST_NAME[WZ_NLDEST] = {"TONE", "DECAY", "PITCH", "LEVEL", "PAN", "ECHO", "MOD", "DRIVE"};
 static const char *const RATE_NAME[9] = {"1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS", "4 BARS", "8 BARS",
                                          "16 BARS"};
 static const char *const LEN_NAME[WZ_NLEN] = {"30 MIN", "45 MIN", "60 MIN", "90 MIN", "120 MIN", "ENDLESS"};
@@ -684,6 +703,23 @@ static int place_step(int v, int n, int e)
         w--;
     return w;
 }
+/* track t's value p (n places) moved e places: the LFOs' goals the track has not passed over (RES, WAVE) */
+static int par_step(int t, int p, int v, int n, int e)
+{
+    const int b = bin(v, n), s = e < 0 ? -1 : 1;
+    int c = b, left = e < 0 ? -e : e;
+    if (p != P_LDEST && p != P_LDEST2)
+        return place_step(v, n, e);
+    while (left-- > 0) {
+        int d = c + s;
+        while (d >= 0 && d < n && !wz_lfo_has(t, d))
+            d += s;
+        if (d < 0 || d >= n)
+            break;
+        c = d;
+    }
+    return place_step(v, n, c - b);
+}
 
 /* K1 TIME's place as the engine reads it (v * 6 / 101, not bin()'s), and the value e places on: the middle of that place */
 static int echo_bin(int v) { return clampi(v * 6 / 101, 0, 5); }
@@ -705,7 +741,7 @@ static void par_text(int t, int p, int v, char *out)
     else if (p == P_LSHAPE || p == P_LSHAPE2)
         text_cat(out, SHAPE_NAME[bin(v, 6)]);
     else if (p == P_LDEST || p == P_LDEST2)
-        text_cat(out, DEST_NAME[bin(v, 8)]);
+        text_cat(out, wz_lfo_goal(t, bin(v, WZ_NLDEST)));
     else if (p == P_PAN) {
         if (v == 50)
             text_cat(out, "C");
@@ -1567,7 +1603,7 @@ static void knob_turn(int k, int e)
     if (p >= 0) {                      /* a track's value: a choice a place a notch, the rest faster when spun */
         const int n = par_places(ui.track, p);
         if (n)
-            e = place_step(tr->par[p], n, e) - tr->par[p];
+            e = par_step(ui.track, p, tr->par[p], n, e) - tr->par[p];
         else
             e = spun(e, pace, 4);
         par_turn(ui.track, p, e);
@@ -1703,11 +1739,13 @@ static void knob_turn(int k, int e)
             if (v == WZ_NOLOCK) {
                 if (e > 0)
                     tr->lock[k][ui.step] =
-                        (uint8_t)(n ? place_step(tr->par[lp], n, e) : clampi(tr->par[lp] + spun(e, pace, 4), 0, 100));
+                        (uint8_t)(n ? par_step(ui.track, lp, tr->par[lp], n, e)
+                                    : clampi(tr->par[lp] + spun(e, pace, 4), 0, 100));
             } else if ((n ? bin(v, n) : v) == 0 && e < 0)
                 tr->lock[k][ui.step] = WZ_NOLOCK;
             else
-                tr->lock[k][ui.step] = (uint8_t)(n ? place_step(v, n, e) : clampi(v + spun(e, pace, 4), 0, 100));
+                tr->lock[k][ui.step] =
+                    (uint8_t)(n ? par_step(ui.track, lp, v, n, e) : clampi(v + spun(e, pace, 4), 0, 100));
         }
         break;
     }
@@ -2375,6 +2413,7 @@ static uint16_t lane_ground(int t) { return mix565(C_LANE, TEMPER[GROUP[t]], 30)
 #define C_NAME_OUT RGB(54, 58, 65)
 #define C_THIN RGB(134, 100, 90)
 
+enum { HOLD_W = 11 };                  /* (the header's padlock and its gap) */
 static void draw_header(uint32_t now)
 {
     char t[24];
@@ -2390,7 +2429,8 @@ static void draw_header(uint32_t now)
         int32_t left, rx;              /* (where the left's names end, where the right's mode begins) */
         head_songs(&s, &o);
         int_text((int32_t)(wz_st.bpm_now + 0.5f), t);
-        rx = 232 - text_w(&FONT_B, t) - 6 - text_w(&FONT_T, rec.state ? "REC" : MODE_NAME[wz.mode]);
+        rx = 232 - text_w(&FONT_B, t) - (wz.tempo_hold ? HOLD_W : 0) - 6 -
+             text_w(&FONT_T, rec.state ? "REC" : MODE_NAME[wz.mode]);
         x = cv_text(8, 7, &FONT_B, s->name[0] ? s->name : "WALZWERK", wz.playing ? C_ORANGE : C_LABEL);
         left = x;
         if (o) {                       /* the next song's name, small: coming in (blinking), or dim while it waits for
@@ -2414,6 +2454,14 @@ static void draw_header(uint32_t now)
         }
         x = 232 - text_w(&FONT_B, t);
         cv_text(x, 7, &FONT_B, t, C_HOT);
+        if (wz.tempo_hold) {           /* GLO's BPM on HOLD: a padlock before the tempo (the rest moved left of it) */
+            x -= HOLD_W;
+            cv_rect(x + 1, 11, 4, 1, C_ORANGE);   /* (its shackle) */
+            cv_rect(x, 12, 1, 3, C_ORANGE);
+            cv_rect(x + 5, 12, 1, 3, C_ORANGE);
+            cv_rect(x - 1, 15, 8, 6, C_ORANGE);   /* (its body, a keyhole) */
+            cv_rect(x + 2, 17, 2, 2, C_BLACK);
+        }
         if (rec.state)                 /* REC: armed (blinking) or taking */
             cv_text(x - 6 - text_w(&FONT_T, "REC"), 11, &FONT_T, "REC",
                     rec.state == 2 || (now / 250u) & 1u ? C_ORANGE : C_EMBER);
@@ -3109,8 +3157,11 @@ static void draw_gauges(uint32_t now, int y0)
         if (p == P_LSHAPE || p == P_LDEST || p == P_LSHAPE2 || p == P_LDEST2) {   /* a choice: its places, the
                                                                                      * chosen one lit */
             int n = p == P_LSHAPE || p == P_LSHAPE2 ? WZ_NLSHAPE : WZ_NLDEST, at = bin(v, n), i, w = (110 + 2) / n;
-            for (i = 0; i < n; i++)
-                cv_rect(76 + i * w, y + 3, w - 2, 6, i == at ? (hot ? C_HOT : C_ORANGE) : C_LANE);
+            for (i = 0; i < n; i++)    /* (a goal the track has not: a dash) */
+                if (n == WZ_NLDEST && i != at && !wz_lfo_has(ui.track, i))
+                    cv_rect(76 + i * w, y + 5, w - 2, 2, C_LANE);
+                else
+                    cv_rect(76 + i * w, y + 3, w - 2, 6, i == at ? (hot ? C_HOT : C_ORANGE) : C_LANE);
         } else
             draw_bar(76, y + 3, 110, 6, v, 100, hot ? heat(210 + v / 2) : heat(70 + v * 140 / 100));
         knob_text(ui.page, k, t);
@@ -3285,14 +3336,16 @@ static void draw_env(uint32_t now)
 static void draw_lfo(int w)
 {
     const wz_track_t *tr = sel_tr();
-    int i, j;
+    int i, j, py;                      /* (py: the last dot's y, to join the next to it) */
     cv_rect(20, 51, 200, 1, C_FAINT);
     for (j = 1; j >= 0; j--) {         /* (the other first: this one over it) */
         const int base = (w ^ j) ? P_LRATE2 : P_LRATE, shape = bin(tr->par[base + 1], 6), depth = tr->par[base + 3];
         if (j && !depth)
             continue;
+        py = 0;
         for (i = 0; i < 200; i++) {
             float ph = (float)(i % 50) / 50.0f, v;
+            int y, lo, hi, yy;
             if (j && i % 3)
                 continue;
             switch (shape) {
@@ -3303,8 +3356,17 @@ static void draw_lfo(int w)
             case LS_SQUARE: v = ph < 0.5f ? 1.0f : -1.0f; break;
             default: v = (float)(((i / 12) * 7919) % 200 - 100) * 0.01f; break;
             }
-            cv_rect(20 + i, 50 - (int)(v * 16.0f * (0.15f + 0.85f * (float)depth * 0.01f)), j ? 2 : 1, 2,
-                    j ? C_STEEL : heat(140 + depth));
+            y = 50 - (int)(v * 16.0f * (0.15f + 0.85f * (float)depth * 0.01f));
+            if (!i)
+                py = y;
+            lo = y < py ? y : py;
+            hi = y < py ? py : y;
+            if (j)                     /* (dotted, turning its corners: a dot every 3 down the jump) */
+                for (yy = lo; yy <= hi; yy += 3)
+                    cv_rect(20 + i, yy, 2, 2, C_STEEL);
+            else                       /* (joined: the filled run from the last dot) */
+                cv_rect(20 + i, lo, 1, hi - lo + 2, heat(140 + depth));
+            py = y;
         }
     }
 }
@@ -4137,7 +4199,7 @@ static void intro_band(uint32_t t)
 {
     const float ang = (float)t * 0.0055f;
     const int32_t front = in_front(t), slab = t < 300u ? -200 : (int32_t)((t - 300u) / 5u) - 40,
-                  strip = t < IN_BITE ? 120 : 120 + (int32_t)((t - IN_BITE) / 5u);
+                  strip = t < IN_BITE ? 120 : 120 + (int32_t)((t - IN_BITE) * 2u / 5u);   /* (out twice as fast) */
     const int glow = t < IN_TOUCH ? 0 : t < IN_TOUCH + 240u ? (int)((t - IN_TOUCH) * 255u / 240u) : 255;
     const char *const NAME = "WALZWERK";
     int32_t x, i, nx;
@@ -4156,9 +4218,10 @@ static void intro_band(uint32_t t)
     in_roll(IN_GAP - 2 - IN_R, -ang, 0, glow);   /* (the upper anticlockwise, the lower clockwise: at the bite both */
     in_roll(IN_GAP + 2 + IN_R, ang, 1, glow);    /* faces move right, carrying the strip out) */
     if (slab > 104) {                  /* (the bite: a white-hot glow, as far as the steel has come) */
+        const int32_t reach = slab < 120 ? slab : strip;
         int32_t dy;
         for (dy = -5; dy <= 5; dy++) {
-            const int32_t hw = 14 - dy * dy / 2, x0 = 121 - hw / 2, x1 = x0 + hw < slab ? x0 + hw : slab;
+            const int32_t hw = 14 - dy * dy / 2, x0 = 121 - hw / 2, x1 = x0 + hw < reach ? x0 + hw : reach;
             if (x1 > x0)
                 in_rect(x0, IN_GAP + dy, x1 - x0, 1, heat(255 - (dy < 0 ? -dy : dy) * 30));
         }
@@ -4750,6 +4813,8 @@ int app_expect(const char *what, int *got)
         const int p = knob_par(ui.page, what[5] - '0'), n = p >= 0 ? par_places(ui.track, p) : 0;
         *got = n ? bin(sel_tr()->par[p], n) : -1;
     }
+    else if (!strcmp(what, "ldest"))      /* the track's LFO 1 goal (LD_*), as the engine reads it */
+        *got = bin(sel_tr()->par[P_LDEST], WZ_NLDEST);
     else if (!strcmp(what, "echo"))       /* FX's K1 TIME: its place as the engine reads it, and its value (echov) */
         *got = echo_bin(wz.fxk[0]);
     else if (!strcmp(what, "echov"))

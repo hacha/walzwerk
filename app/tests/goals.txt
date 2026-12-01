@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# The LFOs' goals (K3 DEST): eleven, TONE .. DRIVE, then REVERB, RES, WAVE; a track without RES or WAVE passes them
+# over (HAT: RES, no WAVE, so RES is its last; KICK: neither, REVERB its last; LOW and METAL: both, METAL's WAVE its
+# INDEX); a spin goes as far as it can
+wait 2500
+tapkey b3
+tap LFO
+expect page 8
+spin K3 -20
+wait 1500
+expect ldest 0
+turn K3 8
+expect ldest 8
+turn K3 1
+expect ldest 9
+turn K3 1
+expect ldest 9
+turn K3 -1
+expect ldest 8
+tapkey b0
+spin K3 -20
+wait 1500
+turn K3 9
+expect ldest 8
+turn K3 1
+expect ldest 8
+turn K3 -1
+expect ldest 7
+tapkey b1
+spin K3 20
+wait 1500
+expect ldest 10
+turn K3 -1
+expect ldest 9
+tapkey b7
+spin K3 20
+wait 1500
+expect ldest 10
+shot goals_metal.png
+tapkey b3
+spin K3 20
+wait 1500
+expect ldest 9
+shot goals_hat.png
+expect nonfinite 0

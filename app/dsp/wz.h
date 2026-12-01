@@ -34,7 +34,8 @@ enum {
     P_LRATE2, P_LSHAPE2, P_LDEST2, P_LDEPTH2,   /* LFO 2: as LFO 1's (on the same goal, the two add) */
     WZ_NPAR
 };
-enum { LD_TONE, LD_DECAY, LD_PITCH, LD_LEVEL, LD_PAN, LD_ECHO, LD_MOD, LD_DRIVE, WZ_NLDEST };   /* the LFOs' goals */
+enum { LD_TONE, LD_DECAY, LD_PITCH, LD_LEVEL, LD_PAN, LD_ECHO, LD_MOD, LD_DRIVE, LD_REVERB, LD_RES, LD_WAVE,
+       WZ_NLDEST };                    /* the LFOs' goals (RES and WAVE: not on every track, wz_lfo_has) */
 enum { LS_SINE, LS_TRI, LS_DOWN, LS_UP, LS_SQUARE, LS_RANDOM, WZ_NLSHAPE };
 
 typedef struct {
@@ -60,7 +61,7 @@ enum { SC_MINOR, SC_PHRYGIAN, SC_DORIAN, SC_HARMONIC, SC_PENTA, WZ_NSCALE };
 #define WZ_SONG_MAGIC 0x33575A57u      /* "WZW3": form 5, each track's values 31 (an older build finds no song) */
 #define WZ_SONG_MAGIC_V3 0x32575A57u   /* "WZW2": forms 3..4, 27 values a track */
 #define WZ_SONG_MAGIC_V2 0x31575A57u   /* "WZW1": forms 0..2, 20 values a track */
-#define WZ_SONG_VER 5                  /* 5: LFO 2 (P_LRATE2..); 4: the ENVs' VELs gone, ENV 2's and 3's ATTACK in
+#define WZ_SONG_VER 6                  /* 6: the LFOs' goals eleven (were eight); 5: LFO 2 (P_LRATE2..); 4: the ENVs' VELs gone, ENV 2's and 3's ATTACK in
                                         * their places; 3: ENV 2's target, ENV 3, the velocities (P_FREE..); 2: ATMOS's
                                         * SOURCE on past the saws, to the pad and glass (1: 0..100 noise .. saws; 0:
                                         * AIR) */
@@ -203,6 +204,9 @@ const char *wz_style_name(int s);
 const char *wz_scale_name(int s);
 const char *wz_fx_name(int i);
 int wz_tone_par(int t);                /* the parameter LD_TONE moves (the track's filter or brightness) */
+int wz_lfo_has(int t, int d);          /* track t's LFOs can go to goal d (RES: those with one; WAVE: LOW, METAL, LOOP,
+                                        * STAB) */
+const char *wz_lfo_goal(int t, int d);   /* goal d's name on track t (WAVE: METAL's INDEX) */
 
 /* a track's envelopes as its voice plays them (ENV's pictures): from its values (0..100) */
 typedef struct {

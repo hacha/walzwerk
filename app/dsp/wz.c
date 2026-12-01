@@ -81,6 +81,23 @@ static const uint8_t TONE_PAR[WZ_NTRACK] = {P_E3, P_E1, P_E0, P_E0, P_E0, P_E0, 
 static const uint8_t DRIVE_PAR[WZ_NTRACK] = {P_E1, P_E3, P_E3, P_E5, P_E5, P_E5, P_E3, P_E6, P_E3, P_E6, P_E7};
 static const int8_t SPREAD_PAR[WZ_NTRACK] = {-1, -1, -1, P_E6, P_E6, P_E6, P_E5, P_E7, -1, P_E5, -1};
 int wz_tone_par(int t) { return t >= 0 && t < WZ_NTRACK ? TONE_PAR[t] : 0; }
+/* what the LFOs' RES and WAVE move (NO_PAR: the track has none) */
+#define NO_PAR 0xFFu
+static const uint8_t RES_PAR[WZ_NTRACK] = {NO_PAR, P_E2, NO_PAR, P_E2, P_E2, P_E2, NO_PAR, P_E5, P_E2, P_E2, P_E3};
+static const uint8_t WAVE_PAR[WZ_NTRACK] = {NO_PAR, P_E0, NO_PAR, NO_PAR, NO_PAR, NO_PAR, NO_PAR, P_E2, P_E0, P_E7,
+                                            NO_PAR};
+int wz_lfo_has(int t, int d)
+{
+    if (t < 0 || t >= WZ_NTRACK || d < 0 || d >= WZ_NLDEST)
+        return 0;
+    return d == LD_RES ? RES_PAR[t] != NO_PAR : d == LD_WAVE ? WAVE_PAR[t] != NO_PAR : 1;
+}
+const char *wz_lfo_goal(int t, int d)
+{
+    static const char *const N[WZ_NLDEST] = {"TONE", "DECAY", "PITCH", "LEVEL", "PAN",  "ECHO",
+                                             "MOD",  "DRIVE", "REVERB", "RES", "WAVE"};
+    return d < 0 || d >= WZ_NLDEST ? "" : d == LD_WAVE && t == T_METAL ? "INDEX" : N[d];
+}
 
 /* each track's sound as it begins (gen.c moves it per song) */
 static const uint8_t DEF[WZ_NTRACK][P_LRATE2] = {   /* (LFO 2 begins as LFO 1: still) */
@@ -628,22 +645,29 @@ static void params(void)
             float ph = ((float)(s16 % per) + frac) / (float)per;
             lfo = lfo_value(0, t, clamp((int)(raw[P_LSHAPE] * 5.99f), 0, 5), ph, s16 / per);
             depth = raw[P_LDEPTH];
-            dest = clamp((int)(raw[P_LDEST] * 7.99f), 0, WZ_NLDEST - 1);
+            dest = clamp((int)(raw[P_LDEST] * ((float)WZ_NLDEST - 0.01f)), 0, WZ_NLDEST - 1);
             if (raw[P_LDEPTH2] > 0.0f) {
                 per = LFO_SIXTEENTHS[clamp((int)(raw[P_LRATE2] * 8.99f), 0, 8)];
                 ph = ((float)(s16 % per) + frac) / (float)per;
                 lfo2 = lfo_value(1, t, clamp((int)(raw[P_LSHAPE2] * 5.99f), 0, 5), ph, s16 / per);
                 depth2 = raw[P_LDEPTH2];
-                dest2 = clamp((int)(raw[P_LDEST2] * 7.99f), 0, WZ_NLDEST - 1);
+                dest2 = clamp((int)(raw[P_LDEST2] * ((float)WZ_NLDEST - 0.01f)), 0, WZ_NLDEST - 1);
             }
         }
 /* the LFOs' push on goal D, each its depth times its value times k (the two on one goal add) */
 #define LFO_AT(D, k) ((dest == (D) ? (k) * depth * lfo : 0.0f) + (dest2 == (D) ? (k) * depth2 * lfo2 : 0.0f))
+/* a send's: from 0 up to the depth */
+#define LFO_UP(D) ((dest == (D) ? 0.5f * depth * (lfo + 1.0f) : 0.0f) + \
+                   (dest2 == (D) ? 0.5f * depth2 * (lfo2 + 1.0f) : 0.0f))
         for (k = 0; k < 8; k++)
             e->p[k] = raw[k];
         e->p[TONE_PAR[t]] = clampf(e->p[TONE_PAR[t]] + tone_off[t] + LFO_AT(LD_TONE, 0.5f), 0.0f, 1.0f);
         if (dest == LD_DRIVE || dest2 == LD_DRIVE)
             e->p[DRIVE_PAR[t]] = clampf(e->p[DRIVE_PAR[t]] + LFO_AT(LD_DRIVE, 0.5f), 0.0f, 1.0f);
+        if ((dest == LD_RES || dest2 == LD_RES) && RES_PAR[t] != NO_PAR)
+            e->p[RES_PAR[t]] = clampf(e->p[RES_PAR[t]] + LFO_AT(LD_RES, 0.5f), 0.0f, 1.0f);
+        if ((dest == LD_WAVE || dest2 == LD_WAVE) && WAVE_PAR[t] != NO_PAR)
+            e->p[WAVE_PAR[t]] = clampf(e->p[WAVE_PAR[t]] + LFO_AT(LD_WAVE, 0.5f), 0.0f, 1.0f);
         for (k = 0; k < 8; k++)
             wz_st.live[t][k] = (uint8_t)(e->p[k] * 100.0f + 0.5f);
         e->atk = raw[P_ATK];
@@ -679,13 +703,12 @@ static void params(void)
         pan = clampf((raw[P_PAN] - 0.5f) * 2.0f + LFO_AT(LD_PAN, 1.0f) + V[t].panj, -1.0f, 1.0f);
         e->gl = lv * (pan > 0.0f ? 1.0f - pan : 1.0f);
         e->gr = lv * (pan < 0.0f ? 1.0f + pan : 1.0f);
-        e->ge = lv * clampf(raw[P_ECHO] * raw[P_ECHO] + (dest == LD_ECHO ? 0.5f * depth * (lfo + 1.0f) : 0.0f) +
-                                (dest2 == LD_ECHO ? 0.5f * depth2 * (lfo2 + 1.0f) : 0.0f) +
-                                send_add[t] + throw_ + (t >= T_CLAP && t != T_HAT ? dub : 0.0f), 0.0f, 1.2f);
-        e->gv = lv * clampf(raw[P_REVERB] * raw[P_REVERB] + wash + grab, 0.0f, 1.2f);
-        if (t <= T_LOW) {              /* (no throws and washes into the low end: the mud) */
-            e->ge = lv * raw[P_ECHO] * raw[P_ECHO];
-            e->gv = lv * raw[P_REVERB] * raw[P_REVERB];
+        e->ge = lv * clampf(raw[P_ECHO] * raw[P_ECHO] + LFO_UP(LD_ECHO) + send_add[t] + throw_ +
+                                (t >= T_CLAP && t != T_HAT ? dub : 0.0f), 0.0f, 1.2f);
+        e->gv = lv * clampf(raw[P_REVERB] * raw[P_REVERB] + LFO_UP(LD_REVERB) + wash + grab, 0.0f, 1.2f);
+        if (t <= T_LOW) {              /* (no throws and washes into the low end: the mud; its own LFOs as set) */
+            e->ge = lv * clampf(raw[P_ECHO] * raw[P_ECHO] + LFO_UP(LD_ECHO), 0.0f, 1.2f);
+            e->gv = lv * clampf(raw[P_REVERB] * raw[P_REVERB] + LFO_UP(LD_REVERB), 0.0f, 1.2f);
         } else if (sp_up > 0.0f) {
             e->ge = e->ge * (1.0f + sp_up) + lv * 0.15f * sp_up;
             e->gv = e->gv * (1.0f + sp_up) + lv * 0.35f * sp_up;
@@ -693,6 +716,7 @@ static void params(void)
         e->hpf = HPF_MIN[t] * fm_exp2f(xh[t] * 7.0f);
     }
 #undef LFO_AT
+#undef LFO_UP
 }
 
 /* the hands' moves glide a block at a time */

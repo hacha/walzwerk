@@ -95,7 +95,11 @@ OCT+, for LFO 2.
 
 - **K1 RATE.** From a sixteenth step to 16 bars.
 - **K2 SHAPE.** SINE, TRI, DOWN, UP, SQUARE or RANDOM.
-- **K3 DEST.** Where it goes: TONE, DECAY, PITCH, LEVEL, PAN, ECHO, MOD or DRIVE.
+- **K3 DEST.** Where it goes: TONE, DECAY, PITCH, LEVEL, PAN, ECHO, MOD, DRIVE, REVERB, RES or WAVE. REVERB swings the
+  track's reverb send up from where MIX sets it, as ECHO does. RES moves the filter's resonance, on the tracks that have
+  one: LOW, HAT, OPEN, RIDE, METAL, LOOP, STAB and ATMOS. WAVE sweeps the sound's waveform on LOW, LOOP and STAB; on
+  METAL the same place reads INDEX and sweeps how bright its FM sound is. Turning DEST passes over a goal the track
+  doesn't have; on the gauge such a place is a short dash.
 - **K4 DEPTH.** How much.
 
 ![The LFO 2 page: the track HAT, LFO 2's square wave above with LFO 1's wave dotted in grey, and the knobs Rate 1/2, Shape SQUARE, Dest LEVEL and Depth 40](../img/screen-lfo2.png "LFO 2")

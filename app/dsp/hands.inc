@@ -547,9 +547,9 @@ static void set_length(void)
 
 static void hand_fx_off(void);
 
-/* the phrases marked: on the eighth bar of sixteen (the sixteenth has its fill and the hands' effects), and in a move
- * on each phrase's last bar (no fills there), now and then a small mark on the last beat, so that the eight bars are
- * heard; how often and which by the style (the quiet ones seldom and small), times HANDS (50 as here, 0 none) */
+/* the phrases marked: on the eighth bar of sixteen (the sixteenth has its fill and the hands' effects), now and then a
+ * small mark on the last beat, so that the eight bars are heard; how often and which by the style (the quiet ones
+ * seldom and small), times HANDS (50 as here, 0 none); none in a move (its parts change at each phrase already) */
 enum { MK_NONE, MK_FILL, MK_KICK, MK_HATS, MK_TOPS, MK_LIFT, MK_THROW };
 static const uint8_t MARK_P[WZ_NSTYLE] = {25, 40, 70, 60, 50, 30};   /* (HYP DEEP GRV IND ACID MIN, at HANDS 50) */
 static const uint8_t MARK_K[WZ_NSTYLE][4] = {   /* (one of four) */
@@ -572,9 +572,8 @@ static void hand_mark(void)
     H.mark = MK_NONE;
     if (wz.mode == MODE_HAND || H.fx_hold_until || H.cue_break || H.cue_drop || H.dropping || H.in_break)
         return;                        /* (a bar with the hands' effect, or a break: as it is) */
-    if (H.moving ? (H.song_bar % 8u) != 7u
-                 : (H.song_bar % 16u) != 7u || ph < 4u || ph + 4u >= nph)
-        return;                        /* (not in the intro nor the outro: their phrases change already) */
+    if (H.moving || (H.song_bar % 16u) != 7u || ph < 4u || ph + 4u >= nph)
+        return;                        /* (not in a move, the intro nor the outro: their phrases change already) */
     r = (uint32_t)SG(T_KICK)->seed * 2654435761u ^ H.bar * 0x85EBCA6Bu ^ 0x9E3779B9u;   /* (not rnd(): the hands'
                                                                                        * draws as they were) */
     r ^= r >> 16;

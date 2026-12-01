@@ -63,7 +63,7 @@ turn K1 1
 expect place0 1
 turn K1 4
 expect place0 5
-# the LFO: RATE nine, SHAPE six, the goal eight
+# the LFO: RATE nine, SHAPE six, the goal eleven (this track has a RES, no WAVE: RES its last)
 tap LFO
 turn K1 -100
 expect place0 0
@@ -75,9 +75,9 @@ turn K2 -100
 turn K2 1
 expect place1 1
 turn K3 100
-expect place2 7
+expect place2 9
 turn K3 -1
-expect place2 6
+expect place2 8
 # a lock on STAB's CHORD: from the track's place, a place a notch, below the first none
 tap HOME
 tapkey b9

@@ -60,7 +60,7 @@ static void lfo(wz_track_t *tr, int rate, int shape, int dest, int depth)
 {
     set(tr, P_LRATE, rate * 100 / 9 + 5);
     set(tr, P_LSHAPE, shape * 100 / 6 + 5);
-    set(tr, P_LDEST, dest * 100 / 8 + 5);
+    set(tr, P_LDEST, dest * 100 / WZ_NLDEST + 5);
     set(tr, P_LDEPTH, depth);
 }
 /* a lane left with no step locked: given back */

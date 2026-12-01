@@ -36,7 +36,8 @@ keeps the settings (see GLO below).
 - **K2 BPM.** AUTO or HOLD. On AUTO each song brings its own tempo: TEMPO moves it until the next song comes in, from
   PRESETS, NEXT or AUTO PLAY, and then it goes to that song's. On HOLD only TEMPO moves it: every song that comes in
   plays at the tempo you set, so you can take a set on slower or faster than its songs. Turned back to AUTO, the tempo
-  stays as it is until the next song comes in. The FM-1 always starts on AUTO.
+  stays as it is until the next song comes in. The FM-1 always starts on AUTO. While it is on HOLD, a small padlock
+  shows left of the tempo in the header.
 - **K3 LIGHTS.** How brightly the buttons glow: OFF, LOW or HIGH.
 - **K4 SWING.** The swing of the song.
 

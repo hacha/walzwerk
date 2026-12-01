@@ -61,7 +61,7 @@ ENV は3ページあり、ENV をもう一度押すか、OCT- か OCT+ を押す
 
 - **K1 RATE。** 16分音符ひとつぶんから16小節まで。
 - **K2 SHAPE。** SINE、TRI、DOWN、UP、SQUARE、RANDOM。
-- **K3 DEST。** 行き先。TONE、DECAY、PITCH、LEVEL、PAN、ECHO、MOD、DRIVE。
+- **K3 DEST。** 行き先。TONE、DECAY、PITCH、LEVEL、PAN、ECHO、MOD、DRIVE、REVERB、RES、WAVE。REVERB は、ECHO と同じように、MIX で決めたトラックのリバーブの送りから上へ揺らします。RES はフィルターのレゾナンスで、フィルターのあるトラック（LOW、HAT、OPEN、RIDE、METAL、LOOP、STAB、ATMOS）だけにかかります。WAVE は LOW、LOOP、STAB で音の波形を動かします。METAL では同じ場所が INDEX と表示され、FM の音の明るさを動かします。DEST を回すと、そのトラックにない行き先は飛ばされます。ゲージでは、そうした場所は短い横線で出ます。
 - **K4 DEPTH。** かかる深さ。
 
 ![LFO 2 ページ。HAT トラック、上に LFO 2 の矩形波と、灰色の点線の LFO 1 の波。下に Rate 1/2、Shape SQUARE、Dest LEVEL、Depth 40 のノブ](../img/screen-lfo2.png "LFO 2")

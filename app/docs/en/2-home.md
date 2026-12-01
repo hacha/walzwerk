@@ -33,9 +33,9 @@ The filter for the whole mix is on MASTER (see [MASTER](5-fx.md)).
   atmosphere, in HYPNOTIC and DEEP songs), the bass joining after a phrase. Parts come in and drop out with the
   phrases, there are breaks, there are fills before a new phrase, and now and then an effect. Other phrases are marked
   now and then too: a fill, the kick or the hats left out for the last beat, a part opening up, or a chord thrown into
-  the echo. HYPNOTIC and MINIMAL songs mark them seldom and lightly, HARD GROOVE and INDUSTRIAL ones most often. A
-  phrase is eight bars, counted from the song's start (the line under the header shows it). When the song has played
-  through, it goes round again.
+  the echo (not while one song blends into the next). HYPNOTIC and MINIMAL songs mark them seldom and lightly, HARD
+  GROOVE and INDUSTRIAL ones most often. A phrase is eight bars, counted from the song's start (the line under the
+  header shows it). When the song has played through, it goes round again.
 - **AUTO.** AUTO PLAY, a DJ-like set of songs (see AUTO PLAY below).
 
 If you edit a track while the hands play, it comes in from the next bar, and the hands leave it alone for a while
