@@ -4956,6 +4956,10 @@ int app_expect(const char *what, int *got)
         *got = (int)(wz_st.e16 & 3u);
     else if (!strcmp(what, "marks"))      /* the hands' phrase marks so far */
         *got = wz_marks();
+    else if (!strcmp(what, "turns"))      /* the hands' turns of 32 bars so far */
+        *got = wz_turns(0);
+    else if (!strcmp(what, "trades"))     /* the parts traded at them */
+        *got = wz_turns(1);
     else if (!strcmp(what, "hands"))      /* AUTO's HANDS */
         *got = wz.auto_fx;
     else if (!strcmp(what, "bpm10"))      /* the tempo asked for, x10 */

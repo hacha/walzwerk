@@ -3,7 +3,8 @@
 /* Walzwerk's hands, included by wz.c: what the machine plays itself (wz.mode).
  *   HAND  nothing: the patterns as they are
  *   FLOW  the song arranged: parts in and out at the phrases (an energy that rises, plateaus, breaks, peaks and
- *         falls), fills at the phrases' ends, a part's tone swept slowly, now and then an effect
+ *         falls), fills at the phrases' ends, a part's tone swept slowly, now and then an effect, a mark at eight
+ *         bars and a turn at thirty-two
  *   AUTO  FLOW, and a set: the songs one after another (the main loop makes each, gen.c), each move to the next one
  *         a part at a time over about 48 bars as a DJ blends two records (the hats first, then the percussion, the
  *         loop and the chords, the bass and the kick last; with a song whose line is its bass, the line with them),
@@ -61,6 +62,13 @@ static struct {
     int mode_was;                      /* the mode the last bar played in */
     uint32_t taken;                    /* MANUAL taken over playing: the parts the hands had out, muted for the hand
                                         * (those still muted go back to the hands with FLOW or AUTO) */
+    int turn;                          /* the turn of 32 bars over the section's last two (TN_*; 0 none) */
+    uint32_t turn_r;                   /* its draw (the trade's too) */
+    uint32_t turn_bits, turn_from, turn_until;   /* its effects, the sixteenths they are held over (until 0: none) */
+    int turn_t;                        /* the part it opens (TN_OPEN) */
+    float turn_base;                   /* that part's tone as the sweep has it */
+    int sw_in, sw_out;                 /* the parts traded at a turn: each comes in at the other's energy */
+    uint32_t sw_until;                 /* the song's bar the trade ends at (0: none) */
 } H;
 #if defined(PLAT_HOST) && !defined(PLAT_WEB)
 static uint32_t log_fx;                /* (the host's log: the hands' effects over the bar) */
@@ -144,6 +152,7 @@ static void song_plan(int slot, uint32_t at_bar)
     r *= 0x7FEB352Du;
     r ^= r >> 15;
     H.song_bar = at_bar;
+    H.sw_until = 0;
     H.song_len = 176u + 8u * (r % 5u);  /* 176..208 bars: five to six and a half minutes */
     H.brk_at = (r >> 8) % 100u < 45u ? (int)(8 + (r >> 16) % 3u) : -1;   /* (a break in about half the songs, in
                                                                           * their first half: a long run after) */
@@ -224,7 +233,8 @@ static void parts(void)
     uint32_t ph = H.song_bar / 8u, m = 0;
     const float en = fm_maxf(H.energy + H.e_off, 0.05f);   /* (the kick, whatever: thresholds of 0 stay in) */
     for (t = 0; t < WZ_NTRACK; t++) {
-        int out = en < H.thr[t];
+        const int sw = H.sw_until > H.song_bar;   /* (a trade: the two parts' entries swapped) */
+        int out = en < (sw && t == H.sw_in ? H.thr[H.sw_out] : sw && t == H.sw_out ? H.thr[H.sw_in] : H.thr[t]);
         if (H.moving && wz_src[t] == H.dst) {   /* gone over to the next song: the move's */
             m |= amute & (1u << t);
             continue;
@@ -286,6 +296,8 @@ static void arrange(void)
         H.in_break = 1, H.energy = 0.4f;
     if (H.dropping)
         H.in_break = 0, H.energy = 1.0f, H.dropping = 0;
+    if (H.in_break || ph + 4u >= nph)
+        H.sw_until = 0;                /* (a trade: over with a break or the outro) */
     H.e_knob = energy_off();
     H.e_off = H.e_knob + arc_off();
     parts();
@@ -298,6 +310,7 @@ void wz_move_to_other(int bars)
 {
     int t, from = wz_src[T_KICK] & 1, to = 1 - from;
     const wz_song_t *a = &wz_song[from], *b = &wz_song[to];
+    H.sw_until = 0;
     uint32_t q = bars >= 32 ? 8u : bars >= 16 ? 4u : 2u;   /* a phase's bars */
     static const uint8_t PHASE[WZ_NTRACK] = {5, 5, 2, 1, 1, 1, 2, 2, 3, 3, 3};   /* (the bass and the kick over
                                                                                 * together: a DJ's low swap) */
@@ -615,6 +628,138 @@ static int mark_part(int a, int b)
     return -1;
 }
 
+/* the sections turned: at the end of thirty-two bars, now and then, something bigger than a phrase's fill or mark,
+ * over its last two bars (the hands' own effects silent under it), and the next section a little other: two parts
+ * traded, the one out comes in and one playing goes, for its 32 bars. How often and which by the style, times HANDS;
+ * none in a move, the intro, the outro, by a break or the set's end. Its draws its own (not rnd(): no turn drawn, the
+ * song as it was) */
+enum { TN_NONE, TN_DROP, TN_STRIP, TN_WASH, TN_OPEN };
+/*   DROP   the low end out over the last bar, the riser over both, a fill on the last beat: it drops back in
+ *   STRIP  all but the kick and the bass (and the air) out over both bars
+ *   WASH   the low end out over the last bar in the reverb's wash, the chord thrown into the echo on its last beat
+ *   OPEN   the swept part (ACID: the line) opened over both bars, the riser with it; shut at once at the turn */
+static const uint8_t TURN_P[WZ_NSTYLE] = {35, 35, 55, 55, 50, 30};   /* (HYP DEEP GRV IND ACID MIN, at HANDS 50) */
+static const uint8_t TURN_K[WZ_NSTYLE][4] = {   /* (one of four) */
+    {TN_STRIP, TN_STRIP, TN_OPEN, TN_DROP},   /* HYPNOTIC */
+    {TN_WASH, TN_WASH, TN_STRIP, TN_OPEN},   /* DEEP */
+    {TN_DROP, TN_DROP, TN_STRIP, TN_DROP},   /* GROOVE */
+    {TN_DROP, TN_DROP, TN_WASH, TN_DROP},   /* INDUSTRIAL */
+    {TN_OPEN, TN_OPEN, TN_DROP, TN_STRIP},   /* ACID */
+    {TN_STRIP, TN_WASH, TN_STRIP, TN_STRIP},   /* MINIMAL */
+};
+#ifdef PLAT_HOST
+static int turns_n, trades_n;
+int wz_turns(int trades) { return trades ? trades_n : turns_n; }
+#endif
+/* the tracks out (low: the kick and the bass; else all but them and the air), not one being edited */
+static uint32_t turn_mask(int low)
+{
+    uint32_t m = low ? (1u << T_KICK) | (1u << T_LOW)
+                     : ((1u << WZ_NTRACK) - 1u) & ~((1u << T_KICK) | (1u << T_LOW) | (1u << T_ATMOS));
+    int t;
+    for (t = 0; t < WZ_NTRACK; t++)
+        if (touched_lately(t))
+            m &= ~(1u << t);
+    return m;
+}
+static void turn_off(void)
+{
+    fx_auto &= ~H.turn_bits;
+    H.turn_bits = 0;
+    H.turn_until = 0;
+    H.turn = TN_NONE;
+    turn_out = 0;
+}
+/* a bar begins (the song's bar about to play: song_bar): the turn's two bars, after the hands' effects were drawn */
+static void hand_turn(void)
+{
+    const int st = SG(T_KICK)->style % WZ_NSTYLE;
+    const uint32_t at = H.song_bar % 32u, pb = (H.song_bar + 2u) / 8u, nph = H.song_len / 8u;
+    uint32_t r, p;
+    if (at == 31u && H.turn) {         /* the last bar */
+        if (H.turn == TN_DROP || H.turn == TN_WASH)
+            turn_out = turn_mask(1);
+        if (H.turn == TN_OPEN && H.turn_t >= 0)   /* (the sweep just set its tone: opened as far again) */
+            tone_off[H.turn_t] = H.turn_base + 0.45f * 0.5f;
+        if (H.turn == TN_WASH) {
+            H.turn_from = s16;
+            H.turn_bits = 1u << FX_WASH;
+            H.turn_until = s16 + 16u;
+        }
+        return;
+    }
+    if (at != 30u)
+        return;
+    if (H.cue_break || H.cue_drop || H.dropping || H.in_break || H.moving || H.ending || H.cue_next || song_ready)
+        return;                        /* (a cue, a break, a move or a song waiting for one, the set's end: as it is) */
+    if (pb <= 4u || pb + (H.set_on ? 6u : 4u) >= nph)
+        return;                        /* (the intro, the outro; in a set the bars its move may begin at) */
+    if (H.brk_at >= 0 && (int)pb >= H.brk_at && (int)pb <= H.brk_at + H.brk_len)
+        return;                        /* (a break begins there, or drops: its own riser and fill) */
+    r = (uint32_t)SG(T_KICK)->seed * 0x9E3779B1u ^ H.bar * 0xC2B2AE35u ^ 0x27D4EB2Fu;
+    r ^= r >> 16;
+    r *= 0x7FEB352Du;
+    r ^= r >> 15;
+    r *= 0x846CA68Bu;
+    r ^= r >> 16;
+    p = (uint32_t)TURN_P[st] * (uint32_t)wz.auto_fx / 50u;
+    if (r % 100u >= p)
+        return;
+    H.turn = TURN_K[st][(r >> 8) & 3u];
+    H.turn_r = r;
+#ifdef PLAT_HOST
+    turns_n++;
+#endif
+    if (H.turn == TN_STRIP)
+        turn_out = turn_mask(0);
+    if (H.turn == TN_OPEN) {
+        int t = SG(T_KICK)->style == ST_ACID && has_notes(TR(T_LOOP)) ? T_LOOP : H.sweep_t;
+        H.turn_t = has_notes(TR(t)) && !((wz.mute | amute) >> t & 1u) && !touched_lately(t) ? t : -1;
+        H.turn_base = tone_off[t];
+        if (H.turn_t < 0)
+            H.turn = TN_DROP;          /* (nothing to open playing: the drop) */
+    }
+    if (H.turn == TN_DROP || H.turn == TN_OPEN) {
+        H.turn_from = s16;
+        H.turn_bits = 1u << FX_RISER;
+        H.turn_until = s16 + 32u;
+        wz_st.section = SEC_BUILD;
+    }
+}
+/* the section's end (before its next is arranged): the turn over, two parts traded for the next 32 bars (one out
+ * comes in, one playing goes; not the kick, the bass nor the air, nor one being edited or muted) */
+static void turn_end(void)
+{
+    uint32_t in = 0, out = 0, r = H.turn_r >> 12;
+    int t, ni = 0, no = 0;
+    turn_off();
+    if (song_ready || H.cue_next || H.cue_break || H.cue_drop)
+        return;
+    for (t = 0; t < WZ_NTRACK; t++) {
+        if (t == T_KICK || t == T_LOW || t == T_ATMOS || !has_notes(TR(t)) || (wz.mute >> t & 1u) ||
+            touched_lately(t))
+            continue;
+        if (amute >> t & 1u)
+            in |= 1u << t, ni++;
+        else
+            out |= 1u << t, no++;
+    }
+    if (!ni || !no)
+        return;
+    ni = (int)(r % (uint32_t)ni);
+    no = (int)((r >> 8) % (uint32_t)no);
+    for (t = 0; t < WZ_NTRACK; t++) {
+        if ((in >> t & 1u) && ni-- == 0)
+            H.sw_in = t;
+        if ((out >> t & 1u) && no-- == 0)
+            H.sw_out = t;
+    }
+    H.sw_until = H.song_bar + 32u;
+#ifdef PLAT_HOST
+    trades_n++;
+#endif
+}
+
 /* the effects the hands play now and then (AUTO's HANDS, auto_fx: how often, in FLOW too) */
 static void hand_fx(void)
 {
@@ -712,6 +857,8 @@ static void hands_stop(void)
     H.fx_bits = 0;
     H.mark = MK_NONE;
     mark_out = 0;
+    turn_off();
+    H.sw_until = 0;
     H.mv_held = 0;
     if (H.moving) {                    /* a move stopped half way: every part back in the song the kick plays */
         for (t = 0; t < WZ_NTRACK; t++)
@@ -779,6 +926,9 @@ static void hands_bar(void)
         ask_next();                    /* NEXT outside a set: a song like this one */
     if (mode == MODE_HAND) {           /* the hand's: all plays as it is (but what ENERGY lets go) */
         const uint32_t was = H.mcut;
+        if (H.turn)
+            turn_off();
+        H.sw_until = 0;
         amute = H.mcut = manual_cut();
         for (t = 0; t < WZ_NTRACK; t++)
             if ((was & ~amute) >> t & 1u)
@@ -804,9 +954,13 @@ static void hands_bar(void)
             H.cue_break = 0;
             H.dropping = 1;
         }
+        if (H.turn && (H.cue_break || H.cue_drop || H.dropping))
+            turn_off();                /* (a cue: the hand's, not the turn's) */
         if (!H.set_on && !H.moving && H.song_bar >= H.song_len) {
             song_plan(wz_src[T_KICK] & 1, 4u * 8u);   /* FLOW: the song goes round again, past its intro */
         }
+        if (H.turn && (H.song_bar % 32u) == 0u)
+            turn_end();
         if ((H.song_bar % 8u) == 0u || (H.cue_break == 1 && (H.song_bar % 4u) == 0u))
             arrange();                 /* (each phrase; the hand's BREAK on the next four bars) */
         else if (fm_fabsf(energy_off() - H.e_knob) > 0.01f) {   /* ENERGY turned: who plays, again, from this bar */
@@ -870,6 +1024,7 @@ static void hands_bar(void)
             move_bar();
         hand_fx();
         hand_mark();
+        hand_turn();
         H.song_bar++;
         if (H.set_on) {                /* (the bar about to play counted: the time at its end) */
             H.set_s += 16.0f * sp16 * (1.0f / WZ_SR);
@@ -906,9 +1061,10 @@ static void hands_bar(void)
             if (line[0])
                 printf(line, line_fx | log_fx);
             static const char *const STY[WZ_NSTYLE] = {"HYP", "DEEP", "GRV", "IND", "ACID", "MIN"};
-            snprintf(line, sizeof line, "bar %4u song %u.%3u/%3u %c %s mv%d fx %%04x bpm %.1f %s mk %c\n", H.bar - 1u,
-                     (unsigned)H.song_n, H.song_bar, H.song_len, SEC[wz_st.section % 6u], m, H.moving, (double)bpm_now,
-                     STY[SG(T_KICK)->style % WZ_NSTYLE], "-FKHTLE"[H.mark % 7]);
+            snprintf(line, sizeof line, "bar %4u song %u.%3u/%3u %c %s mv%d fx %%04x bpm %.1f %s mk %c tn %c\n",
+                     H.bar - 1u, (unsigned)H.song_n, H.song_bar, H.song_len, SEC[wz_st.section % 6u], m, H.moving,
+                     (double)bpm_now, STY[SG(T_KICK)->style % WZ_NSTYLE], "-FKHTLE"[H.mark % 7],
+                     "-DSWO"[H.turn % 5]);
             line_fx = (unsigned)fx_auto;
             log_fx = 0;
         }
@@ -932,10 +1088,13 @@ static void hands_step(void)
             want = 1;                  /* (and before a drop asked for) */
         if (H.mark == MK_FILL)
             want = 1;                  /* (the phrase's mark: a fill) */
+        if (H.turn == TN_DROP && (H.song_bar % 32u) == 0u)
+            want = 1;                  /* (the turn's drop: a fill into it) */
         fill_on = want;
         H.cue_fill = 0;
         mark_out = mark_mask();        /* (or a part out) */
-        if (H.mark == MK_THROW) {      /* (or the chord's last beat into the echo) */
+        if (H.mark == MK_THROW || (H.turn == TN_WASH && (H.song_bar % 32u) == 0u)) {   /* (or the chord's last
+                                                                                     * beat into the echo) */
             int t = mark_part(T_STAB, SG(T_KICK)->style == ST_MINIMAL ? T_METAL : T_LOOP);
             if (t >= 0)
                 send_add[t] = 0.6f;
@@ -951,12 +1110,29 @@ static void hands_step(void)
         int nx = (int)(s16 + 1u);
         if (nx >= H.fx_hold_until)
             hand_fx_off();
-        else if (nx >= H.fx_from)
+        else if (nx >= H.fx_from && !H.turn)   /* (a turn's bars: the hands' effects drawn, not played) */
             fx_auto |= H.fx_bits;
         wz_st.fx_auto = fx_auto;
 #if defined(PLAT_HOST) && !defined(PLAT_WEB)
         log_fx |= fx_auto;
 #endif
+    }
+    if (H.turn_until) {                /* the turn's effects, from their sixteenth to the section's end */
+        const uint32_t nx = s16 + 1u;
+        if (nx >= H.turn_until) {
+            fx_auto &= ~H.turn_bits;
+            H.turn_bits = 0;
+            H.turn_until = 0;
+        } else if (nx >= H.turn_from)
+            fx_auto |= H.turn_bits;
+        wz_st.fx_auto = fx_auto;
+#if defined(PLAT_HOST) && !defined(PLAT_WEB)
+        log_fx |= fx_auto;
+#endif
+    }
+    if (H.turn == TN_OPEN && H.turn_t >= 0 && H.turn_until) {   /* (the part opened, over the two bars) */
+        const uint32_t k = s16 + 1u - (H.turn_until - 32u);
+        tone_off[H.turn_t] = H.turn_base + 0.45f * fm_minf((float)k * (1.0f / 32.0f), 1.0f);
     }
     {                                  /* REPEAT: the hand's held repeat, or the hands' (the longest held) */
         uint32_t held = wz.fx_held | wz.fx_latch | fx_auto,

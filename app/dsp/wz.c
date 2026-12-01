@@ -425,6 +425,7 @@ static uint32_t amute;                 /* the arrangement's mutes */
 static uint32_t fx_auto;               /* the effects the hands hold */
 static int fill_on;                    /* the hands' fill: this beat */
 static uint32_t mark_out;              /* the hands' phrase mark: the tracks left out over this beat */
+static uint32_t turn_out;              /* the hands' turn of 32 bars: the tracks left out over its bars */
 static int gate8;                      /* the hands' gate in eighths (the key's: sixteenths) */
 static uint32_t touched_at[WZ_NTRACK]; /* the bar the user last turned this track's values (wz_touched) */
 static uint32_t rng = 0x2545F491u;
@@ -507,7 +508,7 @@ static void step(uint32_t at)
             int f = fill_hit(t, s16, &rat, &note, &vel);
             on = f > 0 ? 1 : f < 0 ? 0 : on;
         }
-        if (!on || ((wz.mute | amute | mark_out) >> t & 1u) || (t == T_HAT && open_now))
+        if (!on || ((wz.mute | amute | mark_out | turn_out) >> t & 1u) || (t == T_HAT && open_now))
             continue;
         open_now |= t == T_OPEN;
         for (k = 0; k < rat; k++)

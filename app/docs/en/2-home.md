@@ -37,8 +37,17 @@ The filter for the whole mix is on MASTER (see [MASTER](5-fx.md)).
   phrases, there are breaks, there are fills before a new phrase, and now and then an effect. Other phrases are marked
   now and then too: a fill, the kick or the hats left out for the last beat, a part opening up, or a chord thrown into
   the delay (not while one song blends into the next). HYPNOTIC and MINIMAL songs mark them seldom and lightly, HARD
-  GROOVE and INDUSTRIAL ones most often. A phrase is eight bars, counted from the song's start (the line under the
-  header shows it). When the song has played through, it goes round again.
+  GROOVE and INDUSTRIAL ones most often. At the end of every 32 bars (four phrases) the hands now and then make a
+  bigger change over the section's last two bars: the kick and the bass drop out for the last bar while a RISER climbs
+  and a fill leads back in; or everything but the kick, the bass and the atmosphere falls silent; or the kick and the
+  bass fall away for the last bar into the reverb's WASH, and a chord is thrown into the delay on the last beat; or a
+  part opens up under the RISER (in ACID songs the acid line) and snaps shut as the next section begins. After it,
+  one part that was out comes in and one that was playing drops out for the next 32 bars. This does not happen in a
+  song's intro or outro, around a break, while one song blends into the next, or at the end of an AUTO set. MINIMAL
+  songs do it least, HYPNOTIC and DEEP seldom, ACID more, HARD GROOVE and INDUSTRIAL most; HYPNOTIC and MINIMAL mostly
+  strip down, DEEP mostly washes, HARD GROOVE and INDUSTRIAL mostly drop out, ACID mostly opens the line. A phrase is
+  eight bars, counted from the song's start (the line under the header shows it). When the song has played through,
+  it goes round again.
 - **AUTO.** AUTO PLAY, a DJ-like set of songs (see AUTO PLAY below).
 
 If you edit a track while the hands play, it comes in from the next bar, and the hands leave it alone for a while
@@ -80,8 +89,8 @@ the one playing in orange.
   out. Turned to ENDLESS, the set simply goes on.
 - **K2 SEED.** NEW plays a different set each time; while it plays, the knob shows its number (NEW 27, say). A number
   plays the same set again, if it starts from the same song. It counts from the next set you start.
-- **K3 HANDS.** How often the hands play effects and mark phrases (see FLOW above) in FLOW and AUTO, 0 to 100
-  (default 50; at 0 they do neither). See [FX](5-fx.md).
+- **K3 HANDS.** How often the hands play effects, mark phrases and make the bigger change every 32 bars (see FLOW
+  above) in FLOW and AUTO, 0 to 100 (default 50; at 0 they do none of them). See [FX](5-fx.md).
 - **K4 MODE.** As on HOME.
 
 The columns are the set's arc: how its energy rises and falls over its length. You draw it yourself on the next page

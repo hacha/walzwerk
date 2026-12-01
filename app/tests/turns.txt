@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# The hands' turns of 32 bars (FLOW, over a section's last two bars, now and then): with HANDS at 0 none; at 100 a
+# HARD GROOVE song turns most of its sections (the low end out a bar and the riser, all but the kick and the bass out,
+# ...) and trades two parts after; MANUAL plays the song as it is (none more); at 50 a MINIMAL song turns few. (4:
+# GRV-03's count at 100, as it is)
+wait 2500
+preset GRV-03
+wait 2500
+expect mode 1
+tap HOME
+expect page 1
+turn K3 -50
+expect hands 0
+tap HOME
+tap HOME
+expect page 0
+tap PLAY
+wait 300000
+expect turns 0
+expect trades 0
+tap HOME
+turn K3 100
+expect hands 100
+tap HOME
+tap HOME
+wait 300000
+expect turns >1
+expect trades >0
+expect turns <6
+tap PLAY
+wait 1000
+turn K4 -1
+expect mode 0
+tap PLAY
+wait 300000
+expect turns 4
+tap PLAY
+wait 1000
+turn K4 1
+expect mode 1
+tap HOME
+turn K3 -50
+expect hands 50
+tap HOME
+tap HOME
+preset MIN-03
+wait 2500
+tap PLAY
+wait 300000
+expect turns <6
+expect nonfinite 0

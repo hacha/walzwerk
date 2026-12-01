@@ -189,6 +189,7 @@ int wz_free_slot(void);                /* the slot no track plays from (-1: both
 int wz_song_waiting(void);             /* a song in the other slot, its move not begun */
 int wz_phrase(int *len, int *at);      /* the phrase's bars and the one playing; 1: a song comes in at its end */
 int wz_marks(void);                    /* (the host's: the hands' phrase marks so far) */
+int wz_turns(int trades);              /* (the host's: the hands' turns of 32 bars so far; 1: the parts traded) */
 float wz_arc_at(const volatile uint8_t *arc, float p);   /* an arc's height at p (0..1 of the set): 0..1 */
 void wz_arc_shape(volatile uint8_t *arc, int shape);   /* ARC_*'s sixteen heights into arc */
 enum { ARC_ARC, ARC_RISE, ARC_EARLY, ARC_TWO, ARC_WAVE, ARC_FLAT, WZ_NARC };
