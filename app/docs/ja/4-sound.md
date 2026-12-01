@@ -66,7 +66,7 @@ ENV は3ページあり、ENV をもう一度押すか、OCT- か OCT+ を押す
 
 ![LFO 2 ページ。HAT トラック、上に LFO 2 の矩形波と、灰色の点線の LFO 1 の波。下に Rate 1/2、Shape SQUARE、Dest LEVEL、Depth 40 のノブ](../img/screen-lfo2.png "LFO 2")
 
-LFO 2 には LFO 1 と同じ4つのノブと選択肢があり、LFO 1 と同じく選んでいるトラックにかかります。新しい曲の LFO 2 は DEPTH 0 で、止まっています。2つの LFO が同じ DEST に向かうと、動きは足し合わされます。それぞれのページには、そのページの LFO の波が出ます。もう一方の LFO が動いているとき（DEPTH が 0 より上）は、その波も灰色の点線で出ます。LFO 2 の値も、ほかと同じようにロックできます（[LOCK と LANES](3-seq.md) では LFO2 RATE、LFO2 SHP、LFO2 DEST、LFO2 DPT）。曲といっしょに保存されます。
+LFO 2 には LFO 1 と同じ4つのノブと選択肢があり、LFO 1 と同じく選んでいるトラックにかかります。新しい曲の LFO 2 は DEPTH 0 で、止まっています。2つの LFO が同じ DEST に向かうと、動きは足し合わされます。それぞれのページには、そのページの LFO の波が出ます。もう一方の LFO が動いているとき（DEPTH が 0 より上）は、その波も灰色の点線で出ます。LFO 2 の値も、ほかと同じようにロックできます（[LOCK](3-seq.md) では LFO2 RATE、LFO2 SHP、LFO2 DEST、LFO2 DPT）。曲といっしょに保存されます。
 
 ## MIX
 

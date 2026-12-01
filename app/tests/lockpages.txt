@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# LOCK 1..4, SEQ's pages after STEP, a lane each: K3 DEST chooses what the lane locks; a white key stamps VALUE on its
+# step, or takes the step's lock off; K1 VALUE turns the chosen step's lock with it (SELECT choosing a locked step: its
+# value VALUE's); K2 SHAPE pours UP, DOWN, RANDOM or ZIGZAG over the track's steps around VALUE as wide as K4 DEPTH, back
+# to - the lane as it was, a key keeping the pour; the next lane's page once a lane locks something; a track with fewer
+# lanes from a later LOCK page: its last
+wait 2500
+tap HOME
+turn K4 -1
+expect mode 0
+tap SEQ
+tap SEQ
+tap SEQ
+expect page 4
+expect lockpages 1
+# nothing locked yet: a key only chooses the step, the knobs but DEST nothing
+tapkey w0
+expect step 0
+expect lockv -1
+turn K1 3
+expect lockv -1
+shot lock_none.png
+# DEST: KICK's TONE (its fourth value); LOCK 2 there now
+turn K3 4
+expect lock0 3
+expect lockpages 2
+turn K1 -100
+expect lval 0
+tapkey w0
+expect lockv 0
+expect lanelocks 1
+turn K1 1
+expect lval 1
+expect lockv 1
+tapkey w4
+expect step 4
+expect lockv 1
+expect lanelocks 2
+tapkey w4
+expect lockv -1
+expect lanelocks 1
+# step 4 not locked: VALUE alone
+turn K1 40
+expect lockv -1
+expect lval >1
+# SELECT onto step 0 (locked): VALUE its value
+turn SELECT -4
+expect step 0
+expect lval 1
+turn K1 60
+expect lockv >1
+expect lanelocks 1
+# SHAPE: UP over all sixteen, RANDOM, back to - (the one lock as it was)
+turn K2 1
+expect lshape 1
+expect lanelocks 16
+shot lock_up.png
+turn K4 40
+expect ldepth 90
+turn K2 2
+expect lshape 3
+expect lanelocks 16
+turn K2 -3
+expect lshape 0
+expect lanelocks 1
+expect lockv >1
+# ZIGZAG, then a key: the step's lock off, the pour kept
+turn K2 4
+expect lshape 4
+tapkey w2
+expect lshape 0
+expect lanelocks 15
+turn K2 -1
+expect lanelocks 15
+shot lock_zigzag.png
+# LOCK 2: the second lane; LOCK 3 then; past it TRIG
+tap OCT+
+expect page 15
+turn K3 1
+expect lock1 0
+expect lockpages 3
+tap OCT+
+expect page 21
+tap OCT+
+expect page 2
+tap OCT-
+expect page 21
+tap OCT-
+expect page 15
+# NONE: the lane empty, LOCK 3 gone
+turn K3 -1
+expect lock1 -1
+expect lockpages 2
+turn K3 1
+expect lock1 0
+tapkey w1
+expect lanelocks 1
+turn K3 -1
+expect lock1 -1
+expect lanelocks 0
+turn K3 1
+# CLAP (no lanes): from LOCK 2 to LOCK 1; KICK again, LOCK 2 by OCT+
+tapkey b1
+expect page 4
+expect lockpages 1
+expect lock0 -1
+tapkey b0
+expect lockpages 3
+tap OCT+
+expect page 15
+expect lock1 0

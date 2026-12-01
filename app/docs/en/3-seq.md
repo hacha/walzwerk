@@ -2,10 +2,10 @@
 
 [Contents](../MANUAL.md) · Previous: [HOME](2-home.md) · Next: [Shaping the sound](4-sound.md) · [日本語](../ja/3-seq.md)
 
-The SEQ button has four pages: TRIG, STEP, LOCK and LANES. They work on the selected track (ALGORITHM or a black key picks
-it). They share the window, the sixteen steps the white keys work on, and the chosen step, which STEP and LOCK open on. While
-one song is blended into the next, the tracks go over one by one: a track that has gone over before the kick shows NEXT
-under its name (NEXT SONG on the sound pages).
+The SEQ button has six pages: TRIG, STEP, and LOCK 1 to LOCK 4. They work on the selected track (ALGORITHM or a black
+key picks it). They share the window, the sixteen steps the white keys work on, and the chosen step, which STEP and the
+LOCK pages open on. While one song is blended into the next, the tracks go over one by one: a track that has gone over
+before the kick shows NEXT under its name (NEXT SONG on the sound pages).
 
 ## TRIG
 
@@ -44,42 +44,48 @@ hear it only once the step is on.
 
 ## LOCK
 
-![The LOCK page in MANUAL mode: the track LOW whole and small at the top with step 6 outlined; below it the lanes CUTOFF, with bars on steps 1, 3, 6 and 8 and its value 55 at the right, and FM, with bars on steps 3 and 8 and a dash at the right; lanes 3 and 4 show NONE and CHOOSE ON NEXT PAGE; the knobs Cutoff 55, FM -, Lane 3 NONE and Lane 4 NONE](../img/screen-lock.png "LOCK")
+![The LOCK 1 page in MANUAL mode: the track LOW whole and small at the top with step 15 framed; below it the window's sixteen steps large, with bars of different heights on steps 1, 4, 7, 9, 12 and 15 and a dotted line across at the track's own CUTOFF; STEP 15/64 and LOCKED 6 on the left; the knobs VALUE 56, SHAPE -, DEST CUTOFF and DEPTH 50](../img/screen-lock.png "LOCK")
 
-A lock gives one step its own value for one of the sound's values (see [Shaping the sound](4-sound.md)). A track can lock up to four
-values, one in each lane, and each lane has its own knob: K1 is lane 1, K4 lane 4. What each lane locks is chosen on
-LANES, the next page. The white keys or SELECT choose the step; SELECT goes on into the next 16 steps.
+A lock gives one step its own value for one of the sound's values (see [Shaping the sound](4-sound.md)). Each LOCK
+page is one lane, so a track can lock up to four of its values, one on each page. LOCK 1 is always there. Each next LOCK
+page appears once the lane before it locks something: LOCK 2 shows up as soon as LOCK 1 has a DEST, and so on.
 
-At the top is the whole track, as on STEP. Below are the four lanes for the window: each shows the value it locks, the
-selected step's value on the right, and a bar for each step as high as its lock. The selected step is outlined in
-orange, and the lane you turn lights up. A lane with nothing chosen shows NONE and CHOOSE ON NEXT PAGE: what it
-locks is chosen on LANES, the next page (OCT+).
+At the top is the whole track, as on STEP. Below it are the window's 16 steps, large; a step with a note has a slightly
+brighter ground. A locked step has a bar as high as its value. The dotted line across is the track's own value, which a
+step without a lock plays. The chosen step is framed in orange. On the left are the step number and LOCKED, how many of
+the track's steps the lane locks. While a shape is being poured (SHAPE), the bars are orange. A page that locks nothing
+yet says NOTHING LOCKED and DEST CHOOSES WHAT.
 
-- **K1 to K4.** The selected step's value in each lane; the knob is named after what the lane locks. A step with no
-  lock takes one when you turn it up, starting from the track's own value. Turn it down past 0 and the step has no lock
-  again.
+Tapping the white key of a step without a lock stamps VALUE there. Tapping the key of a locked step takes its lock off.
+Either way, that step becomes the chosen one. Until DEST is chosen, a key only chooses the step. The keys light for the
+steps that are locked. SELECT moves the chosen step along the track and goes on into the next 16 steps; when it lands on
+a locked step, VALUE takes that step's value.
 
-## LANES
-
-![The LANES page: lane 1 CUTOFF with 4 steps and lane 2 FM with 2 steps, each with its locks over the whole track, lanes 3 and 4 NONE; the knobs Lane 1 CUTOFF, Lane 2 FM, Lane 3 NONE and Lane 4 NONE](../img/screen-lanes.png "LANES")
-
-What each lane locks. Each lane shows its locks over the whole track, the window you are in a little brighter, and how
-many steps it holds. The white keys play the track.
-
-- **K1 to K4 LANE 1 to 4.** What the lane locks: any of the track's values, from EDIT, ENV, LFO and MIX. A value already
-  on another lane is passed over. Changing it keeps the steps' values. Turn it back to NONE and the lane is emptied, its
-  steps' values gone.
+- **K1 VALUE.** The value the white keys stamp. While the chosen step is locked, turning VALUE changes that step's lock
+  too. While a shape is being poured, VALUE is the shape's middle. Values that are a choice (such as STAB's CHORD) move
+  one place per notch.
+- **K2 SHAPE.** Pours a shape over the lane, across every step of the track (not just the window), around VALUE and as
+  wide as DEPTH. UP rises across the track, DOWN falls, RANDOM scatters, and ZIGZAG goes low and high step by step.
+  Turning back to RANDOM from another shape gives new random values. While the shape shows, turning VALUE or DEPTH
+  reshapes it. Turning SHAPE back to - gives the lane back as it was before the pour. Tapping a key, or leaving the page
+  or the track, keeps the pour as it is; SHAPE then shows - again. The shape isn't remembered, only the values it
+  poured.
+- **K3 DEST.** What the lane locks: any of the track's values, from EDIT, ENV, LFO and MIX. A value already locked by
+  another LOCK page is passed over. Changing it keeps the steps' values, and VALUE starts again from the track's own
+  value for the new one. Turn it back to NONE and the lane is emptied, its steps' values gone.
+- **K4 DEPTH.** How wide SHAPE pours, 0 to 100.
 
 ## REC
 
 Tap REC and, from the next bar, for one turn of the selected track's pattern, the values you turn on EDIT, ENV, LFO and
-MIX are written into that track's steps as locks. Each step keeps its own value. Tap REC again to stop. Tapped while
-the music is stopped, REC waits for PLAY. If the hands move that track over to the next song, REC stops.
+MIX are written into that track's steps as locks. Each step keeps its own value, and each value goes to the first LOCK
+page that locks nothing. Tap REC again to stop. Tapped while the music is stopped, REC waits for PLAY. If the hands move
+that track over to the next song, REC stops.
 
-On TRIG, while REC is recording, the white keys put hits on the step that is playing, with the strength you play them. Tracks
-that play notes take the note of the key.
+On TRIG, while REC is recording, the white keys put hits on the step that is playing, with the strength you play them.
+Tracks that play notes take the note of the key.
 
-Hold REC for a moment (under a second) to clear the selected track's locks. The LOCK page shows them.
+Hold REC for a moment (under a second) to clear the selected track's locks. The LOCK pages show them.
 
 ---
 

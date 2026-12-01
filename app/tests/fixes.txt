@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
 # The night's review fixes, kept fixed: a break takes out a kick edited lately; the STEP knobs count as an edit (a
-# track the hands keep out comes in); on STEP a key toggles only a step a key chose there; LOCK VALUE from none makes
-# no lock turning down; CLEAR's notches count for one lane; SCALE through PENTA and back gives the notes back
+# track the hands keep out comes in); on STEP a key toggles only a step a key chose there; on LOCK, DEST passes over a
+# value another lane locks, and NONE empties its lane only; SCALE through PENTA and back gives the notes back
 preset HYP-15
 wait 2500
 expect mode 1
@@ -54,31 +54,28 @@ tapkey w6
 expect steps 4401
 tap SEQ
 expect page 4
+turn K3 4
+expect lock0 3
 tapkey w0
-tap OCT+
-turn K1 4
-turn K2 2
-tap OCT-
-turn K1 -1
-expect lockv -1
-turn K1 -10
-expect lockv -1
-turn K1 3
-expect lockv >0
-turn K2 5
-expect lockv >0
-# LANES: a lane turned back to NONE is emptied, the others kept; a value on another lane is passed over
-tap OCT+
-turn K1 -4
-expect lock0 -1
-tap OCT-
-turn K1 1
-expect lockv -1
-turn K2 1
 expect lanelocks 1
 tap OCT+
-turn K1 2
-expect lock0 2
+expect page 15
+turn K3 4
+expect lock1 4
+tapkey w0
+tapkey w1
+expect lanelocks 2
+tap OCT-
+turn K3 -4
+expect lock0 -1
+expect lanelocks 0
+tap OCT+
+expect lock1 4
+expect lanelocks 2
+turn K3 -1
+expect lock1 3
+turn SELECT -1
+expect step 0
 tapkey b8
 tap ARP
 turn K3 1
@@ -143,8 +140,8 @@ tapkey b0
 expect step 13
 tapkey w13
 expect steps 4369
-# OCT- / OCT+ turn the button's pages on SEQ too (TRIG, STEP, LOCK, both ways, round the ends); on LOCK SELECT
-# moves the step along the track, the window with it, and K4 picks the lane
+# OCT- / OCT+ turn the button's pages on SEQ too (TRIG, STEP, LOCK 1, LOCK 2 as lane 1 locks something, both ways,
+# round the ends; LOCK 3 once lane 2 does); on LOCK SELECT moves the step along the track, the window with it
 gen 0 7
 tapkey b1
 tap HOME
@@ -154,6 +151,7 @@ turn K1 60
 expect len 64
 turn SELECT -3
 expect win 0
+expect lockpages 2
 tap OCT-
 expect page 15
 tap OCT+
@@ -168,24 +166,24 @@ tap OCT+
 expect page 2
 tap OCT-
 expect page 15
-turn K4 1
+turn K3 1
+expect lockpages 3
 tap OCT-
 expect page 4
+tap OCT-
+expect page 3
 tapkey w2
 expect step 2
+tap OCT+
+expect page 4
 turn SELECT 20
 expect step 22
 expect win 1
-turn K4 4
-expect lockv >0
-expect lanelocks 1
-turn K1 3
-expect lanelocks >1
-turn K4 1
-expect lanelocks 1
+tapkey w0
+expect step 16
 tap OCT-
 expect page 3
-expect step 22
+expect step 16
 tap OCT-
 expect page 2
 expect win 1

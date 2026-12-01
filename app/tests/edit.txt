@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# Editing: SEQ's TRIG, STEP and LOCK, REC's locks, EDIT's values, SAVE into U1 and PRESETS back to it
+# Editing: SEQ's TRIG, STEP and LOCK 1, REC's locks, EDIT's values, SAVE into U1 and PRESETS back to it
 wait 2500
 tap HOME
 turn K4 -1
@@ -33,17 +33,13 @@ turn K1 -10
 turn K2 -10
 turn K3 2
 shot step.png
-# LOCK: lane 1 locks TONE (E3 is KICK's TONE: param 3), chosen on LANES; the first step's value up on LOCK's K1
+# LOCK 1: its lane locks TONE (E3 is KICK's TONE: param 3), chosen with DEST; VALUE up, stamped on the first step
 tap SEQ
 expect page 4
-tap OCT+
-expect page 15
-turn K1 4
+turn K3 4
 expect lock0 3
-shot lanes.png
-tap OCT-
-expect page 4
 turn K1 20
+tapkey w0
 expect lockv >0
 shot lock.png
 # REC: tapped, from the next bar, KICK's DRIVE turned while it takes

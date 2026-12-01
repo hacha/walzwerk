@@ -29,7 +29,7 @@ blended into the next. Six styles, from sparse minimal and deep hypnotic to acid
 
 - [Getting started](en/1-start.md) — Install, starting up, the screen, the controls, the tracks and the styles.
 - [HOME](en/2-home.md) — The HOME page, its three modes and white keys, AUTO PLAY and AUTO ARC.
-- [SEQ](en/3-seq.md) — Writing a pattern: TRIG, STEP, LOCK, LANES and REC.
+- [SEQ](en/3-seq.md) — Writing a pattern: TRIG, STEP, LOCK and REC.
 - [Shaping the sound](en/4-sound.md) — EDIT, ENV, LFO 1 and 2, and MIX.
 - [FX](en/5-fx.md) — The effects, the delay, the reverb and MASTER.
 - [ARP](en/6-arp.md) — The notes and the rhythm of a track.

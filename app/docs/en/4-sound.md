@@ -107,7 +107,7 @@ OCT+, for LFO 2.
 LFO 2 has the same four knobs, with the same choices, for the same selected track. A new song's LFO 2 is still, at
 DEPTH 0. When both LFOs go to the same DEST, their movements add up. Each page shows its own LFO's wave; when the other
 LFO is moving (its DEPTH above 0), its wave is shown too, dotted in grey. LFO 2's values can be locked like the others
-(LFO2 RATE, LFO2 SHP, LFO2 DEST and LFO2 DPT on [LOCK and LANES](3-seq.md)), and they are saved with the song.
+(LFO2 RATE, LFO2 SHP, LFO2 DEST and LFO2 DPT on [LOCK](3-seq.md)), and they are saved with the song.
 
 ## MIX
 

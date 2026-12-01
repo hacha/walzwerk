@@ -68,16 +68,11 @@ expect par3 40
 tap SEQ
 tap SEQ
 tap SEQ
-tap SEQ
-expect page 15
-turn K1 1
-expect lock0 0
-tap SEQ
-expect page 2
-tap SEQ
-tap SEQ
 expect page 4
+turn K3 1
+expect lock0 0
 turn K1 30
+tapkey w0
 tap SAVE
 wait 200
 expect preset 0

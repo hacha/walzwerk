@@ -78,7 +78,7 @@ turn K3 100
 expect place2 9
 turn K3 -1
 expect place2 8
-# a lock on STAB's CHORD: from the track's place, a place a notch, below the first none
+# a lock on STAB's CHORD: VALUE from the track's place, a place a notch, stopping at the first; SHAPE's values places
 tap HOME
 tapkey b9
 tap EDIT
@@ -88,10 +88,10 @@ tap SEQ
 tap SEQ
 tap SEQ
 expect page 4
+turn K3 1
+expect lock0 0
 tapkey w0
-tap OCT+
-turn K1 1
-tap OCT-
+expect lockv 6
 turn K1 1
 expect lockv 19
 turn K1 1
@@ -99,6 +99,16 @@ expect lockv 31
 turn K1 -2
 expect lockv 6
 turn K1 -1
+expect lockv 6
+turn K2 1
+expect lshape 1
+expect lockv 6
+turn SELECT 15
+expect lockv 31
+turn K2 -1
+turn SELECT -15
+expect lockv 6
+tapkey w0
 expect lockv -1
 # FX's K1 TIME: a place a notch, to the middle of the engine's place (v * 6 / 101), whatever its value was
 tap FX

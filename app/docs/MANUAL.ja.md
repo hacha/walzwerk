@@ -26,7 +26,7 @@ Walzwerk は、M-VAVE FM-1 のためのテクノのグルーヴボックスで�
 
 - [はじめに](ja/1-start.md) — インストール、起動、画面、操作、トラックとスタイル。
 - [HOME](ja/2-home.md) — HOME ページ、3つのモードと白鍵、AUTO PLAY、AUTO ARC。
-- [SEQ](ja/3-seq.md) — パターンを書く。TRIG、STEP、LOCK、LANES、REC。
+- [SEQ](ja/3-seq.md) — パターンを書く。TRIG、STEP、LOCK、REC。
 - [音を作る](ja/4-sound.md) — EDIT、ENV、LFO 1 と 2、MIX。
 - [FX](ja/5-fx.md) — エフェクト、ディレイ、リバーブ、MASTER。
 - [ARP](ja/6-arp.md) — トラックのノートとリズム。

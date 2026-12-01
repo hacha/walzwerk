@@ -87,7 +87,7 @@ The button is lit while one of its pages shows.
 | Button | Pages |
 | --- | --- |
 | HOME | HOME, AUTO, AUTO ARC |
-| SEQ | TRIG, STEP, LOCK, LANES |
+| SEQ | TRIG, STEP, LOCK 1 to LOCK 4 |
 | EDIT | EDIT 1, EDIT 2 |
 | ENV | ENV 1, ENV 2, ENV 3 |
 | LFO | LFO 1, LFO 2 |
@@ -99,11 +99,11 @@ The button is lit while one of its pages shows.
 | Control | What it does |
 | --- | --- |
 | MASTER | The volume. (The MASTER page, for the sound of the whole mix, is the third page of FX.) |
-| SELECT | Moves along the selected track: the step on STEP and LOCK, the window of 16 steps on TRIG and on ARP's notes (see [SEQ](3-seq.md)). The window follows the step. |
+| SELECT | Moves along the selected track: the step on STEP and the LOCK pages, the window of 16 steps on TRIG and on ARP's notes (see [SEQ](3-seq.md)). The window follows the step. |
 | ALGORITHM | Picks the track, on every page. |
 | PRESETS | Picks the song. Press HOME before it is taken to cancel (see [Songs](7-songs-glo.md)). |
 | K1 to K4 | The four knobs of the page that is shown. |
-| OCT- · OCT+ | The previous (OCT-) or the next (OCT+) page of the button, on every page: on SEQ, for instance, they go round TRIG, STEP, LOCK and LANES. After the last page comes the first again, and before the first, the last. They do nothing on a button with one page. |
+| OCT- · OCT+ | The previous (OCT-) or the next (OCT+) page of the button, on every page: on SEQ, for instance, they go round TRIG, STEP and the LOCK pages. After the last page comes the first again, and before the first, the last. They do nothing on a button with one page. |
 | White keys | Their job depends on the page (see the pages). |
 | Black keys | Pick the track: KICK to ATMOS, from left to right. On MIX, the chosen track's key mutes and unmutes it (see [MIX](4-sound.md)). On the FX pages they mute and unmute the tracks instead, and ALGORITHM picks the track (see [FX](5-fx.md)). |
 | SAVE | Saves (see [Songs](7-songs-glo.md)). |
