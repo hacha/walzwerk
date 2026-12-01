@@ -58,6 +58,9 @@ static struct {
     float end_bpm;                     /* the set's last song: its tempo as it began to end */
     int mark;                          /* the phrase's mark on this bar, its last beat (MK_*; 0 none) */
     int mv_held;                       /* the move keeps the tempo (HOLD as it began, or turned on in it) */
+    int mode_was;                      /* the mode the last bar played in */
+    uint32_t taken;                    /* MANUAL taken over playing: the parts the hands had out, muted for the hand
+                                        * (those still muted go back to the hands with FLOW or AUTO) */
 } H;
 #if defined(PLAT_HOST) && !defined(PLAT_WEB)
 static uint32_t log_fx;                /* (the host's log: the hands' effects over the bar) */
@@ -753,6 +756,19 @@ static void hands_bar(void)
         }
         wz.cue = CUE_NONE;
     }
+    if (mode == MODE_HAND && H.mode_was != MODE_HAND) {   /* MANUAL now: nothing comes in by itself; what the hands
+                                                           * had out stays out, as the hand's mutes (the black keys
+                                                           * bring it back) */
+        H.taken = amute & ~wz.mute;
+        wz.mute |= H.taken;
+    } else if (mode != MODE_HAND && H.mode_was == MODE_HAND) {   /* the hands again: the parts left muted theirs */
+        const uint32_t back = H.taken & wz.mute;
+        wz.mute &= ~back;
+        amute |= back;
+        H.taken = 0;
+    }
+    H.taken &= wz.mute;                /* (one the hand brought back: the hand's) */
+    H.mode_was = mode;
     if (mode == MODE_AUTO && !H.set_on)
         set_begin();
     if (mode != MODE_AUTO)

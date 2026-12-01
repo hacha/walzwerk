@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# MANUAL taken over from FLOW while playing: nothing comes in by itself; the parts the hands had out stay out, as the
+# hand's mutes (the black keys bring them back, and a mute of the hand's own stays). Back to FLOW: those left muted are
+# the hands' again (out, not muted); the hand's own mute kept
+wait 2500
+preset GRV-03
+wait 2500
+tap PLAY
+wait 9000
+expect mode 1
+expect amute 2038
+expect mute 0
+turn K4 -1
+expect mode 0
+wait 2200
+expect amute 0
+expect mute 2038
+tap FX
+tapkey b1
+expect mute 2036
+tapkey b0
+expect mute 2037
+wait 4000
+expect mute 2037
+expect amute 0
+tap HOME
+turn K4 1
+expect mode 1
+wait 2200
+expect mute 1
+expect amute 2036
+tap FX
+tapkey b0
+expect mute 0
+# from AUTO the same
+tap HOME
+turn K4 1
+expect mode 2
+wait 4000
+turn K4 -2
+expect mode 0
+wait 2200
+expect amute 0
+expect mute >0
+turn K4 2
+wait 2200
+expect mute 0
+expect nonfinite 0

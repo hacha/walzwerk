@@ -28,7 +28,10 @@ The filter for the whole mix is on MASTER (see [MASTER](5-fx.md)).
 
 ### The three modes
 
-- **MANUAL.** Everything plays as written. Nothing is changed for you.
+- **MANUAL.** Everything plays as written. Nothing is changed for you. If you switch to MANUAL from FLOW or AUTO while
+  playing, the tracks the hands had taken out stay out, shown as muted, and you bring each back yourself with its black
+  key on the [FX](5-fx.md) pages (on MIX, the selected track's key). Switch back to FLOW or AUTO and those tracks are
+  the hands' again; a track you muted yourself stays muted.
 - **FLOW** (the default). The hands arrange the song. From PLAY it starts with the kick and the hats (and the
   atmosphere, in HYPNOTIC and DEEP songs), the bass joining after a phrase. Parts come in and drop out with the
   phrases, there are breaks, there are fills before a new phrase, and now and then an effect. Other phrases are marked

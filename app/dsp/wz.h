@@ -112,7 +112,8 @@ typedef struct {
                                         * tone */
     volatile uint32_t fx_held;         /* the performance's held keys (bit FX_*), the hand's */
     volatile uint32_t fx_latch;        /* the keys kept on (FX button held, key pressed), bit FX_*; STOP clears them */
-    volatile uint32_t mute;            /* the hand's mutes (FX's black keys), 1 << T_* */
+    volatile uint32_t mute;            /* the hand's mutes (FX's black keys), 1 << T_* (and the parts the hands had
+                                        * out when MANUAL took over: the engine's, at that bar) */
     volatile int8_t audition;          /* a key's test hit on the selected track: the note + 1 (0 none), taken */
     volatile uint8_t audition_track, audition_vel;
     volatile uint8_t cue;              /* HOME's keys: CUE_* asked, taken at the next bar */
