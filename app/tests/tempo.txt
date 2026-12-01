@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# GLO's TEMPO (K1) in tenths, one a notch, faster spun (a spin: the notches exactly, then the time the turn would take).
+# GLO's TEMPO (K1) in tenths, one a notch turned slowly, spun 0.5, 1, 2 or 4 BPM a notch (a spin: the notches
+# exactly, then the time the turn would take).
 # From 60: NEXT's move glides up from there to the song's own. GLO's BPM (K2): AUTO, a move glides to the next song's
 # own tempo; HOLD, only TEMPO moves it. HYP-11 (130) turned down to 110 and held: NEXT's song comes in at 110 (its own
 # still 130); AUTO again: no change at once, the next NEXT back to 130. Held, a PRESETS take while playing and a load
@@ -21,9 +22,21 @@ turn K1 3
 expect bpm10 604
 turn K1 -4
 expect bpm10 600
+# spun: ~33 notches a second, 0.1, 0.5, 0.5, then 1 BPM a notch; ~25 a second, 0.1, 0.1, then 0.5; ~100 a second, up
+# to 4 BPM a notch within four (to the top)
+turn K1 10 30
+expect bpm10 >675
+expect bpm10 <690
+spin K1 -2000
+wait 1000
+turn K1 10 40
+expect bpm10 >635
+expect bpm10 <650
+spin K1 -2000
+wait 1000
 turn K1 40 10
-expect bpm10 >800
-spin K1 -1000
+expect bpm10 1800
+spin K1 -2000
 wait 3000
 expect bpm10 600
 tap HOME

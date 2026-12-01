@@ -1539,7 +1539,7 @@ static struct {
     int dir;
 } spin_st[NSPIN];
 
-static int spin_pace(int id, int e)    /* (the pace's step, 1 .. 16) */
+static int spin_pace(int id, int e, int quick)   /* (the pace's step, 1 .. 16; quick: it rises within fewer notches) */
 {
     const uint32_t now = plat_ms(), gap = now - spin_st[id].at;
     const int dir = e < 0 ? -1 : 1;
@@ -1548,19 +1548,21 @@ static int spin_pace(int id, int e)    /* (the pace's step, 1 .. 16) */
     if (dir != spin_st[id].dir || gap > 250u)
         ms = 100.0f;
     else
-        ms = each >= ms ? each : 0.5f * (ms + each);
+        ms = each >= ms ? each : quick ? 0.25f * ms + 0.75f * each : 0.5f * (ms + each);
     spin_st[id].at = now, spin_st[id].ms = ms, spin_st[id].dir = dir;
     return ms > 50.0f ? 1 : ms > 33.0f ? 2 : ms > 20.0f ? 4 : ms > 12.5f ? 8 : 16;
 }
 
 static int spun(int e, int pace, int top) { return e * (pace < top ? pace : top); }
+static int tempo_spun(int e, int pace)  /* (GLO's TEMPO, in tenths: 0.1 a notch turned slowly, spun 0.5, 1, 2, 4 BPM) */
+{ return e * (pace >= 16 ? 40 : pace >= 8 ? 20 : pace >= 4 ? 10 : pace >= 2 ? 5 : 1); }
 
 static void knob_turn(int k, int e)
 {
     int page = ui.page, p = knob_par(page, k);
     wz_track_t *tr = sel_tr();
     wz_step_t *st = &tr->step[ui.step];
-    const int pace = spin_pace(SPIN_K1 + k, e);
+    const int pace = spin_pace(SPIN_K1 + k, e, page == PG_GLO && k == 0);
     ui.turned_at[k] = plat_ms();
     if (p >= 0) {                      /* a track's value: a choice a place a notch, the rest faster when spun */
         const int n = par_places(ui.track, p);
@@ -1723,8 +1725,8 @@ static void knob_turn(int k, int e)
             part_knob(k, e);
         break;
     case PG_ARP2 * 4 + 0: case PG_ARP2 * 4 + 1: case PG_ARP2 * 4 + 2: case PG_ARP2 * 4 + 3: part_knob(k, e); break;
-    case PG_GLO * 4 + 0:               /* (in tenths: one a notch, faster when spun) */
-        wz.bpm = (float)clampi((int)(wz.bpm * 10.0f + 0.5f) + spun(e, pace, 16), 600, 1800) * 0.1f;
+    case PG_GLO * 4 + 0:
+        wz.bpm = (float)clampi((int)(wz.bpm * 10.0f + 0.5f) + tempo_spun(e, pace), 600, 1800) * 0.1f;
         break;
     case PG_GLO * 4 + 1: wz.tempo_hold = e > 0; break;   /* (AUTO, HOLD) */
     case PG_GLO * 4 + 2: set.lights = (uint8_t)clampi(set.lights + (e > 0 ? 1 : -1), 0, 2); break;
@@ -2306,15 +2308,15 @@ static void input(void)
     if ((e = plat_enc(EN_SELECT)) != 0) {
         in_events++;
         if (ui.page == PG_STEP || ui.page == PG_LOCK) {   /* along the sequence: the step, the window with it */
-            ui.step = clampi(ui.step + spun((int)e, spin_pace(SPIN_SELECT, (int)e), 4), 0, part_len(sel_tr()) - 1);
+            ui.step = clampi(ui.step + spun((int)e, spin_pace(SPIN_SELECT, (int)e, 0), 4), 0, part_len(sel_tr()) - 1);
             ui.win[ui.track] = ui.step / 16;
             ui.step_keyed = 0;         /* (a step SELECT chose: its key chooses it first, then switches it) */
         } else if (ui.page == PG_TRIG || (ui.page == PG_ARP && pitched(ui.track)))   /* (the step along) */
             win_step((int)e);
     }
     if ((e = plat_enc(EN_PRESET)) != 0 && ++in_events)
-        preset_turn(clampi(ui.preset + spun((int)e, spin_pace(SPIN_PRESET, (int)e), 8), back_has ? P_BACK : 0, NPRESET - 1),
-                    now);
+        preset_turn(clampi(ui.preset + spun((int)e, spin_pace(SPIN_PRESET, (int)e, 0), 8),
+                           back_has ? P_BACK : 0, NPRESET - 1), now);
     if (ui.preset_shown && now - ui.preset_at > LIST_MS) {   /* PRESETS left a moment (its list gone): taken */
         int r = preset_take(ui.preset);
         if (r >= 0)
