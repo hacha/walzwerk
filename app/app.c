@@ -3406,12 +3406,13 @@ static void draw_mix(void)
         const wz_track_t *tr = trk(t);
         int x = 6 + t * 21, sel = t == ui.track, lv = tr->par[P_LEVEL], m = wz_st.meter[t];
         int mu = (int)((wz.mute >> t) & 1u), out = !mu && (int)((wz_st.amute >> t) & 1u);
-        /* (as on FX: muted dark, the hands keeping it out a dim ground of its colour) */
-        const int ly = 8 + 96 - lv * 94 / 100 - 2;   /* (LEVEL's line; above it, the strip darker) */
+        /* (as on FX: muted dark, the hands keeping it out a dim ground of its colour; the selected one bright, steel
+         * warmed by its colour) */
+        const int ly = 8 + 96 - lv * 94 / 100 - 2;   /* (LEVEL's line; above it, the strip near black) */
         const uint16_t g = mu ? C_DARK : out ? mix565(C_DARK, TEMPER[GROUP[t]], 16)
-                                       : sel ? mix565(lane_ground(t), C_STEEL, 70) : lane_ground(t);
+                                       : sel ? mix565(mix565(C_LANE, TEMPER[GROUP[t]], 70), C_LABEL, 90) : lane_ground(t);
         cv_rect(x, 8, 17, 96, g);
-        cv_rect(x, 8, 17, ly - 8, mix565(g, C_BLACK, 150));
+        cv_rect(x, 8, 17, ly - 8, mix565(g, C_BLACK, sel ? 200 : 215));
         if (!mu)
             cv_rect(x + 2, 8 + 96 - m * 96 / 255, 6, m * 96 / 255, out ? C_FAINT : heat(100 + m / 2));
         cv_rect(x + 10, ly, 5, 2, sel ? C_HOT : mu ? C_FAINT : C_LABEL);
