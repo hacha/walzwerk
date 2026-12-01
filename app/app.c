@@ -4271,14 +4271,26 @@ static void intro_band(uint32_t t)
                 in_rect(x0, IN_GAP + dy, x1 - x0, 1, heat(255 - (dy < 0 ? -dy : dy) * 30));
         }
     }
-    for (i = 0; i < 64; i++) {         /* (sparks off the bite, until the fade) */
-        const uint32_t born = IN_BITE + 50u + (uint32_t)i * 36u, hsh = (uint32_t)i * 2654435761u;
-        if (t > born && t - born < 480u) {
+    for (i = 0; i < 128; i++) {        /* (sparks off the bite, until the fade: a burst as it bites, then fours; most
+                                        * thrown out with the strip and up, some low, a few back over the upper roll;
+                                        * each a streak, cooling as it falls) */
+        const uint32_t hsh = (uint32_t)i * 2654435761u,
+                       born = i < 16 ? IN_BITE + (uint32_t)i * 5u
+                                     : IN_BITE + 90u + (uint32_t)((i - 16) >> 2) * 76u + ((hsh >> 8) & 31u);
+        if (t > born && t - born < 700u) {
             const float a = (float)(t - born), u1 = (float)(hsh >> 24) * (1.0f / 256.0f),
-                        u2 = (float)((hsh >> 16) & 255u) * (1.0f / 256.0f), vx = 0.06f + 0.22f * u1,
-                        vy = (i & 3) == 3 ? 0.04f * u2 : -(0.04f + 0.24f * u2);
-            const int32_t sx = 124 + (int32_t)(vx * a), sy = IN_GAP + (int32_t)(vy * a + 0.00035f * a * a);
-            in_rect(sx, sy, (i & 1) + 1, (i & 2) ? 2 : 1, heat(270 - (int)(a * 0.38f)));
+                        u2 = (float)((hsh >> 16) & 255u) * (1.0f / 256.0f),
+                        vx = (i % 7) == 5 ? -(0.05f + 0.12f * u1) : 0.07f + 0.33f * u1,
+                        vy = (i & 3) == 3 ? 0.05f * u2 : -(0.05f + 0.32f * u2);
+            const int32_t h = 290 - (int32_t)(a * 0.32f);
+            int32_t k;
+            if (h < 60)
+                continue;
+            for (k = 3; k >= 0; k--) {     /* (its streak: where it was 7, 14, 21 ms ago, cooler) */
+                const float b = a > (float)(k * 7) ? a - (float)(k * 7) : 0.0f;
+                in_rect(124 + (int32_t)(vx * b), IN_GAP + (int32_t)(vy * b + 0.00045f * b * b), k ? 1 : (i & 1) + 1,
+                        k ? 1 : (i & 2) ? 2 : 1, heat(h - k * 45));
+            }
         }
     }
     nx = (240 - text_w(&FONT_L, NAME)) / 2;   /* (the name: cold steel, heated letter by letter as the pass goes) */
