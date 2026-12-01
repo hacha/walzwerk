@@ -607,13 +607,14 @@ static float lfo_value(int w, int t, int shape, float ph, uint32_t cycle)
 }
 
 static float frz_grab;                 /* FREEZE just pressed: the samples the reverb still takes the mix in (bus) */
+static float wash_g;                   /* WASH held: how far in, over a beat (bus) */
 
 static void params(void)
 {
     int t, k;
     const uint32_t held = wz.fx_held | wz.fx_latch | fx_auto;
     const float throw_ = held & (1u << FX_THROW) ? 0.7f : 0.0f,
-                wash = held & (1u << FX_WASH) ? 0.9f : 0.0f, dub = held & (1u << FX_DUB) ? 0.5f : 0.0f,
+                wash = 0.55f * wash_g, dub = held & (1u << FX_DUB) ? 0.7f : 0.0f,
                 grab = frz_grab > 0.0f ? 0.9f : 0.0f;
     /* HOME's SPACE past its middle: every track but the kick and the bass sent on further into the echo and the
      * reverb (double at 100, and some of a track that sends none) */
@@ -775,6 +776,8 @@ static PLAT_POOL float fl_buf[2][FL_N];
 static uint32_t fl_w;
 static float fl_amt, fl_ph, fl_d[2];   /* how far in, its sweep (two bars), the lines' delays now */
 static float riser, riser_lvl, gate_g = 1.0f, crush_h[2];
+#define GATE_LO 0.18f                  /* (GATE's closed part: -15 dB, not silence) */
+#define DUB_RET 2.0f                   /* (DUB's return over the echo's own, THROW's 1.2) */
 static uint32_t crush_n, riser_z = 12345u;
 static float kick_g;                   /* the kick's level (glided) */
 static float duck_s;
@@ -820,20 +823,21 @@ static void bus(float *l, float *r, uint32_t n)
     float tg_hi, tg_lo, wd_lo, gl_thr, gl_slope, gl_mk, gl_att, gl_rel;
     /* THROW and DUB: the echo louder while held, and ringing on a bar after (the feedback kept, the return down);
      * DUB's darker, its time swaying as a tape's */
+    wash_g = held & (1u << FX_WASH) ? fm_minf(wash_g + bar_n * 4.0f, 1.0f) : 0.0f;   /* (WASH: in over a beat) */
     thr_tail = held & (1u << FX_THROW) ? 1.0f : fm_maxf(thr_tail - bar_n, 0.0f);
     dub_tail = held & (1u << FX_DUB) ? 1.0f : fm_maxf(dub_tail - bar_n, 0.0f);
     if (thr_tail > 0.0f)
         fb = fm_maxf(fb, 0.6f);
     if (dub_tail > 0.0f) {
         const float bp = ((float)((s16 - 1u) & 15u) + pos16 / sp16) * (1.0f / 16.0f);
-        fb = fm_maxf(fb, 0.9f), elp = fm_minf(elp, 0.12f);
+        fb = fm_maxf(fb, 0.9f), elp = fm_minf(elp, 0.2f);
         want_dly *= 1.0f + 0.01f * dub_tail * tsin01(bp);
     }
     if (want_dly > (float)(ECHO_N - 2u))   /* (after DUB's sway: the line's length at most) */
         want_dly = (float)(ECHO_N - 2u);
-    echo_ret += 0.3f * (1.0f + fm_maxf(3.0f * thr_tail, 4.0f * dub_tail) - echo_ret);
+    echo_ret += 0.3f * (1.0f + fm_maxf(1.2f * thr_tail, DUB_RET * dub_tail) - echo_ret);
     if (held & (1u << FX_WASH))
-        rfb = 0.47f;
+        rfb = fm_maxf(rfb, 0.452f);    /* (WASH: the room as SIZE 84, if smaller) */
     if (held & (1u << FX_FREEZE)) {    /* (just pressed: the mix in a moment, params' grab; then held) */
         rfb = 0.499f, rin = frz_grab > 0.0f ? 1.0f : 0.0f, rdamp = 0.9f;
         frz_grab = fm_maxf(frz_grab - (float)n, 0.0f);
@@ -928,7 +932,7 @@ static void bus(float *l, float *r, uint32_t n)
                 float ph = (pos16 + (float)i) / sp16;
                 if (gate8)
                     ph = ((float)((s16 - 1u) & 1u) + ph) * 0.5f;
-                gate_g += 0.5f * ((ph - (float)(int)ph < 0.55f ? 1.0f : 0.0f) - gate_g);
+                gate_g += 0.5f * ((ph - (float)(int)ph < 0.55f ? 1.0f : GATE_LO) - gate_g);
             } else
                 gate_g += 0.5f * (1.0f - gate_g);
         }
@@ -938,8 +942,11 @@ static void bus(float *l, float *r, uint32_t n)
         rv += k * krev;
         dl = clip3((1.0f + 1.5f * drv) * dl) / (1.0f + 0.5f * drv);
         dr = clip3((1.0f + 1.5f * drv) * dr) / (1.0f + 0.5f * drv);
-        ol = sl * duck + dl + k;
-        or_ = sr * duck + dr + k;
+        ol = (sl * duck + dl + k) * gate_g;   /* (GATE: the dry and what goes into the echo and the reverb; their
+                                               * tails ring through) */
+        or_ = (sr * duck + dr + k) * gate_g;
+        e *= gate_g;
+        rv *= gate_g;
         {                              /* the echo: ping-pong, its repeats darkened (int16, the pool) */
             float rdf = (float)echo_w - echo_dly, fr, yl, yr;
             uint32_t r0, r1;
@@ -954,9 +961,9 @@ static void bus(float *l, float *r, uint32_t n)
             echo_lp[0] += elp * (yl - echo_lp[0]);
             echo_lp[1] += elp * (yr - echo_lp[1]);
             echo_buf[0][echo_w] = (int16_t)(clampf(e + fb * echo_lp[1], -1.99f, 1.99f) * 16384.0f);
-            echo_buf[1][echo_w] = (int16_t)(clampf(fb * echo_lp[0], -1.99f, 1.99f) * 16384.0f);
+            echo_buf[1][echo_w] = (int16_t)(clampf(0.6f * e + fb * echo_lp[0], -1.99f, 1.99f) * 16384.0f);
             echo_w = (echo_w + 1u) & (ECHO_N - 1u);
-            yl = space * 0.6f * echo_ret * (0.5f + 0.5f * duck);
+            yl = space * 0.85f * echo_ret * (0.7f + 0.3f * duck);
             if (ewid < 1.0f) {         /* (WIDTH: the repeats drawn in towards the middle) */
                 const float mid = 0.5f * (1.0f - ewid) * (echo_lp[0] + echo_lp[1]);
                 ol += yl * (mid + ewid * echo_lp[0]);
@@ -1090,8 +1097,6 @@ static void bus(float *l, float *r, uint32_t n)
             ol = xs[0];
             or_ = xs[1];
         }
-        ol *= gate_g;
-        or_ *= gate_g;
         if (held & (1u << FX_CRUSH)) { /* the crush: held samples, fewer steps */
             if (++crush_n >= 5u) {
                 crush_n = 0;

@@ -16,8 +16,8 @@ little.
 - **K1 TIME.** The time between the delay's repeats.
 - **K2 FEEDBACK.** How long the delay goes on.
 - **K3 TONE.** How bright the repeats are, 0 to 100: lower is darker, higher is brighter (50 is the middle).
-- **K4 WIDTH.** Where the repeats sit, 0 to 100: at 0 they stay in the middle, at 100 they bounce left and right in
-  turn.
+- **K4 WIDTH.** Where the repeats sit, 0 to 100: at 0 they stay in the middle. Higher, the first repeat sounds on both
+  sides (the right a little softer), and then the repeats bounce left and right in turn.
 
 ## REVERB
 
@@ -46,12 +46,12 @@ To keep an effect on after you let go, hold the FX button and press its key (the
 | | FLANGER | A jet-like whoosh over the whole mix, up and back down over two bars. |
 | | LOW CUT | Takes the lows away. |
 | SPACE | THROW | Sends everything into the delay, which rings on for a bar after you let go. |
-| | WASH | Sends everything into a long reverb. |
-| | DUB | Lets the delay spiral, darker and swaying, and ring on for a bar after you let go. |
+| | WASH | Sends everything but the kick and the bass into a longer reverb, swelling in over a beat. |
+| | DUB | Sends the parts (not the kick, the bass or the closed hat) into the delay, which spirals, darker and swaying, as loud as THROW's, and rings on for a bar after you let go. |
 | | FREEZE | Catches the mix in the reverb and holds it. |
 | TENSION | RISER | A noise rising over two bars. |
 | | ROLL | A fill, a clap roll and toms, for as long as you hold it. |
-| | GATE | Chops each sixteenth. |
+| | GATE | Chops each sixteenth. The sound dips rather than falling silent, and the delay and the reverb ring on through the chops. |
 | | CRUSH | A rougher, lo-fi sound. |
 
 On the FX pages the black keys mute and unmute the tracks. The strip under the effects shows them: a track you muted is
@@ -62,7 +62,8 @@ In FLOW and AUTO the hands sometimes play some of the effects themselves, as oft
 (their 3/16 over the second half of the phrase's last bar, their GATE for a beat, two, or the second half of the bar,
 in sixteenths or eighths), WASH as a break begins and at the end of 32 bars when the kick and the bass fall away into
 the reverb, RISER as a break ends and over the last two bars of 32 when they drop the kick and the bass or open a
-part, and LOW CUT for the bar before the bass and the kick go over to the next song.
+part, and LOW CUT for the bar before the bass and the kick go over to the next song. In HYPNOTIC, DEEP and MINIMAL
+songs the hands never use GATE, and use the repeats (1/8, 3/16) only now and then, throwing or sweeping instead.
 
 ---
 

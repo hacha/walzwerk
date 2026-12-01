@@ -769,6 +769,7 @@ static void hand_fx(void)
                   (int)(H.song_bar / 8u) + 1 == H.brk_at + H.brk_len;
     int brk_start = H.in_break && !H.cue_break && H.brk_at >= 0 && H.song_bar == (uint32_t)H.brk_at * 8u;
     int deep = SG(T_KICK)->style == ST_DEEP || SG(T_KICK)->style == ST_MINIMAL;   /* (their throws: dub) */
+    int calm = deep || SG(T_KICK)->style == ST_HYPNOTIC;   /* (no gate, few repeats: a throw or a sweep instead) */
     if (H.fx_hold_until && H.fx_hold_until <= (int)s16 + 1)   /* (one to its bar's end: off now, as hands_step would) */
         hand_fx_off();
     if (H.fx_hold_until)
@@ -805,6 +806,9 @@ static void hand_fx(void)
         H.fx_hold_until = (int)(s16 + 32u);
     } else if (inbar == 15u) {  /* a phrase's last bar: a throw, a sweep or a repeat */
         uint32_t r = rnd(), k = r % 4u, r3 = (r >> 2) & 1u;   /* (one draw: the hands' chances kept) */
+        if (k == 3u && calm && ((r >> 3) & 3u) != 0u)
+            k = (r >> 5) % 3u;         /* (HYPNOTIC, DEEP, MINIMAL: a repeat one time in four, else a throw or a
+                                        * sweep) */
         H.fx_bits = k == 0 ? (deep ? 1u << FX_DUB : 1u << FX_THROW)   /* (DEEP: the dub throw, darker) */
                   : k == 1 ? 1u << FX_LP : k == 2 ? 1u << FX_HP : r3 ? 1u << FX_R3 : 1u << FX_R8;
         H.fx_hold_until = (int)(s16 + 16u);
@@ -814,7 +818,7 @@ static void hand_fx(void)
     } else if (inbar == 7u) {          /* the gate: a beat, two, or the bar's second half into the phrase; in
                                         * sixteenths or eighths (one draw, as before: the hands' chances kept) */
         uint32_t g = rnd();
-        if (g % 4u == 0u) {
+        if (g % 4u == 0u && !calm) {   /* (not in the calm styles) */
             uint32_t len = (g >> 3) % 3u;
             H.fx_bits = 1u << FX_GATE;
             H.fx_from = (int)s16 + (len == 2u ? 9 : 1);   /* (+1: hands_step sets it a sixteenth ahead) */

@@ -81,7 +81,8 @@ The top line is the same as on AUTO ARC: the song's number in the set and its st
 1 > 2 and the next one's style), and on the right the time played and the length of the set (12:34 / 60:00, say; with
 ENDLESS, the time with hours, 1:23:45, and no length). Then come the set's arc, the same sixteen columns as on AUTO ARC,
 those already played lit and a line at now, and under the columns a strip with a mark where each song of the set began,
-the one playing in orange.
+the one playing in orange. On every page, a thin line along the very top of the screen shows how far the set has gone
+(see [The screen](1-start.md)).
 
 - **K1 LENGTH.** The set lasts 30 MIN, 45 MIN, 60 MIN, 90 MIN or 120 MIN, or goes on without end (ENDLESS). It works
   while a set plays, too: the change takes effect at once, and the arc is stretched or squeezed from where the set is

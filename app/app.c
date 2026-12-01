@@ -2442,22 +2442,57 @@ static uint16_t lane_ground(int t) { return mix565(C_LANE, TEMPER[GROUP[t]], 30)
 #define C_THIN RGB(134, 100, 90)
 
 enum { HOLD_W = 11 };                  /* (the header's padlock and its gap) */
+enum { HEAD_R = 214 };                 /* (the header's right: the tempo ends there, the battery after it) */
+/* the battery, at the header's right end: three cells (the last one ember, none an orange case), a USB host's power
+ * the tip orange; not read yet, nothing */
+static void draw_battery(void)
+{
+    const int b = plat_battery(), x = 219, y = 12;
+    const uint16_t c = b == 0 ? C_ORANGE : mix565(C_STEEL, C_LABEL, 110);
+    int i;
+    if (b < 0)
+        return;
+    cv_rect(x, y, 12, 1, c);           /* (the case) */
+    cv_rect(x, y + 7, 12, 1, c);
+    cv_rect(x, y, 1, 8, c);
+    cv_rect(x + 11, y, 1, 8, c);
+    cv_rect(x + 12, y + 2, 2, 4, b == 4 ? C_ORANGE : c);   /* (the tip) */
+    for (i = 0; i < 3 && i < (b == 4 ? 3 : b); i++)
+        cv_rect(x + 2 + i * 3, y + 2, 2, 4, b == 1 ? C_ORANGE : C_LABEL);
+}
+enum { SET_LOG = 48 };                 /* (AUTO PLAY's songs so far: set_log) */
+static struct { float at[SET_LOG], p; uint32_t laps, sec; uint8_t style[SET_LOG], n, song; } setlog;
+/* AUTO PLAY's set, how far: a line along the screen's top, orange to now, a gap where each song came in (endless: the
+ * hour) */
+static void draw_set_line(void)
+{
+    const float base = (float)setlog.laps, now = base + wz_st.set_pos;
+    int i;
+    if (!(wz.mode == MODE_AUTO && wz.playing))
+        return;
+    cv_rect(0, 0, 240, 2, C_FAINT);
+    cv_rect(0, 0, (int32_t)(wz_st.set_pos * 240.0f), 2, C_ORANGE);
+    for (i = 1; i < setlog.n; i++)
+        if (setlog.at[i] >= base && setlog.at[i] <= now)
+            cv_rect((int32_t)((setlog.at[i] - base) * 240.0f), 0, 1, 2, C_BLACK);
+}
 static void draw_header(uint32_t now)
 {
     char t[24];
     int32_t x;
     cv_begin(240, 32, C_BLACK);
     if (now < ui.msg_until) {          /* a message: on an ember band, so it reads as passing */
-        int big = 18 + text_w(&FONT_B, ui.msg[0]) + text_w(&FONT_B, ui.msg[1]) <= 230;
+        int big = 18 + text_w(&FONT_B, ui.msg[0]) + text_w(&FONT_B, ui.msg[1]) <= 212;   /* (clear of the battery) */
         cv_rect(0, 2, 240, 27, mix565(C_BLACK, C_EMBER, 80));
         x = cv_text(8, big ? 7 : 9, big ? &FONT_B : &FONT_XS, ui.msg[0], C_HOT);
         cv_text(x + 8, big ? 7 : 9, big ? &FONT_B : &FONT_XS, ui.msg[1], C_ORANGE);
+        draw_battery();
     } else {
         const wz_song_t *s, *o;
         int32_t left, rx;              /* (where the left's names end, where the right's mode begins) */
         head_songs(&s, &o);
         int_text((int32_t)(wz_st.bpm_now + 0.5f), t);
-        rx = 232 - text_w(&FONT_B, t) - (wz.tempo_hold ? HOLD_W : 0) - 6 -
+        rx = HEAD_R - text_w(&FONT_B, t) - (wz.tempo_hold ? HOLD_W : 0) - 6 -
              text_w(&FONT_T, rec.state ? "REC" : MODE_NAME[wz.mode]);
         x = cv_text(8, 7, &FONT_B, s->name[0] ? s->name : "WALZWERK", wz.playing ? C_ORANGE : C_LABEL);
         left = x;
@@ -2480,8 +2515,9 @@ static void draw_header(uint32_t now)
                 }
             }
         }
-        x = 232 - text_w(&FONT_B, t);
+        x = HEAD_R - text_w(&FONT_B, t);
         cv_text(x, 7, &FONT_B, t, C_HOT);
+        draw_battery();
         if (wz.tempo_hold) {           /* GLO's BPM on HOLD: a padlock before the tempo (the rest moved left of it) */
             x -= HOLD_W;
             cv_rect(x + 1, 11, 4, 1, C_ORANGE);   /* (its shackle) */
@@ -2538,6 +2574,7 @@ static void draw_header(uint32_t now)
             cv_rect(231, 24, 2, 7, at == len - 1 ? C_HOT : C_ORANGE);
     } else
         cv_rect(0, 30, 240, 1, C_FAINT);
+    draw_set_line();
     cv_blit(0, 0);
 }
 
@@ -3737,8 +3774,6 @@ static void clock_cat(char *t, uint32_t s, int hours)
  * rounds counted here) and its style, for AUTO's strip under the arc, as the columns (LENGTH turned in a set moves
  * the arc still to come, not where the songs played began); kept a frame at a time (set_log), a new set starting it
  * again */
-enum { SET_LOG = 48 };
-static struct { float at[SET_LOG], p; uint32_t laps, sec; uint8_t style[SET_LOG], n, song; } setlog;
 static void set_log(void)
 {
     const int run = wz.mode == MODE_AUTO && wz.playing;

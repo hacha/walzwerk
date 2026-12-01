@@ -45,12 +45,16 @@ Three ways to begin:
    While a next song is lined up, it also shows `>` and that song's name in small type: dim while it waits for the
    phrase's end, bright and blinking with the beat once it is being blended in (see [AUTO PLAY](2-home.md) and
    [Songs](7-songs-glo.md)). At the right, the mode (see [HOME and the modes](2-home.md)) and the tempo in beats per
-   minute; a small padlock just left of the tempo means GLO's BPM is on HOLD (see [Songs](7-songs-glo.md)). While REC
+   minute; a small padlock just left of the tempo means GLO's BPM is on HOLD (see [Songs](7-songs-glo.md)). At the far
+   right, after the tempo, a small battery shows how much charge is left in four steps: three cells, two, one in orange,
+   or an empty orange case. When the FM-1 is powered over USB, the battery's tip lights orange. While REC
    is recording, REC shows in place of the mode (see [REC](3-seq.md)). For a moment after you do something, a short
    message takes the header's place. While the music plays, the line under the header shows the phrase (see [HOME and
    the modes](2-home.md)), a segment a bar: the bars gone by in ember, the one playing in orange. When the next song
    comes in at the end of this phrase, a mark stands at the line's right end; when you have held PLAY to stop there, a
-   small square.
+   small square. During an AUTO PLAY set, a thin line along the very top of the screen, on every page, shows how far the
+   set has gone: orange up to now, dim for the rest, with a small gap where each song came in (with LENGTH at ENDLESS,
+   how far into the current hour).
 2. **The page.** What each page shows is described in its own section.
 3. **The page bar.** The name of the page, and small squares for the pages of that button, with the shown one lit. On
    SEQ's pages and ARP's notes, the steps the window shows (1-16). While REC is waiting or recording, a square that blinks or stays lit
