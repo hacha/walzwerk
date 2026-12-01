@@ -43,9 +43,9 @@
  *                     compressor, up to breathing with the kick), K4 Width (mono .. wide, the lows kept); the keys as
  *                     FX's
  *   ARP      1 ARP    the track's pattern, as suits it. LOW, LOOP, STAB, ATMOS the notes: K1 Root, K2 Scale, K3 New
- *                     (right: the selected track's notes made anew; left: the ones before, back to its own), K4
- *                     Range. The drums the rhythm: K1 New (a part made anew in the song's style, or one near it), K2
- *                     Density (hits out or in where the groove leans least or most), K3 Accent, K4 Vary (the last bar
+ *                     (right: the selected track's notes made anew; left: the ones before again), K4 Range. The
+ *                     drums the rhythm: K1 New (a part made anew in the song's style, or one near it), K2 Density
+ *                     (hits out or in where the groove leans least or most), K3 Accent, K4 Vary (the last bar
  *                     answering the first): each from the part the track had when one was first turned, so turned
  *                     back it is as it was
  *            2 ARP 2  LOW, LOOP, STAB, ATMOS only: their rhythm, as the drums' on ARP
@@ -732,7 +732,6 @@ static void par_text(int t, int p, int v, char *out)
 }
 
 static void part_knob_text(int k, char *out);   /* (ARP on a drum, ARP 2: below) */
-static void notes_knob_text(char *out);         /* (ARP's NEW on a pitched track: below) */
 
 static const char *knob_label(int page, int k)
 {
@@ -866,7 +865,7 @@ static void knob_text(int page, int k, char *out)
         else if (k == 1)
             text_cat(out, wz_scale_name(sel_song()->scale));
         else if (k == 2)
-            notes_knob_text(out);
+            text_cat(out, "TURN");
         else
             int_text(ui.arp_range + 1, out), text_cat(out, " OCT");
         break;
@@ -1454,23 +1453,18 @@ static void part_knob_text(int k, char *out)   /* the knobs' values: how far eac
     }
 }
 
-/* ARP's NEW on a pitched track (LOW, LOOP, STAB, ATMOS): the notes the track has when NEW first turns for it are its
- * own; a notch right new notes, a notch left the ones before, back to its own (TURN); right again, the same ones again
- * up to the newest, then new. The last NOTES_N - 1 made are kept (the oldest let go). Changed elsewhere since (SCALE,
- * ARP 2, SEQ, REC, another song): its own again from there */
-enum { NOTES_N = 9 };
+/* ARP's NEW on a pitched track (LOW, LOOP, STAB, ATMOS): right, new notes, the ones before kept; left, those again
+ * (once: turned on, the same). Changed elsewhere since (SCALE, ARP 2, SEQ, REC, another song): none to go back to */
 typedef struct {
-    uint32_t made;                       /* the pattern as NEW last wrote it (a sum): anything else, a new own */
+    uint32_t made;                       /* the pattern as NEW last wrote it (a sum): anything else, none */
     const wz_song_t *song;
     uint16_t seed;
-    uint8_t gen;                         /* the slot's load it was taken in */
-    int8_t at, top;                      /* the notes the track has (0: its own), the newest kept */
-    uint16_t num[NOTES_N];               /* each one's number as shown: how many were made before it, and it */
-    int8_t note[NOTES_N][WZ_STEPS];
+    uint8_t gen;                         /* the slot's load it was made in */
+    int8_t note[WZ_STEPS];               /* the notes before */
 } notes_t;
 static notes_t notes_kept[4];
 static notes_t *notes_slot(int t) { return &notes_kept[t == T_LOW ? 0 : t == T_LOOP ? 1 : t == T_STAB ? 2 : 3]; }
-static notes_t *notes_of(int t)        /* a pitched track's notes, while NEW's turns still hold for it (else none) */
+static notes_t *notes_of(int t)        /* a pitched track's notes before, while they still hold for it (else none) */
 {
     notes_t *n = notes_slot(t);
     const wz_song_t *sg = &wz_song[wz_src[t] & 1u];
@@ -1483,58 +1477,28 @@ static void notes_knob(int e)
     notes_t *n = notes_of(ui.track);
     wz_track_t *tr = sel_tr();
     const char *nm = wz_track_name(ui.track);
-    int i, j;
-    if (!n) {                          /* (its own: kept now) */
+    int i;
+    if (e < 0) {
+        if (!n) {
+            app_say(nm, "NO NOTES BEFORE");
+            return;
+        }
+        for (i = 0; i < WZ_STEPS; i++)
+            tr->step[i].note = n->note[i];
+        app_say(nm, "NOTES BEFORE");
+    } else {
         n = notes_slot(ui.track);
         n->song = sel_song();
         n->seed = sel_song()->seed;
         n->gen = song_gen[sel_song() - wz_song];
-        n->at = n->top = 0;
-        n->num[0] = 0;
         for (i = 0; i < WZ_STEPS; i++)
-            n->note[0][i] = tr->step[i].note;
-    }
-    if (e < 0)
-        n->at = (int8_t)(n->at > 0 ? n->at - 1 : 0);
-    else if (n->at < n->top)
-        n->at++;
-    else {                             /* (past the newest: new ones) */
-        if (n->top == NOTES_N - 1) {
-            for (j = 1; j < NOTES_N - 1; j++) {
-                n->num[j] = n->num[j + 1];
-                for (i = 0; i < WZ_STEPS; i++)
-                    n->note[j][i] = n->note[j + 1][i];
-            }
-            n->top--;
-        }
+            n->note[i] = tr->step[i].note;
         arp_seed += 7919u;
         arp_new();
-        n->top++;
-        n->at = n->top;
-        n->num[n->at] = (uint16_t)(n->num[n->at - 1] < 999u ? n->num[n->at - 1] + 1u : 999u);
-        for (i = 0; i < WZ_STEPS; i++)
-            n->note[n->at][i] = tr->step[i].note;
+        app_say(nm, "NEW NOTES");
     }
-    for (i = 0; i < WZ_STEPS; i++)
-        tr->step[i].note = n->note[n->at][i];
     wz_touched(ui.track);
     n->made = part_sum(tr);
-    if (n->at) {
-        char t[16];
-        t[0] = 0;
-        text_cat(t, "NOTES ");
-        int_cat(t, n->num[n->at]);
-        app_say(nm, t);
-    } else
-        app_say(nm, "ITS OWN");
-}
-static void notes_knob_text(char *out)
-{
-    const notes_t *n = notes_of(ui.track);
-    if (n && n->at)
-        int_text(n->num[n->at], out);
-    else
-        text_cat(out, "TURN");
 }
 
 static void arp_knob(int k, int e)    /* ARP on a pitched track: the notes */
@@ -4851,8 +4815,8 @@ int app_expect(const char *what, int *got)
         *got = part_of(ui.track) ? part_of(ui.track)->vary_got : 0;
     else if (!strcmp(what, "newidx"))
         *got = part_idx();
-    else if (!strcmp(what, "notesat"))    /* ARP's NEW on a pitched track: the notes' number shown (0: its own) */
-        *got = notes_of(ui.track) && notes_of(ui.track)->at ? notes_of(ui.track)->num[notes_of(ui.track)->at] : 0;
+    else if (!strcmp(what, "notesback"))  /* ARP's NEW on a pitched track: notes before to go back to */
+        *got = notes_of(ui.track) != 0;
     else if (!strcmp(what, "latch"))
         *got = (int)wz.fx_latch;
     else if (!strcmp(what, "mute"))

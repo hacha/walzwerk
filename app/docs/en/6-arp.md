@@ -19,11 +19,9 @@ does not is a short grey line. The window is the one SEQ's pages share: SELECT m
 - **K1 ROOT.** The key of the song. Changing it transposes LOW, LOOP, STAB and ATMOS. TOM and METAL keep their tuning.
 - **K2 SCALE.** MINOR, PHRYGIAN, DORIAN, HARMONIC or PENTA. Changing it moves the notes of LOW, LOOP, STAB and ATMOS
   into the new scale.
-- **K3 NEW.** Turn it right to write new notes for the selected track from the scale. The rhythm stays. Turn it left
-  to go back to the notes before, one notch at a time, until the knob reads TURN for the track's own notes. Turned
-  right again, it gives the same notes again up to the newest, then new ones. The knob shows the number of the notes
-  (3). The last 8 are kept. If you change the rhythm (on ARP 2 or SEQ) or the scale, or another song comes in, NEW
-  starts again from the notes as they are then.
+- **K3 NEW.** Turn it right to write new notes for the selected track from the scale, new ones each time. The rhythm
+  stays. Turn it left to go back to the notes you had before the last new ones. The knob reads TURN. Once you change
+  the rhythm (on ARP 2 or SEQ) or the scale, or another song comes in, there is nothing to go back to.
 - **K4 RANGE.** How many octaves the notes NEW writes reach, 1 to 3.
 
 ## The rhythm

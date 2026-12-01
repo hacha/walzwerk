@@ -3,7 +3,7 @@
 # ARP on a drum: each knob turned back gives the part as it was (NEW, DENSITY, ACCENT, VARY), each track keeping its
 # own; an edit elsewhere makes the part as it is its own; DENSITY puts the kick's ghosts in before the offbeats; a
 # clap only on the backbeat has nothing for ACCENT to shape; NEW on a part a style leaves out still gives hits. A
-# pitched track's ARP 2, the same; its ARP's NEW back and forth through the notes it made
+# pitched track's ARP 2, the same; its ARP's NEW back to the notes before
 preset HYP-15
 wait 2500
 tap ARP
@@ -184,43 +184,32 @@ tap HOME
 tap ARP
 tapkey b8
 expect page 11
-# ARP's NEW on a pitched track: right new notes, left the ones before, back to its own (TURN); right again the same
-# ones up to the newest; the last 8 made kept. Turned on ARP 2 meanwhile: the notes as they are its own, and the
-# rhythm as it is ARP 2's own after NEW
-expect notesat 0
+# ARP's NEW on a pitched track: right new notes each time, the ones before kept; left those again (turned on, the
+# same). Turned on ARP 2 meanwhile: none to go back to, and the rhythm as it is ARP 2's own after NEW
+expect notesback 0
+expect notesum 10006
+turn K3 -1
 expect notesum 10006
 turn K3 1
-expect notesat 1
+expect notesback 1
 expect notesum 9994
 turn K3 1
-expect notesat 2
 expect notesum 9980
 turn K3 -1
-expect notesat 1
+expect notesum 9994
+turn K3 -2
 expect notesum 9994
 turn K3 1
-expect notesat 2
-expect notesum 9980
-turn K3 -3
-expect notesat 0
-expect notesum 10006
-turn K3 10
-expect notesat 10
-turn K3 -7
-expect notesat 3
+expect notesum 10024
 turn K3 -1
-expect notesat 0
-expect notesum 10006
-turn K3 2
-expect notesat 4
+expect notesum 9994
 tap ARP
 turn K2 1
 tap OCT-
-expect notesat 0
-expect notesum 10025
+expect notesback 0
+expect notesum 9994
 turn K3 -1
-expect notesat 0
-expect notesum 10025
+expect notesum 9994
 tap ARP
 turn K1 1
 expect newidx 1
