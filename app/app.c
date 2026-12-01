@@ -4168,10 +4168,11 @@ static void draw_main(uint32_t now)
 
 /* ---------------------------------------------------------------- intro --- */
 /* the boot's pass through the mill, 3.6 s (any key, button or knob ends it, and does what it does): two steel rolls
- * turning, the name cold above them; a glowing slab comes in from the left, is bitten and leaves the rolls as a thin
- * strip, white-hot at the bite and cooling to its end, sparks thrown off; the name's letters heat white as the pass
- * goes under them and cool to orange; TECHNO under the rolls; it all fades, then the pages. The white keys' lights
- * follow the heat. The splash is its frame at 0.4 s, so the boot's screen runs on into it */
+ * turning, the name cold above them; a glowing slab comes in from the left on a table of rollers, is bitten and leaves
+ * the rolls as a thin strip on another, white-hot at the bite and cooling to its end, sparks thrown off; the name's
+ * letters heat white as the pass goes under them and cool to orange; TECHNO under the rolls; it all fades, then the
+ * pages. The white keys' lights follow the heat. The splash is its frame at 0.4 s, so the boot's screen runs on into it
+ */
 enum { INTRO_FROM = 400, INTRO_MS = 3600, INTRO_FADE = 3250, INTRO_CALM = 250, IN_GAP = 126, IN_R = 30,
        IN_TOUCH = 1020, IN_BITE = 1100 };   /* (the slab's front at the rolls' faces, x 104; at the bite, x 120) */
 static uint32_t intro_t0, intro_ev;    /* (its start; the touches counted then: one more ends it) */
@@ -4224,6 +4225,20 @@ static void in_roll(int32_t cy, float ang, int below, int glow)
     }
 }
 
+/* the table: a run of rollers from x0 to x1, their tops at y top (where the steel lies on them) */
+static void in_table(int32_t x0, int32_t x1, int32_t top)
+{
+    int32_t x;
+    for (x = x0; x + 7 <= x1; x += 13) {   /* (a disc of 7, lit from above, its axle dark) */
+        in_rect(x + 2, top, 3, 1, mix565(C_STEEL, C_LABEL, 150));
+        in_rect(x + 1, top + 1, 5, 1, mix565(C_STEEL, C_LABEL, 80));
+        in_rect(x, top + 2, 7, 3, C_STEEL);
+        in_rect(x + 1, top + 5, 5, 1, mix565(C_STEEL, C_FAINT, 140));
+        in_rect(x + 2, top + 6, 3, 1, C_FAINT);
+        in_rect(x + 3, top + 3, 1, 1, C_DARK);
+    }
+}
+
 static void intro_band(uint32_t t)
 {
     const float ang = (float)t * 0.0055f;
@@ -4233,7 +4248,8 @@ static void intro_band(uint32_t t)
     const char *const NAME = "WALZWERK";
     int32_t x, i, nx;
     char ch[2] = {0, 0};
-    in_rect(0, IN_GAP + 8, 240, 1, C_FAINT);   /* (the table the strip runs on) */
+    in_table(3, 92, IN_GAP + 8);       /* (the tables: the slab's in, under its foot; the strip's out) */
+    in_table(146, 240, IN_GAP + 2);
     for (x = 0; x < slab && x < 120; x++) {   /* (the slab: thick, hotter towards the rolls, lit along its top; from */
         const int h = x < 104 ? 150 + (int)x * 50 / 104 : 200 + (int)(x - 104) * 55 / 16;   /* 104 between the */
         in_rect(x, IN_GAP - 7, 1, 15, heat(h));            /* rolls, drawn over it: it thins to the strip at the bite) */
