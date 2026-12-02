@@ -91,11 +91,12 @@ tbody tr:hover, tbody tr:focus, tbody tr.hl { background: #242424; outline: none
 <body class="viz-root">
 <h1>Walzwerk — 96曲の地図</h1>
 <p class="sub">PRESETS の6スタイル × 16曲を、譜面と音から測った値で並べた図です。各グラフは1つのスタイルの16曲をオレンジで、ほかの80曲を灰色で示します。
-軸はすべてのグラフで共通なので、スタイルどうしも比べられます。点にマウスを重ねると、その曲の詳細が出て、ほかのグラフでも同じ曲に輪がつきます。音の値は、各曲を MANUAL で16小節鳴らして測りました。</p>
+軸はふつう全グラフで共通なので、スタイルどうしを比べられます。「軸をスタイルごとに合わせる」にすると、各スタイルの16曲が広がって、その中の違いが見やすくなります。点にマウスを重ねると、その曲の詳細が出て、ほかのグラフでも同じ曲に輪がつきます。音の値は、各曲を MANUAL で16小節鳴らして測りました。</p>
 <div class="controls">
   <label>横軸 <select id="xs"></select></label>
   <label>縦軸 <select id="ys"></select></label>
   <button id="swap" type="button" title="横軸と縦軸を入れ替える">⇄ 入れ替え</button>
+  <label><input type="checkbox" id="fit"> 軸をスタイルごとに合わせる</label>
   <label><input type="checkbox" id="nums"> 曲の番号を出す</label>
   <span class="key"><span class="dot" style="background:var(--series-1)"></span>そのスタイルの16曲</span>
   <span class="key"><span class="dot" style="background:var(--context)"></span>ほかのスタイルの80曲</span>
@@ -142,9 +143,9 @@ function el(tag, attrs, parent) {
   return e;
 }
 function fmt(f, v) { return v.toFixed(f.dec) + (f.unit ? " " + f.unit : ""); }
-/* the shared range of a value over all 96, a little air either side */
-function domain(k) {
-  const v = DATA.map(d => d[k]);
+/* the range of a value over all 96 (or over one style's sixteen), a little air either side */
+function domain(k, st) {
+  const v = DATA.filter(d => !st || d.style === st).map(d => d[k]);
   let lo = Math.min(...v), hi = Math.max(...v);
   if (FK[k].dec === 0 && hi - lo < 12) { lo -= 0.5; hi += 0.5; }
   const pad = (hi - lo) * 0.06 || 1;
@@ -180,10 +181,12 @@ function build() {
 }
 
 function draw() {
-  const [x0, x1] = domain(xk), [y0, y1] = domain(yk), fx = FK[xk], fy = FK[yk];
-  const sx = v => ML + (v - x0) / (x1 - x0) * (W - ML - MR), sy = v => H - MB - (v - y0) / (y1 - y0) * (H - MT - MB);
+  const fx = FK[xk], fy = FK[yk], fit = document.getElementById("fit").checked;
   const nums = document.getElementById("nums").checked;
   panels.forEach(p => {
+    const [x0, x1] = domain(xk, fit && p.st), [y0, y1] = domain(yk, fit && p.st);
+    const sx = v => ML + (v - x0) / (x1 - x0) * (W - ML - MR), sy = v => H - MB - (v - y0) / (y1 - y0) * (H - MT - MB);
+    const inside = q => q.x >= ML && q.x <= W - MR && q.y >= MT && q.y <= H - MB;
     const svg = p.svg;
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     svg.setAttribute("aria-label", `${p.st}: ${fx.ja} と ${fy.ja}`);
@@ -202,7 +205,8 @@ function draw() {
     el("text", {x: ML - 6, y: 12, class: "axname"}, svg).textContent =
       `↑ ${fy.ja}${fy.unit ? "（" + fy.unit + "）" : ""}`;
     p.pts = DATA.map((d, i) => ({i, x: sx(d[xk]), y: sy(d[yk]), mine: d.style === p.st}));
-    p.pts.filter(q => !q.mine).forEach(q =>
+    p.pts.forEach(q => { q.shown = q.mine || inside(q); });   /* (fitted: the others off its range not drawn) */
+    p.pts.filter(q => !q.mine && q.shown).forEach(q =>
       el("circle", {cx: q.x, cy: q.y, r: 3.2, fill: "var(--context)", stroke: "var(--surface-1)", "stroke-width": 1.5}, svg));
     p.pts.filter(q => q.mine).forEach(q => {
       el("circle", {cx: q.x, cy: q.y, r: 4.6, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2}, svg);
@@ -219,7 +223,7 @@ function onMove(p, e) {
   const r = p.svg.getBoundingClientRect(), k = W / r.width;
   const mx = (e.clientX - r.left) * k, my = (e.clientY - r.top) * k;
   let best = -1, bd = 16 * 16;
-  p.pts.forEach(q => {
+  p.pts.filter(q => q.shown).forEach(q => {
     const d = (q.x - mx) ** 2 + (q.y - my) ** 2 - (q.mine ? 20 : 0);   /* (its own style's a little ahead) */
     if (d < bd) { bd = d; best = q.i; }
   });
@@ -229,7 +233,7 @@ function setHover(i, cx, cy) {
   hover = i;
   panels.forEach(p => {
     if (!p.ring) return;
-    const q = i >= 0 ? p.pts[i] : null;
+    const q = i >= 0 && p.pts[i].shown ? p.pts[i] : null;
     p.ring.setAttribute("display", q ? "inline" : "none");
     if (q) { p.ring.setAttribute("cx", q.x); p.ring.setAttribute("cy", q.y); }
   });
@@ -319,6 +323,7 @@ function init() {
     [xk, yk] = [yk, xk]; xs.value = xk; ys.value = yk; draw();
   });
   document.getElementById("nums").addEventListener("change", draw);
+  document.getElementById("fit").addEventListener("change", draw);
   const dl = document.getElementById("feat");
   F.forEach(f => {
     const dt = document.createElement("dt"), dd = document.createElement("dd");
