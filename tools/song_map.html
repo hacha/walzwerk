@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Copyright (C) 2026 hacha -->
+<!-- tools/song_map.py's page: the songs' measurements go in for the DATA mark -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walzwerk — 96曲の地図</title>
+<style>
+.viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface-1: #191919;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
+  --border: rgba(255, 255, 255, 0.10);
+  --series-1: #e76624;              /* the style's sixteen (Walzwerk's heat) */
+  --context: #4f4f4f;               /* the other eighty */
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #0b0b0b; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", sans-serif;
+  color: var(--text-primary);
+  background: var(--page);
+  padding: 20px 24px 40px;
+}
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 16px; line-height: 1.6; }
+.controls {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+  margin: 0 0 16px; font-size: 13px; color: var(--text-secondary);
+}
+.controls label { display: inline-flex; align-items: center; gap: 6px; }
+select, button {
+  font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--axis); border-radius: 6px; padding: 4px 8px;
+}
+button { cursor: pointer; }
+button:hover, select:hover { border-color: var(--text-secondary); }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.grid {
+  display: grid; gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+}
+.panel {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 10px 6px;
+}
+.panel h2 { font-size: 14px; font-weight: 600; margin: 0 0 2px 4px; }
+.panel h2 span { color: var(--text-secondary); font-weight: 400; margin-left: 8px; font-size: 12px; }
+svg { display: block; width: 100%; height: auto; }
+svg text { font-family: inherit; }
+.tick { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.axname { fill: var(--text-secondary); font-size: 11px; }
+.num { fill: var(--text-secondary); font-size: 10px; pointer-events: none; }
+#tip {
+  position: fixed; pointer-events: none; z-index: 10; display: none;
+  background: #242424; border: 1px solid var(--border); border-radius: 6px;
+  padding: 8px 10px; font-size: 12px; line-height: 1.55; max-width: 320px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+#tip .t1 { font-weight: 600; font-size: 13px; }
+#tip .t2 { color: var(--text-secondary); }
+#tip .row { display: flex; justify-content: space-between; gap: 14px; }
+#tip .row b { font-variant-numeric: tabular-nums; }
+#tip .row span { color: var(--text-secondary); }
+#tip .on { color: var(--text-secondary); margin-top: 4px; font-size: 11px; }
+h3 { font-size: 15px; font-weight: 600; margin: 28px 0 8px; }
+dl.feat { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; margin: 0; }
+dl.feat dt { color: var(--text-primary); }
+dl.feat dd { margin: 0; color: var(--text-secondary); }
+.tablewrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
+th, td { padding: 5px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
+th { position: sticky; top: 0; background: var(--surface-1); color: var(--text-secondary); font-weight: 500;
+     cursor: pointer; user-select: none; }
+th:hover { color: var(--text-primary); }
+th.l, td.l { text-align: left; }
+td { font-variant-numeric: tabular-nums; }
+tbody tr { background: var(--page); }
+tbody tr:hover, tbody tr:focus, tbody tr.hl { background: #242424; outline: none; }
+.sorted::after { content: " ▾"; }
+.sorted.asc::after { content: " ▴"; }
+</style>
+</head>
+<body class="viz-root">
+<h1>Walzwerk — 96曲の地図</h1>
+<p class="sub">PRESETS の6スタイル × 16曲を、譜面と音から測った値で並べた図です。各グラフは1つのスタイルの16曲をオレンジで、ほかの80曲を灰色で示します。
+軸はすべてのグラフで共通なので、スタイルどうしも比べられます。点にマウスを重ねると、その曲の詳細が出て、ほかのグラフでも同じ曲に輪がつきます。音の値は、各曲を MANUAL で16小節鳴らして測りました。</p>
+<div class="controls">
+  <label>横軸 <select id="xs"></select></label>
+  <label>縦軸 <select id="ys"></select></label>
+  <button id="swap" type="button" title="横軸と縦軸を入れ替える">⇄ 入れ替え</button>
+  <label><input type="checkbox" id="nums"> 曲の番号を出す</label>
+  <span class="key"><span class="dot" style="background:var(--series-1)"></span>そのスタイルの16曲</span>
+  <span class="key"><span class="dot" style="background:var(--context)"></span>ほかのスタイルの80曲</span>
+</div>
+<div class="grid" id="grid"></div>
+<div id="tip"></div>
+
+<h3>測った値</h3>
+<dl class="feat" id="feat"></dl>
+
+<h3>すべての値（見出しを押すと並べ替え）</h3>
+<div class="tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+
+<script>
+"use strict";
+const DATA = /*DATA*/[];
+const STYLES = ["MINIMAL", "DEEP", "HYPNOTIC", "ACID", "HARD GROOVE", "INDUSTRIAL"];   // (PRESETS' order)
+const ABBR = {"MINIMAL": "MIN", "DEEP": "DEEP", "HYPNOTIC": "HYP", "ACID": "ACID", "HARD GROOVE": "GRV",
+              "INDUSTRIAL": "IND"};
+const F = [
+  {k: "busy", ja: "にぎやかさ", unit: "", dec: 1, src: "譜面",
+   desc: "16ステップあたりの音の数（ATMOS 以外の全トラック。強い音ほど重く数える）に、DRIVE を少し足したもの。PRESETS で静かな曲から並べる順番の基準"},
+  {k: "bright", ja: "明るさ", unit: "dB", dec: 1, src: "音", desc: "2 kHz より上の音の量（全体に対して）"},
+  {k: "low", ja: "低音の重さ", unit: "%", dec: 1, src: "音", desc: "120 Hz より下の音が全体に占める割合"},
+  {k: "loud", ja: "音量", unit: "dB", dec: 1, src: "音", desc: "平均の音量（RMS、0 dB がいちばん大きい）"},
+  {k: "width", ja: "ステレオの広がり", unit: "dB", dec: 1, src: "音", desc: "左右で違う成分の量（中央の成分に対して）"},
+  {k: "drums", ja: "リズムの密度", unit: "", dec: 1, src: "譜面", desc: "KICK・CLAP・HAT・OPEN・RIDE・TOM・METAL の、16ステップあたりの音の数"},
+  {k: "pitched", ja: "音程のある音の密度", unit: "", dec: 1, src: "譜面", desc: "LOW・LOOP・STAB の、16ステップあたりの音の数"},
+  {k: "tracks", ja: "鳴っているトラック", unit: "本", dec: 0, src: "譜面", desc: "11トラックのうち、パターンに音があるもの"},
+  {k: "drive", ja: "歪み", unit: "", dec: 1, src: "譜面", desc: "鳴っているトラックの DRIVE の平均"},
+  {k: "space", ja: "響き", unit: "", dec: 1, src: "譜面", desc: "鳴っているトラックの DELAY と REVERB の送りの平均（LEVEL で重みづけ）"},
+  {k: "swing", ja: "スウィング", unit: "", dec: 0, src: "譜面", desc: "曲の SWING"},
+  {k: "bpm", ja: "テンポ", unit: "BPM", dec: 0, src: "譜面", desc: "曲のテンポ（スタイルの中では ±1 BPM しか違わない）"},
+];
+const FK = Object.fromEntries(F.map(f => [f.k, f]));
+const W = 420, H = 310, ML = 44, MR = 12, MT = 24, MB = 34;
+const NS = "http://www.w3.org/2000/svg";
+let xk = "busy", yk = "bright", hover = -1;
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const a in attrs) e.setAttribute(a, attrs[a]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function fmt(f, v) { return v.toFixed(f.dec) + (f.unit ? " " + f.unit : ""); }
+/* the shared range of a value over all 96, a little air either side */
+function domain(k) {
+  const v = DATA.map(d => d[k]);
+  let lo = Math.min(...v), hi = Math.max(...v);
+  if (FK[k].dec === 0 && hi - lo < 12) { lo -= 0.5; hi += 0.5; }
+  const pad = (hi - lo) * 0.06 || 1;
+  return [lo - pad, hi + pad];
+}
+function ticks(lo, hi, n) {
+  const span = hi - lo, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= n) || 10 * mag;
+  const out = [];
+  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) out.push(+t.toFixed(6));
+  return out;
+}
+
+const panels = [];
+function build() {
+  const grid = document.getElementById("grid");
+  STYLES.forEach(st => {
+    const card = document.createElement("div");
+    card.className = "panel";
+    const h = document.createElement("h2");
+    h.textContent = st;
+    const s = document.createElement("span");
+    s.textContent = ABBR[st] + "-01〜16";
+    h.appendChild(s);
+    card.appendChild(h);
+    const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img"}, card);
+    grid.appendChild(card);
+    const p = {st, svg, pts: []};
+    svg.addEventListener("pointermove", e => onMove(p, e));
+    svg.addEventListener("pointerleave", () => setHover(-1));
+    panels.push(p);
+  });
+}
+
+function draw() {
+  const [x0, x1] = domain(xk), [y0, y1] = domain(yk), fx = FK[xk], fy = FK[yk];
+  const sx = v => ML + (v - x0) / (x1 - x0) * (W - ML - MR), sy = v => H - MB - (v - y0) / (y1 - y0) * (H - MT - MB);
+  const nums = document.getElementById("nums").checked;
+  panels.forEach(p => {
+    const svg = p.svg;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    svg.setAttribute("aria-label", `${p.st}: ${fx.ja} と ${fy.ja}`);
+    ticks(x0, x1, 5).forEach(t => {
+      el("line", {x1: sx(t), x2: sx(t), y1: MT, y2: H - MB, stroke: "var(--grid)", "stroke-width": 1}, svg);
+      el("text", {x: sx(t), y: H - MB + 14, "text-anchor": "middle", class: "tick"}, svg).textContent = t;
+    });
+    ticks(y0, y1, 5).forEach(t => {
+      el("line", {x1: ML, x2: W - MR, y1: sy(t), y2: sy(t), stroke: "var(--grid)", "stroke-width": 1}, svg);
+      el("text", {x: ML - 6, y: sy(t) + 4, "text-anchor": "end", class: "tick"}, svg).textContent = t;
+    });
+    el("line", {x1: ML, x2: W - MR, y1: H - MB, y2: H - MB, stroke: "var(--axis)", "stroke-width": 1}, svg);
+    el("line", {x1: ML, x2: ML, y1: MT, y2: H - MB, stroke: "var(--axis)", "stroke-width": 1}, svg);
+    el("text", {x: W - MR, y: H - 4, "text-anchor": "end", class: "axname"}, svg).textContent =
+      `${fx.ja}${fx.unit ? "（" + fx.unit + "）" : ""} →`;
+    el("text", {x: ML - 6, y: 12, class: "axname"}, svg).textContent =
+      `↑ ${fy.ja}${fy.unit ? "（" + fy.unit + "）" : ""}`;
+    p.pts = DATA.map((d, i) => ({i, x: sx(d[xk]), y: sy(d[yk]), mine: d.style === p.st}));
+    p.pts.filter(q => !q.mine).forEach(q =>
+      el("circle", {cx: q.x, cy: q.y, r: 3.2, fill: "var(--context)", stroke: "var(--surface-1)", "stroke-width": 1.5}, svg));
+    p.pts.filter(q => q.mine).forEach(q => {
+      el("circle", {cx: q.x, cy: q.y, r: 4.6, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2}, svg);
+      if (nums)
+        el("text", {x: q.x + 6, y: q.y - 5, class: "num"}, svg).textContent = DATA[q.i].place;
+    });
+    p.ring = el("circle", {r: 7.5, fill: "none", stroke: "var(--text-primary)", "stroke-width": 2, display: "none"}, svg);
+  });
+  setHover(hover);
+}
+
+/* the point nearest the pointer (within 16 px of the drawing): the song shown, ringed in every plot */
+function onMove(p, e) {
+  const r = p.svg.getBoundingClientRect(), k = W / r.width;
+  const mx = (e.clientX - r.left) * k, my = (e.clientY - r.top) * k;
+  let best = -1, bd = 16 * 16;
+  p.pts.forEach(q => {
+    const d = (q.x - mx) ** 2 + (q.y - my) ** 2 - (q.mine ? 20 : 0);   /* (its own style's a little ahead) */
+    if (d < bd) { bd = d; best = q.i; }
+  });
+  setHover(best, e.clientX, e.clientY);
+}
+function setHover(i, cx, cy) {
+  hover = i;
+  panels.forEach(p => {
+    if (!p.ring) return;
+    const q = i >= 0 ? p.pts[i] : null;
+    p.ring.setAttribute("display", q ? "inline" : "none");
+    if (q) { p.ring.setAttribute("cx", q.x); p.ring.setAttribute("cy", q.y); }
+  });
+  document.querySelectorAll("#tbl tbody tr").forEach(tr => tr.classList.toggle("hl", +tr.dataset.i === i));
+  const tip = document.getElementById("tip");
+  if (i < 0 || cx === undefined) { tip.style.display = "none"; return; }
+  showTip(i, cx, cy);
+}
+function showTip(i, cx, cy) {
+  const d = DATA[i], tip = document.getElementById("tip");
+  tip.textContent = "";
+  const add = (cls, text) => { const e = document.createElement("div"); e.className = cls; e.textContent = text; tip.appendChild(e); return e; };
+  add("t1", d.name);
+  add("t2", `${d.style} · ${d.key} ${d.scale} · ${d.bpm.toFixed(0)} BPM`);
+  [xk, yk].forEach(k => {
+    const r = add("row", ""), f = FK[k];
+    const s = document.createElement("span"); s.textContent = f.ja;
+    const b = document.createElement("b"); b.textContent = fmt(f, d[k]);
+    r.appendChild(s); r.appendChild(b);
+  });
+  add("on", "鳴っているトラック: " + d.on.join(" "));
+  tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(cx + 14, window.innerWidth - w - 8) + "px";
+  tip.style.top = Math.min(cy + 14, window.innerHeight - h - 8) + "px";
+}
+
+/* the table: every song, every value; a heading sorts by it (again: the other way) */
+const COLS = [{k: "name", ja: "曲", l: 1}, {k: "style", ja: "スタイル", l: 1}, {k: "key", ja: "キー", l: 1},
+              {k: "scale", ja: "スケール", l: 1}].concat(F.map(f => ({k: f.k, ja: f.ja + (f.unit ? "（" + f.unit + "）" : ""), f})));
+let sortK = "order", asc = true;
+function table() {
+  const thead = document.querySelector("#tbl thead"), tbody = document.querySelector("#tbl tbody");
+  thead.textContent = "";
+  const tr = document.createElement("tr");
+  COLS.forEach(c => {
+    const th = document.createElement("th");
+    th.textContent = c.ja;
+    if (c.l) th.className = "l";
+    if (sortK === c.k) th.classList.add("sorted", asc ? "asc" : "desc");
+    th.addEventListener("click", () => {
+      if (sortK === c.k) asc = !asc; else { sortK = c.k; asc = !!c.l; }
+      table();
+    });
+    tr.appendChild(th);
+  });
+  thead.appendChild(tr);
+  tbody.textContent = "";
+  const rows = DATA.map((d, i) => i).sort((a, b) => {
+    const k = sortK === "name" || sortK === "style" ? "order" : sortK;
+    const va = DATA[a][k], vb = DATA[b][k];
+    const c = typeof va === "string" ? va.localeCompare(vb) : va - vb;
+    return (asc ? c : -c) || DATA[a].order - DATA[b].order;
+  });
+  rows.forEach(i => {
+    const d = DATA[i], r = document.createElement("tr");
+    r.dataset.i = i;
+    r.tabIndex = 0;
+    COLS.forEach(c => {
+      const td = document.createElement("td");
+      td.textContent = c.f ? d[c.k].toFixed(c.f.dec) : d[c.k];
+      if (c.l) td.className = "l";
+      r.appendChild(td);
+    });
+    r.addEventListener("pointerenter", () => setHover(i));
+    r.addEventListener("focus", () => setHover(i));
+    r.addEventListener("pointerleave", () => setHover(-1));
+    r.addEventListener("blur", () => setHover(-1));
+    tbody.appendChild(r);
+  });
+}
+
+function init() {
+  const xs = document.getElementById("xs"), ys = document.getElementById("ys");
+  F.forEach(f => {
+    [xs, ys].forEach(s => {
+      const o = document.createElement("option");
+      o.value = f.k;
+      o.textContent = `${f.ja}（${f.src}）`;
+      s.appendChild(o);
+    });
+  });
+  xs.value = xk; ys.value = yk;
+  xs.addEventListener("change", () => { xk = xs.value; draw(); });
+  ys.addEventListener("change", () => { yk = ys.value; draw(); });
+  document.getElementById("swap").addEventListener("click", () => {
+    [xk, yk] = [yk, xk]; xs.value = xk; ys.value = yk; draw();
+  });
+  document.getElementById("nums").addEventListener("change", draw);
+  const dl = document.getElementById("feat");
+  F.forEach(f => {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = `${f.ja}（${f.src}）`;
+    dd.textContent = f.desc;
+    dl.appendChild(dt); dl.appendChild(dd);
+  });
+  build();
+  draw();
+  table();
+}
+init();
+</script>
+</body>
+</html>
