@@ -91,7 +91,9 @@ turn K2 1
 expect hold 1
 expect bpm10 1100
 turn PRESET 40
-wait 2500
+wait 2000
+tapkey w15 100
+wait 410
 expect bpm10 1100
 wait 120000
 expect moving 0
@@ -100,12 +102,16 @@ expect songbpm10 >1300
 tap PLAY
 wait 2000
 turn PRESET 3
-wait 2500
+wait 2000
+tapkey w15 100
+wait 410
 expect bpm10 1100
 turn K2 -1
 expect hold 0
 turn PRESET 1
-wait 2500
+wait 2000
+tapkey w15 100
+wait 410
 expect bpm10 1370
 expect songbpm10 1370
 preset HYP-11

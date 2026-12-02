@@ -32,7 +32,9 @@ expect preset 57
 wait 400
 turn PRESET 10 10
 expect preset >100
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 tap OCT+
 expect page 1
 turn K2 -1000 1

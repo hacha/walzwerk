@@ -14,12 +14,12 @@ blended into the next. Six styles, from sparse minimal and deep hypnotic to acid
 ## Your first ten minutes
 
 1. Switch the FM-1 on and press PLAY. It starts in FLOW, where the hands arrange the song as it plays. Press PLAY again to stop (see [Starting up](en/1-start.md)).
-2. Turn PRESETS to hear another song, in any of the six styles (see [Songs](en/7-songs-glo.md)).
+2. Turn PRESETS and press a key to hear another song, in any of the six styles (see [Songs](en/7-songs-glo.md)).
 3. On HOME, press white key 2 (BREAK) and the kick and the bass drop out; press white key 3 (DROP) and everything comes back. White key 4 (NEXT) brings in a new song like this one (see [HOME and the modes](en/2-home.md)).
 4. Press FX and hold a white key: the effect works for as long as you hold it (see [FX](en/5-fx.md)).
 5. Press EDIT, choose a track with a black key, and turn the knobs to change its sound. The white keys play the track, so you can hear what you do (see [Shaping the sound](en/4-sound.md)).
 6. On HOME, turn K4 (MODE) to AUTO and songs follow one another, each blended into the next. Turn MODE to anything else to end the set (see [AUTO PLAY](en/2-home.md)).
-7. Turn PRESETS to an empty USER slot (NEW SONG), where only the kick plays. Pick a track with a black key, press SEQ, and on TRIG switch steps on with the white keys (see [Writing a pattern](en/3-seq.md)).
+7. Turn PRESETS to an empty USER slot (NEW SONG) and press a key, and only the kick plays. Pick a track with a black key, press SEQ, and on TRIG switch steps on with the white keys (see [Writing a pattern](en/3-seq.md)).
 8. If you want everything to play just as you wrote it, turn K4 on HOME to MANUAL (see [HOME and the modes](en/2-home.md)).
 9. Press SAVE, turn PRESETS to a USER slot, and press SAVE again to keep the song there (see [Songs](en/7-songs-glo.md)).
 

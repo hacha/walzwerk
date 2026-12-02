@@ -18,10 +18,14 @@ wait 200
 preset USER-1
 wait 2200
 turn PRESET 1
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 expect hits 0
 turn PRESET -1
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 expect len 64
 expect patsum 1069783
 expect newidx 0

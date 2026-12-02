@@ -2,7 +2,8 @@
 # Copyright (C) 2026 hacha
 # SAVE: its list of the USER slots, on the song's own slot or the first empty one (a song NEXT made: not the slot
 # PRESETS last showed); PRESETS chooses the slot, nothing taken; SAVE again saves there, held clears it; anything else
-# (HOME, a key, a knob) leaves it, nothing saved. GLO's SAVE: tapped keeps the settings, held makes them new
+# (a button, HOME too, a key, a knob's first notch) or 5 s of nothing closes it, nothing saved and nothing else done.
+# GLO's SAVE: tapped keeps the settings, held makes them new
 wait 2500
 expect users 0
 # MIN-01 into the first empty slot: USER-1
@@ -14,20 +15,30 @@ wait 300
 expect saveopen 0
 expect named 101
 expect users 1
-# a song NEXT made: the list on USER-2, the first empty one (not USER-1, PRESETS' last); HOME leaves it, nothing saved
+# a song NEXT made: the list on USER-2, the first empty one (not USER-1, PRESETS' last); HOME closes it, nothing saved,
+# the page as it was (SEQ)
 tap PLAY
 wait 1000
 tapkey w3 100
 wait 150000
 expect moving 0
 expect named -1
+tap SEQ
+expect page 2
 tap SAVE
 expect saveslot 1
 tap HOME
 expect saveopen 0
-expect page 0
+expect page 2
 expect users 1
 expect named -1
+# left alone 5 s: closed, nothing saved
+tap SAVE
+wait 4800
+expect saveopen 1
+wait 400
+expect saveopen 0
+expect users 1
 # PRESETS moves the slot (held at USER-1 and USER-8), no song taken; a key leaves it
 tap SAVE
 turn PRESET -3
@@ -41,7 +52,7 @@ expect waiting 0
 tapkey w0 100
 expect saveopen 0
 expect users 1
-# a knob leaves it too
+# a knob's first notch closes it too
 tap SAVE
 turn K2 1
 expect saveopen 0
@@ -79,12 +90,14 @@ release SAVE
 expect users 128
 # a song chosen with PRESETS, waiting for a move to end: SAVE's list and HOME leave it waiting (then STOP)
 turn PRESET 11
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 expect waiting 1
-wait 12500
+wait 16000
 expect moving 1
 turn PRESET 1
-wait 2500
+tapkey w15 100
 expect list 0
 expect pending 1
 tap SAVE

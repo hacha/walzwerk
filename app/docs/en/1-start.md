@@ -31,9 +31,9 @@ Three ways to begin:
 - **Listen.** Press PLAY. In FLOW, the mode it starts in unless you saved another on GLO (see [HOME and the modes](2-home.md)), the hands arrange the song as it plays. Turn PRESETS for
   another song, or press the white key 4 (NEXT) on HOME for a new one like it.
 - **A set.** On HOME, turn K4 to AUTO and press PLAY. Songs follow one another until the set ends (see [AUTO PLAY](2-home.md)).
-- **Your own.** Turn PRESETS to an empty USER slot (NEW SONG): only the kick plays. Pick a track with a black key, press
-  SEQ (see [Writing a pattern](3-seq.md)), and switch steps on with the white keys. Turn K4 on HOME to MANUAL if you
-  want everything to play as you wrote it. Press SAVE to choose a USER slot to keep the song in.
+- **Your own.** Turn PRESETS to an empty USER slot (NEW SONG) and press a key: only the kick plays. Pick a track with
+  a black key, press SEQ (see [Writing a pattern](3-seq.md)), and switch steps on with the white keys. Turn K4 on HOME
+  to MANUAL if you want everything to play as you wrote it. Press SAVE to choose a USER slot to keep the song in.
 
 ---
 
@@ -104,7 +104,7 @@ The button is lit while one of its pages shows.
 | MASTER | The volume. (The MASTER page, for the sound of the whole mix, is the third page of FX.) |
 | SELECT | Moves along the selected track: the step on STEP and the LOCK pages, the window of 16 steps on TRIG and on ARP's notes (see [SEQ](3-seq.md)). The window follows the step. |
 | ALGORITHM | Picks the track, on every page. |
-| PRESETS | Picks the song. Press HOME before it is taken to cancel (see [Songs](7-songs-glo.md)). |
+| PRESETS | Shows the songs; press any key to take the one chosen. Anything else closes the list and takes nothing (see [Songs](7-songs-glo.md)). |
 | K1 to K4 | The four knobs of the page that is shown. |
 | OCT- · OCT+ | The previous (OCT-) or the next (OCT+) page of the button, on every page: on SEQ, for instance, they go round TRIG, STEP and the LOCK pages. After the last page comes the first again, and before the first, the last. They do nothing on a button with one page. |
 | White keys | Their job depends on the page (see the pages). |

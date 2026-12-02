@@ -16,7 +16,9 @@ wait 2500
 expect out 0
 tap PLAY
 turn PRESET -8
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 expect steps 0
 tapkey b0
 expect steps 4369
@@ -32,8 +34,12 @@ expect steps 4369
 tapkey b1
 expect steps 0
 turn PRESET -1
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 expect steps >0
 turn PRESET -1
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 expect steps 0

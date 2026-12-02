@@ -77,9 +77,13 @@ expect saveslot 0
 tap SAVE
 wait 200
 turn PRESET -8
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 turn PRESET 1
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 shot u1.png
 # REC on TRIG: the keys as hits on the step playing (LOOP: the key's note)
 tap HOME

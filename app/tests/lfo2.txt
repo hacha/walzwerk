@@ -79,9 +79,13 @@ tap SAVE
 wait 200
 expect preset 0
 turn PRESET 1
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 turn PRESET -1
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 expect preset 0
 tapkey b3
 tap LFO
@@ -89,9 +93,13 @@ tap LFO
 expect par3 40
 oldsave 1 47 4
 turn PRESET 1
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 turn PRESET -1
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 tapkey b3
 tap LFO
 tap LFO

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# PRESETS turned by mistake: HOME before its song is taken (while its list shows, or while it waits for a move's end)
-# leaves it: the song playing goes on, PRESETS back where it was, HOME the page (from SEQ, from AUTO; on HOME it stays,
-# not AUTO). Left alone, it is taken as its list goes (2 s). SAVE into the slot PRESETS shows: saved there, not taken.
-# From MIN-01 at boot (PRESETS 8)
+# PRESETS turned by mistake: its list closed before a key takes its song (a button, HOME too, or 5 s left alone)
+# leaves it: the song playing goes on, PRESETS back where it was, the page as it was. A song taken while a move is under
+# way waits for its end; HOME then leaves it too, and goes HOME (from SEQ, from AUTO; on HOME it stays, not AUTO). SAVE
+# on PRESETS' list only closes it. From MIN-01 at boot (PRESETS 8)
 wait 2500
 expect preset 8
 expect named 1
@@ -14,75 +14,94 @@ wait 300
 expect list 1
 expect preset 11
 tap HOME
-expect page 0
+expect page 2
 expect list 0
 expect preset 8
 wait 2500
 expect pending 0
 expect named 1
-# on HOME: it stays on HOME
+# left alone 5 s: closed, nothing taken
 turn PRESET 2
-wait 1500
+wait 4800
 expect list 1
-tap HOME
-expect page 0
+wait 400
+expect list 0
 expect preset 8
-# from AUTO
-tap HOME
-expect page 1
-turn PRESET 2
-tap HOME
-expect page 0
-expect preset 8
-wait 2500
 expect named 1
-# stopped, left alone: taken as the list goes
+# stopped, a key: taken at once
 turn PRESET 1
 wait 1500
 expect list 1
 expect named 1
-wait 700
+tapkey w15 100
 expect list 0
 expect named 2
 expect preset 9
-# playing: left before it is taken, nothing waits; left alone, it waits for the phrase
+# playing: closed before a key, nothing waits; a key, it waits for the phrase
 tap PLAY
 wait 2000
 turn PRESET 5
 wait 800
 tap HOME
+expect page 2
 wait 2500
 expect waiting 0
 expect named 2
 expect preset 9
 turn PRESET 1
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 expect waiting 1
 expect nextnamed 3
 expect preset 10
 wait 16000
 expect moving 1
-# during the move a choice waits for its end; HOME leaves it too
+# during the move a song taken waits for its end; HOME leaves it, and goes HOME
 turn PRESET 2
-wait 2200
+wait 2000
+tapkey w15 100
+wait 110
 expect list 0
 expect pending 1
 tap HOME
 expect pending 0
 expect preset 10
+expect page 0
+# on HOME: it stays on HOME
+turn PRESET 2
+tapkey w15 100
+expect pending 1
+tap HOME
+expect pending 0
+expect page 0
+expect preset 10
+# from AUTO
+tap HOME
+expect page 1
+turn PRESET 2
+tapkey w15 100
+expect pending 1
+tap HOME
+expect pending 0
+expect page 0
+expect preset 10
 wait 40000
 expect moving 0
 expect waiting 0
 expect named 3
-# SAVE with PRESETS on a USER slot (USER-1, empty): SAVE's list opens on it, PRESETS' choice left (nothing taken);
-# SAVE again saves there
+# SAVE on PRESETS' list: the list closed, nothing else (nothing taken, nothing saved); SAVE again opens SAVE's list on
+# the first empty slot (USER-1), and once more saves there
 turn PRESET -10
 wait 300
 expect preset 0
 tap SAVE
+expect list 0
+expect saveopen 0
+expect preset 10
+tap SAVE
 expect saveopen 1
 expect saveslot 0
-expect list 0
 tap SAVE
 wait 2500
 expect pending 0

@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# PRESETS' list: on the page while PRESETS turns and 2 s after (its song taken as it goes), each row's key found from
-# the song (from MIN-01 at boot: MIN-02 A# DORIAN, MIN-04 C# MINOR, MIN-06 A MINOR, past MINIMAL's sixteen DEEP-01 E
-# DORIAN, BACK the song replaced: MIN-01's A#); gone after its time even while a choice waits for a move's end; a saved
-# song's row read from it, and again once saved over
+# PRESETS' list: on the page from PRESETS' first turn until a key takes its song; anything else, or 5 s of nothing,
+# closes it with nothing taken (PRESETS back where it was). Each row's key found from the song (from MIN-01 at boot:
+# MIN-02 A# DORIAN, MIN-04 C# MINOR, MIN-06 A MINOR, past MINIMAL's sixteen DEEP-01 E DORIAN, BACK the song replaced:
+# MIN-01's A#); a saved song's row read from it, and again once saved over; a song taken during a move waits for its
+# end, and a list closed untaken meanwhile leaves it waiting
 wait 2500
 expect named 1
 expect list 0
@@ -20,7 +21,11 @@ turn PRESET 2
 wait 400
 expect rowroot 9
 expect rowscale 0
-wait 1800
+wait 3000
+expect list 1
+expect named 1
+# a key: MIN-06 taken, the list gone
+tapkey w15 100
 expect list 0
 expect named 6
 turn PRESET 11
@@ -31,11 +36,34 @@ turn PRESET -40
 wait 400
 expect rowroot 10
 shot list_back.png
-wait 1800
+tapkey w15 100
 expect list 0
 expect named 1
+expect preset -1
+# left alone: closed after 5 s, nothing taken, PRESETS where it was
+turn PRESET 3
+wait 4800
+expect list 1
+wait 400
+expect list 0
+expect named 1
+expect preset -1
+# a button closes it, and does nothing else (OCT+: no page turned)
+expect page 0
+turn PRESET 3
+tap OCT+
+expect list 0
+expect page 0
+expect named 1
+expect preset -1
+# a knob too (its first notch: K1, ENERGY as it was)
+turn PRESET 3
+turn K1 1
+expect list 0
+expect macro0 50
+expect preset -1
 # a saved song's row: read from it (MIN-01's A#, saved as USER-1: orange, playing), and read again once saved over
-# (MIN-03's C#: SAVE's list opened on USER-1, PRESETS' row)
+# (MIN-03's C#: SAVE's list on USER-2, the first empty, turned to USER-1)
 tap SAVE
 tap SAVE
 wait 300
@@ -45,28 +73,29 @@ turn PRESET -1
 wait 400
 expect rowroot 10
 shot list_user.png
-wait 1800
 turn PRESET 10
-wait 2200
+tapkey w15 100
 expect named 3
-turn PRESET -10
-wait 300
 tap SAVE
+expect saveslot 1
+turn PRESET -1
 expect saveslot 0
 tap SAVE
 wait 300
+expect named 101
 turn PRESET 1
 turn PRESET -1
 wait 400
 expect rowroot 1
 shot list_user2.png
-wait 1800
+tapkey w15 100
 expect named 101
-# a choice during a move: the list goes after its time, the choice still waiting
+# a song taken during a move: it waits for the move's end; the list opened and closed untaken meanwhile leaves it
 tap PLAY
 wait 2000
 turn PRESET 11
-wait 2200
+tapkey w15 100
+wait 2000
 expect waiting 1
 wait 12500
 expect moving 1
@@ -74,7 +103,16 @@ turn PRESET 1
 wait 1200
 expect list 1
 expect pending 0
-wait 1000
+tapkey w15 100
 expect list 0
 expect pending 1
+expect preset 12
+turn PRESET 1
+expect list 1
+expect pending 0
+expect preset 13
+wait 5200
+expect list 0
+expect pending 1
+expect preset 12
 expect nonfinite 0

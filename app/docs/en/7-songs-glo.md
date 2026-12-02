@@ -6,13 +6,22 @@
 
 **PRESETS** chooses a song: USER-1 to USER-8 are your saved songs, then come 16 songs for each style (MIN-01 to MIN-16,
 and so on). The quiet come first: the styles go MINIMAL, DEEP, HYPNOTIC, ACID, HARD GROOVE, INDUSTRIAL, and within each
-the songs go from the quietest to the busiest. Turn it, and a moment after you stop, the song is taken. While you turn
-it, the page lists your choice and the songs either side of it, each with its key and tempo. The song playing is orange,
-and the mark at the right shows where you are in the whole list. Press HOME while the list shows and nothing is taken:
-the song playing goes on, and HOME opens. That is how you take back a turn made by mistake. While the music plays, the
-song comes in from the next phrase, a part at a time. Until it begins, its name shows dim after a `>` in the header;
-turn PRESETS again meanwhile and your new choice takes its place. A song chosen while another is coming in waits for
-that one to finish, then for the next phrase (until then, dim as a third name in the header); HOME cancels it then too.
+the songs go from the quietest to the busiest. Turn it and the page lists your choice and the songs either side of it,
+each with its key and tempo. The song playing is orange, and the mark at the right shows where you are in the whole
+list. Under the list a line says ANY KEY: LOAD. Press any key, white or black, while the list shows, and the song you
+chose is taken. That key does nothing else: no note, no cue, no step. While the music plays, the song comes in from the
+next phrase, a part at a time. Until it begins, its name shows dim after a `>` in the header. A song chosen while
+another is coming in waits for that one to finish, then for the next phrase (until then, dim as a third name in the
+header); HOME cancels it then, and opens HOME.
+
+Anything else closes the list and takes nothing: any button (HOME and SAVE too), or any knob but PRESETS. That button or
+knob does nothing else: the page stays as it was and no value changes (with a knob, the first notch only closes the
+list). Leave the list alone for about five seconds and it closes by itself, taking nothing. Either way the song playing
+goes on, and PRESETS is back where it was.
+
+Turn PRESETS again while a taken song is still waiting to come in, and the list shows again. Press a key and your new
+choice takes the waiting song's place; close the list without a key and the waiting song goes on waiting.
+
 While the music is stopped, the song is loaded at once. The song you had is replaced, but not lost: turn PRESETS left of
 USER-1 to BACK and take it, and it comes back as you left it. BACK keeps only the last song replaced, and only until you
 switch off, so save what you want to keep.
@@ -22,16 +31,16 @@ kick, on every beat. Write your own from there.
 
 **SAVE** on any page but GLO opens the SAVE list: the eight USER slots, each with its song's style, key and tempo, or
 EMPTY. The song playing is orange, and SAVE stays lit while the list shows. It opens on the slot the song playing was
-saved in, if it is one of yours. If PRESETS' list is showing a USER slot when you press SAVE, it opens on that slot
-instead, and that choice of PRESETS is not taken. Otherwise it opens on the first empty slot, or on USER-1 if all eight
-are full. Turn PRESETS to choose the slot; no song is taken while the list shows. The header says SAVE TO and the slot,
-or OVERWRITE and the slot when it holds a song, and under the list a line says what SAVE does there: SAVE HERE, or
-OVERWRITE and HOLD SAVE: CLEAR.
+saved in, if it is one of yours. Otherwise it opens on the first empty slot, or on USER-1 if all eight are full. Turn
+PRESETS to choose the slot; no song is taken while the list shows. The header says SAVE TO and the slot, or OVERWRITE
+and the slot when it holds a song, and under the list a line says what SAVE does there: SAVE HERE, or OVERWRITE and HOLD
+SAVE: CLEAR.
 
 Press SAVE again and the song as it plays is saved in that slot, written over what was there, and is then called by it
 (USER-1 to USER-8). Hold SAVE for a moment and let go while the list shows, and that slot is cleared. The song playing
-goes on; save it again to keep it. Anything else closes the list and saves nothing: another button, a key, or any knob
-but PRESETS. Each still does what it does, and HOME closes the list and goes to HOME, as it does with PRESETS' list.
+goes on; save it again to keep it. Anything else only closes the list and saves nothing: another button (HOME too), a
+key, or any knob but PRESETS. It does nothing else. Leave the list alone for about five seconds and it closes too,
+saving nothing.
 
 SAVE on GLO keeps the settings (see GLO below).
 
