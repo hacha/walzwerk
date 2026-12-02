@@ -1217,6 +1217,31 @@ static void job2(uint32_t n) { voices(1, n); }
 static int used_two;
 int wz_two_used(void) { return used_two; }
 
+/* the settings as a new FM-1 has them (GLO's SAVE held: back to these): the mode, HOME's SPACE and DRIVE, the FX
+ * pages' knobs, MASTER's, AUTO's and its arc (not ENERGY: wz_init's) */
+void wz_settings_defaults(void)
+{
+    wz.mode = MODE_FLOW;
+    wz.macro[1] = 50;
+    wz.macro[2] = 30;
+    wz.mst[0] = 50;
+    wz.mst[1] = 50;
+    wz.mst[2] = 0;
+    wz.mst[3] = 50;
+    wz.fxk[0] = 45;                    /* a dotted eighth */
+    wz.fxk[1] = 45;
+    wz.fxk[2] = 55;
+    wz.fxk[3] = 60;
+    wz.fxk[4] = 50;                    /* (the tones, the width, as they were before their knobs; no pre-delay) */
+    wz.fxk[5] = 100;
+    wz.fxk[6] = 0;
+    wz.fxk[7] = 50;
+    wz.auto_len = LEN_60;
+    wz.auto_seed = 0;
+    wz_arc_shape(wz.arc, ARC_ARC);
+    wz.auto_fx = 50;
+}
+
 void wz_init(void)
 {
     int t, k;
@@ -1241,26 +1266,9 @@ void wz_init(void)
         SINT[t] = fm_sin_turns((float)t / (float)SINT_N);
     wz.playing = 0;
     wz.stop_beat = wz.stop_phrase = 0;
-    wz.mode = MODE_FLOW;
     wz.bpm = 130.0f;
     wz.macro[0] = 50;
-    wz.macro[1] = 50;
-    wz.macro[2] = 30;
-    wz.mst[0] = 50;
-    wz.mst[1] = 50;
-    wz.mst[2] = 0;
-    wz.mst[3] = 50;
-    wz.fxk[0] = 45;                    /* a dotted eighth */
-    wz.fxk[1] = 45;
-    wz.fxk[2] = 55;
-    wz.fxk[3] = 60;
-    wz.fxk[4] = 50;                    /* (the tones, the width, as they were before their knobs; no pre-delay) */
-    wz.fxk[5] = 100;
-    wz.fxk[6] = 0;
-    wz.fxk[7] = 50;
-    wz.auto_len = LEN_60;
-    wz_arc_shape(wz.arc, ARC_ARC);
-    wz.auto_fx = 50;
+    wz_settings_defaults();
     wz.scope_t = 255;
     wz.two = 1;
     sp16 = WZ_SR * 60.0f / 130.0f * 0.25f;

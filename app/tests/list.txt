@@ -34,8 +34,9 @@ shot list_back.png
 wait 1800
 expect list 0
 expect named 1
-# a saved song's row: read from it (MIN-01's A#, saved as U1: orange, playing), and read again once saved over
-# (MIN-03's C#)
+# a saved song's row: read from it (MIN-01's A#, saved as USER-1: orange, playing), and read again once saved over
+# (MIN-03's C#: SAVE's list opened on USER-1, PRESETS' row)
+tap SAVE
 tap SAVE
 wait 300
 expect named 101
@@ -50,6 +51,8 @@ wait 2200
 expect named 3
 turn PRESET -10
 wait 300
+tap SAVE
+expect saveslot 0
 tap SAVE
 wait 300
 turn PRESET 1

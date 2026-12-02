@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# SAVE: its list of the USER slots, on the song's own slot or the first empty one (a song NEXT made: not the slot
+# PRESETS last showed); PRESETS chooses the slot, nothing taken; SAVE again saves there, held clears it; anything else
+# (HOME, a key, a knob) leaves it, nothing saved. GLO's SAVE: tapped keeps the settings, held makes them new
+wait 2500
+expect users 0
+# MIN-01 into the first empty slot: USER-1
+tap SAVE
+expect saveopen 1
+expect saveslot 0
+tap SAVE
+wait 300
+expect saveopen 0
+expect named 101
+expect users 1
+# a song NEXT made: the list on USER-2, the first empty one (not USER-1, PRESETS' last); HOME leaves it, nothing saved
+tap PLAY
+wait 1000
+tapkey w3 100
+wait 150000
+expect moving 0
+expect named -1
+tap SAVE
+expect saveslot 1
+tap HOME
+expect saveopen 0
+expect page 0
+expect users 1
+expect named -1
+# PRESETS moves the slot (held at USER-1 and USER-8), no song taken; a key leaves it
+tap SAVE
+turn PRESET -3
+expect saveslot 0
+turn PRESET 20
+expect saveslot 7
+wait 2500
+expect list 0
+expect pending 0
+expect waiting 0
+tapkey w0 100
+expect saveopen 0
+expect users 1
+# a knob leaves it too
+tap SAVE
+turn K2 1
+expect saveopen 0
+expect users 1
+# into USER-8
+tap SAVE
+turn PRESET 20
+tap SAVE
+wait 300
+expect users 129
+expect named 108
+# the song's own slot first: USER-8 (written over)
+tap SAVE
+expect saveslot 7
+tap SAVE
+wait 300
+expect users 129
+# held: USER-1 cleared (the song playing goes on)
+tap SAVE
+turn PRESET -20
+expect saveslot 0
+press SAVE
+wait 800
+release SAVE
+wait 100
+expect saveopen 0
+expect users 128
+expect named 108
+# held on an empty slot: nothing
+tap SAVE
+turn PRESET -20
+press SAVE
+wait 800
+release SAVE
+expect users 128
+# GLO: tapped, the settings kept (MANUAL); held, as new (FLOW), at the next start too
+tap HOME
+turn K4 -1
+expect mode 0
+tap GLO
+tap SAVE
+wait 300
+expect saveopen 0
+reboot
+wait 2500
+expect mode 0
+tap GLO
+press SAVE
+wait 800
+release SAVE
+wait 300
+expect mode 1
+reboot
+wait 2500
+expect mode 1
+expect users 128
+expect nonfinite 0

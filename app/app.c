@@ -55,8 +55,10 @@
  *            2 ARP 2  LOW, LOOP, STAB, ATMOS only: their rhythm, as the drums' on ARP
  *   GLO               K1 Tempo (in tenths), K2 BPM, K3 Lights, K4 Swing; the render's load. SAVE here keeps the
  *                     settings
- * PRESETS: a song (U1..U8 the saved ones, then each style's), from the next phrase, a part at a time. SAVE: the song
- * as it plays into the U slot PRESETS shows (or the first empty one). REC tapped: from the next bar, one turn of the
+ * PRESETS: a song (USER-1..USER-8 the saved ones, then each style's), from the next phrase, a part at a time. SAVE:
+ * the USER slots listed, one chosen with PRESETS (at first the song's own, or the first empty one); SAVE again saves the
+ * song as it plays there, held clears the slot, anything else leaves the list. GLO's SAVE held: the settings as new.
+ * REC tapped: from the next bar, one turn of the
  * selected track, the knobs turned are written as locks at each step (the keys on TRIG as steps); held, the track's
  * locks gone. PLAY: play or stop.
  * On EDIT, ENV, LFO, MIX, ARP and ARP 2 the white keys play the selected track (stopped too). */
@@ -236,13 +238,13 @@ static PLAT_POOL wz_song_t song_io;      /* a saved song read or written whole *
 static PLAT_POOL wz_song_t song_back;    /* the song the last one taken replaced (PRESETS' BACK) */
 static uint8_t back_has;
 static uint8_t song_gen[2];             /* each slot's loads, counted (ARP's turns hold only within one) */
-#define P_BACK (-1)                      /* PRESETS' BACK, left of U1 */
+#define P_BACK (-1)                      /* PRESETS' BACK, left of USER-1 */
 static uint16_t songs_born;              /* the songs NEXT and AUTO made since power-on */
 
 static void text_cat(char *d, const char *s);
 static void int_cat(char *d, int32_t v);
 /* a song's name (at most 11 letters): its style's letters, then its place in PRESETS (HYP-09, the ninth HYPNOTIC
- * there), or N and its count among the songs NEXT and AUTO made since power-on (HYP-N3, the third); one saved is U1-U8 */
+ * there), or N and its count among the songs NEXT and AUTO made since power-on (HYP-N3, the third); one saved is USER-1..USER-8 */
 static const char *const STYLE_ABBR[WZ_NSTYLE] = {"HYP", "DEEP", "GRV", "IND", "ACID", "MIN"};
 static void song_title(char *out, int style, int n, int born)
 {
@@ -314,6 +316,13 @@ static int bin(int v, int n);
 static int place_step(int v, int n, int e);
 /* an LFO goal saved in the eight places of song form 5 and before, in its place of the eleven */
 static uint8_t goal_of8(uint8_t v) { return (uint8_t)place_step(0, WZ_NLDEST, bin(v, 8)); }
+/* a USER slot's name (and its song's): USER-1 .. USER-8 */
+static void user_title(int u, char *out)
+{
+    out[0] = 0;
+    text_cat(out, "USER-");
+    int_cat(out, u + 1);
+}
 static int user_load(int u, wz_song_t *s)
 {
     uint8_t *p = (uint8_t *)s;
@@ -340,6 +349,7 @@ static int user_load(int u, wz_song_t *s)
     }
     if (s->magic != WZ_SONG_MAGIC)
         return -1;
+    user_title(u, s->name);            /* (named for its slot, whatever it was saved as: U3 before USER-3) */
     if (s->ver < 1) {                  /* (saved before ATMOS's AIR became SOURCE: its noise, as it was; a lane on AIR
                                         * let go) */
         wz_track_t *a = &s->tr[T_ATMOS];
@@ -440,7 +450,7 @@ static int user_save(int u, const wz_song_t *s)
     return plat_store_save((uint32_t)(OBJ_SONG0 + 2 * u + 1), p + HALF, (uint32_t)sizeof(wz_song_t) - HALF);
 }
 /* PRESETS' list: each song's key and tempo, found once (a preset made, a saved song read, into song_io) and kept;
- * ok 1 found, 2 nothing to find (U1-U8 empty or unreadable) */
+ * ok 1 found, 2 nothing to find (a USER slot empty or unreadable) */
 static struct {
     uint8_t ok, root, scale;
     uint16_t bpm10;
@@ -493,6 +503,8 @@ static struct {
     uint32_t hit_seen[WZ_NTRACK], hit_at[WZ_NTRACK];
     int preset, preset_shown, preset_from;   /* PRESETS' song: chosen, and on screen (not yet taken); before it */
     uint32_t preset_at, list_until;      /* (when PRESETS last turned; its list on the page until) */
+    int save_open, save_slot, save_fresh;   /* SAVE's list on the page, the USER slot chosen; the SAVE press that
+                                             * opened it still down (its release: nothing) */
     int arp_range;
     int arp_fell;                        /* ARP 2 left for a drum's ARP (a track chosen): ARP 2 on the next pitched */
     uint32_t unkept;                     /* FX: kept effects pressed alone, held until let go */
@@ -1989,7 +2001,7 @@ static void knob_turn(int k, int e)
 /* ------------------------------------------------------------ the presets --- */
 static const char *const STYLE_NAME[WZ_NSTYLE] = {"HYPNOTIC", "DEEP", "HARD GROOVE", "INDUSTRIAL", "ACID", "MINIMAL"};
 
-/* an empty U slot's song: this style's sounds, every pattern empty but the kick's four, named for its slot */
+/* an empty USER slot's song: this style's sounds, every pattern empty but the kick's four, named for its slot */
 static void blank_song(wz_song_t *s, int u)
 {
     const wz_song_t *c = cur_song();
@@ -2011,8 +2023,7 @@ static void blank_song(wz_song_t *s, int u)
     }
     for (i = 0; i < 16; i += 4)
         s->tr[T_KICK].step[i].v = (uint8_t)(WZ_ON | 120);
-    s->name[0] = 'U';
-    int_text(u + 1, s->name + 1);
+    user_title(u, s->name);
 }
 static void preset_name(int p, char *out)
 {
@@ -2021,8 +2032,7 @@ static void preset_name(int p, char *out)
         text_cat(out, "BACK ");
         text_cat(out, song_back.name);
     } else if (p < NUSER) {
-        out[0] = 'U';
-        int_text(p + 1, out + 1);
+        user_title(p, out);
         text_cat(out, " ");
         text_cat(out, user_has[p] ? STYLE_NAME[user_style[p]] : "NEW SONG");
     } else {
@@ -2036,10 +2046,9 @@ static void preset_title(int p, char *out)
 {
     if (p == P_BACK)
         text_cpy(out, song_back.name, 12);
-    else if (p < NUSER) {
-        out[0] = 'U';
-        int_text(p + 1, out + 1);
-    } else {
+    else if (p < NUSER)
+        user_title(p, out);
+    else {
         int st, k, n;
         preset_at(p, &st, &k, &n);
         song_title(out, st, n, 0);
@@ -2090,10 +2099,16 @@ static int rinfo_fill(int p)
     rinfo[p].ok = 1;
     return 1;
 }
-/* while the list shows: its rows not yet found, the chosen one first, then outward (one a frame) */
+/* while the list shows (or SAVE's): its rows not yet found, the chosen one first, then outward (one a frame) */
 static void list_fill(uint32_t now)
 {
     int d;
+    if (ui.save_open) {                /* (SAVE's list: the USER slots) */
+        for (d = 0; d < NUSER; d++)
+            if (rinfo_fill(d))
+                return;
+        return;
+    }
     if (!list_shown(now))
         return;
     for (d = 0; d <= 12; d++)
@@ -2154,38 +2169,99 @@ static int preset_take(int p)
     return 1;
 }
 
-static void save_song(void)
+/* SAVE's list: the eight USER slots, the one to save into chosen with PRESETS. It opens on the slot the song playing
+ * was saved as (USER-3: its name), or with PRESETS' list showing a USER slot, that one; else the first empty one, else
+ * USER-1. SAVE again saves there (held, the slot cleared); anything else leaves it, nothing saved */
+static void save_say(void)
 {
-    int u = ui.preset < NUSER ? ui.preset : -1, i;
-    char t[16];
+    char t[12];
+    user_title(ui.save_slot, t);
+    app_say(user_has[ui.save_slot] ? "OVERWRITE" : "SAVE TO", t);
+}
+static void save_open(void)
+{
+    const char *n = cur_song()->name;
+    int u = -1, i;
+    if (ui.preset_shown) {             /* (PRESETS' choice not yet taken: left, as HOME leaves it) */
+        if (ui.preset >= 0 && ui.preset < NUSER)
+            u = ui.preset;
+        ui.preset = ui.preset_from;
+        ui.preset_shown = 0;
+        ui.list_until = plat_ms();
+    }
+    if (u < 0 && n[0] == 'U' && n[1] == 'S' && n[4] == '-' && n[5] >= '1' && n[5] < '1' + NUSER && !n[6])
+        u = n[5] - '1';
     for (i = 0; i < NUSER && u < 0; i++)
         if (!user_has[i])
             u = i;
-    if (u < 0) {                       /* (all eight kept: PRESETS chooses which to write over) */
-        app_say("U1-U8 FULL", "PICK ONE IN PRESETS");
-        return;
-    }
+    ui.save_slot = u < 0 ? 0 : u;
+    ui.save_open = ui.save_fresh = 1;
+    save_say();
+}
+/* SAVE's list left by anything else (HOME, a page, PLAY, a key, a knob): nothing saved */
+static void save_cancel(void)
+{
+    ui.save_open = 0;
+    app_say("SAVE", "CANCELLED");
+}
+
+/* the song as it plays into USER slot u, named for it */
+static void save_song(int u)
+{
+    int i;
+    char t[12];
     song_io = *cur_song();
     for (i = 0; i < WZ_NTRACK; i++)    /* (the parts mid-move: each from where it plays) */
         song_io.tr[i] = trk(i)[0];
     song_io.bpm10 = (uint16_t)(wz.bpm * 10.0f + 0.5f);
     song_io.ver = WZ_SONG_VER;
-    for (i = 0; i < 12; i++)            /* (named for its slot: U1..U8) */
+    for (i = 0; i < 12; i++)
         song_io.name[i] = 0;
-    song_io.name[0] = 'U';
-    int_text(u + 1, song_io.name + 1);
+    user_title(u, song_io.name);
+    user_title(u, t);
     if (user_save(u, &song_io) == 0) {
         for (i = 0; i < 12; i++)
             cur_song()->name[i] = song_io.name[i];
         user_scan();
-        t[0] = 'U';
-        int_text(u + 1, t + 1);
         app_say("SAVED", t);
-        ui.preset = u;
-        ui.preset_shown = 0;           /* (a slot chosen to save into: saved there, not taken) */
-        ui.list_until = plat_ms();
+        ui.preset = u;                 /* (PRESETS on from there) */
     } else
-        app_say("SAVE", "FAILED");
+        app_say("SAVE FAILED", t);
+}
+
+/* USER slot u emptied (its song playing goes on, its name kept: saved again, it is back) */
+static void user_clear(int u)
+{
+    char t[12];
+    user_title(u, t);
+    if (!user_has[u]) {
+        app_say(t, "EMPTY");
+        return;
+    }
+    if (plat_store_save((uint32_t)(OBJ_SONG0 + 2 * u), &song_io, 0) == 0) {   /* (an empty object: none) */
+        plat_store_save((uint32_t)(OBJ_SONG0 + 2 * u + 1), &song_io, 0);
+        user_scan();
+        app_say("CLEARED", t);
+    } else
+        app_say("CLEAR FAILED", t);
+}
+
+/* GLO's SAVE held: the settings as a new FM-1 has them, now and at the next start (the song playing as it is) */
+static void settings_reset(void)
+{
+    const int was = wz.mode;
+    int i;
+    wz_settings_defaults();
+    for (i = 0; i < 16; i++)
+        arc_drawn[i] = 0;
+    arc_has = 0, arc_shape = ARC_ARC;
+    arc_take();
+    set.lights = 1;
+    settings_take();
+    set.preset = NUSER;                /* (MIN-01) */
+    if (wz.mode != was)
+        stop_held_off();
+    app_say("SETTINGS", plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0 ? "RESET" : "FAILED");
 }
 
 /* --------------------------------------------------------------- the keys --- */
@@ -2423,6 +2499,20 @@ static void page_step(int d)           /* OCT-/+: the button's other pages, on e
 
 static void button_down(int b)
 {
+    if (ui.save_open && b != B_SAVE) { /* SAVE's list left: the button does what it does (HOME: HOME, as from
+                                        * PRESETS' list) */
+        save_cancel();
+        if (b == B_HOME) {
+            if (PAGE_BTN[ui.page] != B_HOME)
+                goto_button(B_HOME);
+            else if (ui.page != PG_HOME) {
+                page_to(PG_HOME);
+                if (ann_on())
+                    ann_say(PAGE_NAME[PG_HOME], 0, ANN_NOW);
+            }
+            return;
+        }
+    }
     if (b == B_HOME && ui.preset_shown) {   /* PRESETS' song not yet taken: left, and HOME (from AUTO and AUTO ARC
                                              * too; on HOME, it stays) */
         preset_cancel();
@@ -2449,13 +2539,9 @@ static void button_down(int b)
     case B_OCTDN: page_step(-1); break;
     case B_OCTUP: page_step(1); break;
     case B_REC: break;                 /* (on its release: tapped or held) */
-    case B_SAVE:
-        if (ui.page == PG_GLO) {
-            settings_take();
-            set.preset = (uint8_t)(ui.preset >= 0 ? ui.preset : NUSER);
-            app_say("SETTINGS", plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0 ? "SAVED" : "FAILED");
-        } else
-            save_song();
+    case B_SAVE:                       /* (GLO's, and SAVE's list's: on its release, tapped or held) */
+        if (ui.page != PG_GLO && !ui.save_open)
+            save_open();
         break;
     default:
         if (b == B_FX && PAGE_BTN[ui.page] == B_FX)   /* (on FX or MASTER: the other on its release, unless a key
@@ -2485,6 +2571,26 @@ static void button_up(int b, uint32_t held_ms)
             app_say("STOP", "");
         }
         ui.play_wait = 0;
+        return;
+    }
+    if (b == B_SAVE) {
+        if (ui.save_fresh)             /* (the press that opened SAVE's list) */
+            ui.save_fresh = 0;
+        else if (ui.save_open) {       /* SAVE's list: tapped, the song saved in the slot chosen; held, the slot cleared */
+            ui.save_open = 0;
+            if (held_ms >= 700u)
+                user_clear(ui.save_slot);
+            else
+                save_song(ui.save_slot);
+        } else if (ui.page == PG_GLO) {   /* GLO: tapped, the settings kept; held, the settings as new */
+            if (held_ms >= 700u)
+                settings_reset();
+            else {
+                settings_take();
+                set.preset = (uint8_t)(ui.preset >= 0 ? ui.preset : NUSER);
+                app_say("SETTINGS", plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0 ? "SAVED" : "FAILED");
+            }
+        }
         return;
     }
     if (b != B_REC)
@@ -2536,6 +2642,8 @@ static void input(void)
         uint32_t bit = 1u << k;
         if ((keys & bit) && !(ui.keys & bit)) {
             uint8_t v = touch_vel(k);
+            if (ui.save_open)
+                save_cancel();
             key_down(k, v ? v : 100);
         } else if (!(keys & bit) && (ui.keys & bit)) {
             if (in_eaten_k & bit)
@@ -2571,15 +2679,21 @@ static void input(void)
     for (k = 0; k < 4u; k++)
         if ((e = plat_enc(EN_K1 + (int)k)) != 0) {
             in_events++;
+            if (ui.save_open)
+                save_cancel();
             knob_turn((int)k, (int)e);
         }
     if ((e = plat_enc(EN_ALGO)) != 0) {
         in_events++;
+        if (ui.save_open)
+            save_cancel();
         select_track(ui.track + (int)e);
         app_say("TRACK", wz_track_name(ui.track));
     }
     if ((e = plat_enc(EN_SELECT)) != 0) {
         in_events++;
+        if (ui.save_open)
+            save_cancel();
         if (ui.page == PG_STEP || lock_lane(ui.page) >= 0) {   /* along the sequence: the step, the window with it */
             ui.step = clampi(ui.step + spun((int)e, spin_pace(SPIN_SELECT, (int)e, 0), 4), 0, part_len(sel_tr()) - 1);
             ui.win[ui.track] = ui.step / 16;
@@ -2588,9 +2702,17 @@ static void input(void)
         } else if (ui.page == PG_TRIG || (ui.page == PG_ARP && pitched(ui.track)))   /* (the step along) */
             win_step((int)e);
     }
-    if ((e = plat_enc(EN_PRESET)) != 0 && ++in_events)
-        preset_turn(clampi(ui.preset + spun((int)e, spin_pace(SPIN_PRESET, (int)e, 0), 8),
-                           back_has ? P_BACK : 0, NPRESET - 1), now);
+    if ((e = plat_enc(EN_PRESET)) != 0 && ++in_events) {
+        if (ui.save_open) {            /* SAVE's list: the slot (no song taken) */
+            const int u = clampi(ui.save_slot + (int)e, 0, NUSER - 1);
+            if (u != ui.save_slot) {
+                ui.save_slot = u;
+                save_say();
+            }
+        } else
+            preset_turn(clampi(ui.preset + spun((int)e, spin_pace(SPIN_PRESET, (int)e, 0), 8),
+                               back_has ? P_BACK : 0, NPRESET - 1), now);
+    }
     if (ui.preset_shown && now - ui.preset_at > LIST_MS) {   /* PRESETS left a moment (its list gone): taken */
         int r = preset_take(ui.preset);
         if (r >= 0)
@@ -4234,6 +4356,51 @@ static void draw_glo(void)
     }
 }
 
+/* the lists' columns (PRESETS' and SAVE's): the name, a saved song's style (or NEW SONG, EMPTY), its key, its tempo */
+enum { LIST_STYLE_X = 76, LIST_KEY_X = 110 };
+/* SAVE's list: the eight USER slots, the one chosen on an ember band with a mark at its left; each its name, and its
+ * song's style, key and tempo, or EMPTY; the song playing's name orange; under them, what SAVE does there */
+static void draw_save(void)
+{
+    const char *playing = cur_song()->name;
+    const int sel_has = user_has[ui.save_slot];
+    int i;
+    int32_t x;
+    for (i = 0; i < NUSER; i++) {
+        const int y = i * 16, sel = i == ui.save_slot;
+        const uint16_t dim = sel ? C_LABEL : mix565(C_STEEL, C_LABEL, 128);
+        char nm[12], t[24];
+        int k;
+        user_title(i, nm);
+        for (k = 0; nm[k] && nm[k] == playing[k]; k++)
+            ;
+        if (sel) {
+            cv_rect(0, y, 230, 16, mix565(C_BLACK, C_EMBER, 80));
+            cv_rect(0, y, 3, 16, C_ORANGE);
+        }
+        cv_text(10, y + 1, &FONT_XS, nm, sel ? C_HOT : !nm[k] && !playing[k] ? C_ORANGE : C_LABEL);
+        if (!user_has[i]) {
+            cv_text(LIST_STYLE_X, y + 1, &FONT_XS, "EMPTY", mix565(C_BLACK, dim, 150));
+            continue;
+        }
+        cv_text(LIST_STYLE_X, y + 1, &FONT_XS, STYLE_ABBR[user_style[i]], dim);
+        if (rinfo[i].ok != 1)          /* (not yet found: a frame or two) */
+            continue;
+        text_cpy(t, NOTE_NAME[rinfo[i].root], 24);
+        text_cat(t, " ");
+        text_cat(t, wz_scale_name(rinfo[i].scale));
+        cv_text(LIST_KEY_X, y + 1, &FONT_XS, t, dim);
+        int_text((rinfo[i].bpm10 + 5) / 10, t);
+        cv_text(226 - text_w(&FONT_XS, t), y + 1, &FONT_XS, t, dim);
+    }
+    x = cv_text(10, 131, &FONT_T, "SAVE:", C_STEEL);
+    x = cv_text(x + 4, 131, &FONT_T, sel_has ? "OVERWRITE" : "SAVE HERE", sel_has ? C_HOT : C_ORANGE);
+    if (sel_has) {
+        x = cv_text(x + 12, 131, &FONT_T, "HOLD SAVE:", C_STEEL);
+        cv_text(x + 4, 131, &FONT_T, "CLEAR", C_ORANGE);
+    }
+}
+
 /* PRESETS' list: seven songs around the one chosen (on an ember band, a mark at its left), each its name, key and
  * tempo; the song playing's name orange; at the right, where the seven are in the whole list */
 static void draw_presets(void)
@@ -4244,7 +4411,6 @@ static void draw_presets(void)
         int p = top + i, y = 2 + i * 20, sel = p == ui.preset, root = 0, scale = 0, bpm10 = 0, known = 0, k;
         char nm[16], t[24];
         uint16_t dim = sel ? C_LABEL : mix565(C_STEEL, C_LABEL, 128);
-        int32_t x;
         if (sel) {
             cv_rect(0, y, 230, 19, mix565(C_BLACK, C_EMBER, 80));
             cv_rect(0, y, 3, 19, C_ORANGE);
@@ -4255,14 +4421,14 @@ static void draw_presets(void)
             preset_title(p, nm);
         for (k = 0; p != P_BACK && nm[k] && nm[k] == playing[k]; k++)
             ;
-        x = cv_text(10, sel ? y + 2 : y + 4, sel ? &FONT_B : &FONT_XS, nm,
+        cv_text(10, sel ? y + 2 : y + 4, sel ? &FONT_B : &FONT_XS, nm,
                     sel ? C_HOT : p != P_BACK && !nm[k] && !playing[k] ? C_ORANGE : C_LABEL);
         if (p >= 0 && p < NUSER && user_has[p])   /* (a saved song's style, its name being its slot) */
-            cv_text(x + 5, y + 4, &FONT_XS, STYLE_ABBR[user_style[p]], dim);
+            cv_text(LIST_STYLE_X, y + 4, &FONT_XS, STYLE_ABBR[user_style[p]], dim);
         if (p == P_BACK) {
             root = song_back.root % 12u, scale = song_back.scale, bpm10 = song_back.bpm10, known = 1;
         } else if (p < NUSER && !user_has[p]) {
-            cv_text(76, y + 4, &FONT_XS, "NEW SONG", dim);
+            cv_text(LIST_STYLE_X, y + 4, &FONT_XS, "NEW SONG", dim);
             continue;
         } else if (rinfo[p].ok == 1)
             root = rinfo[p].root, scale = rinfo[p].scale, bpm10 = rinfo[p].bpm10, known = 1;
@@ -4271,7 +4437,7 @@ static void draw_presets(void)
         text_cpy(t, NOTE_NAME[root], 24);
         text_cat(t, " ");
         text_cat(t, wz_scale_name(scale));
-        cv_text(76, y + 4, &FONT_XS, t, dim);
+        cv_text(LIST_KEY_X, y + 4, &FONT_XS, t, dim);
         int_text((bpm10 + 5) / 10, t);
         cv_text(226 - text_w(&FONT_XS, t), y + 4, &FONT_XS, t, dim);
     }
@@ -4358,8 +4524,13 @@ static void draw_home_pic(void)
 static void draw_main(uint32_t now)
 {
     const int listed = list_shown(now);
-    wz.scope_t = (uint8_t)(!listed && (ui.page == PG_EDIT1 || ui.page == PG_EDIT2) ? ui.track : 255);
+    wz.scope_t = (uint8_t)(!listed && !ui.save_open && (ui.page == PG_EDIT1 || ui.page == PG_EDIT2) ? ui.track : 255);
     cv_begin(240, 144, C_BLACK);
+    if (ui.save_open) {
+        draw_save();
+        cv_blit(0, 32);
+        return;
+    }
     if (listed) {
         draw_presets();
         cv_blit(0, 32);
@@ -4633,6 +4804,8 @@ static void lights(uint32_t now)
         b |= 1u << B_PLAY;
     if (rec.state == 2 || (rec.state == 1 && (now / 200u) & 1u))
         b |= 1u << B_REC;
+    if (ui.save_open)                  /* (SAVE's list: SAVE lit, to press again) */
+        b |= 1u << B_SAVE;
     if (PAGE_BTN[ui.page] == B_FX || ui.page == PG_MIX) {
         if (ui.page != PG_MIX)
             for (i = 0; i < 16; i++) {
@@ -4868,7 +5041,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             }
         return 1;
     }
-    if (!strcmp(cmd, "preset") && a) {   /* PRESETS turned to the song named a (HYP-15, U2, BACK) and left there */
+    if (!strcmp(cmd, "preset") && a) {   /* PRESETS turned to the song named a (HYP-15, USER-2, BACK) and left there */
         int p;
         for (p = P_BACK; p < NPRESET; p++) {
             char nm[16];
@@ -5042,7 +5215,7 @@ int app_expect(const char *what, int *got)
         *got = cur_song()->style;
     else if (!strcmp(what, "named") || !strcmp(what, "nextnamed") || !strcmp(what, "headname") ||
              !strcmp(what, "headnext")) {
-        /* the name's number (HYP-09 9, HYP-N3 -3, U2 102) of the song playing (the kick's), the other slot's (waiting
+        /* the name's number (HYP-09 9, HYP-N3 -3, USER-2 102) of the song playing (the kick's), the other slot's (waiting
          * or coming in), or the header's two (head_songs: 0 none after the >) */
         const wz_song_t *hs, *ho;
         const char *n;
@@ -5054,7 +5227,7 @@ int app_expect(const char *what, int *got)
                                              : "";
         while (*n && *n != '-' && *n != 'U')
             n++;
-        *got = *n == 'U' ? 100 + atoi(n + 1) : *n && n[1] == 'N' ? -atoi(n + 2) : *n ? atoi(n + 1) : 0;
+        *got = *n == 'U' ? 100 + atoi(n + 5) : *n && n[1] == 'N' ? -atoi(n + 2) : *n ? atoi(n + 1) : 0;
     } else if (!strcmp(what, "headlit")) {   /* the header's > and next song drawn now (in a move: blinking) */
         const wz_song_t *hs, *ho;
         head_songs(&hs, &ho);
@@ -5065,6 +5238,15 @@ int app_expect(const char *what, int *got)
                                                                          * a song comes in at its end */
         int len, at, mark = wz_phrase(&len, &at);
         *got = what[6] ? mark : at;
+    } else if (!strcmp(what, "saveopen"))   /* SAVE's list on the page */
+        *got = ui.save_open;
+    else if (!strcmp(what, "saveslot"))   /* SAVE's list's slot (0: USER-1) */
+        *got = ui.save_slot;
+    else if (!strcmp(what, "users")) {    /* the USER slots with a song, a bit each (1: USER-1) */
+        int u;
+        *got = 0;
+        for (u = 0; u < NUSER; u++)
+            *got |= user_has[u] << u;
     } else if (!strcmp(what, "list"))     /* PRESETS' list on the page */
         *got = list_shown(plat_ms());
     else if (!strcmp(what, "rowroot") || !strcmp(what, "rowscale")) {   /* the list's chosen row: its root (0..11)

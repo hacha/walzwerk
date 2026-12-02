@@ -31,9 +31,9 @@ Three ways to begin:
 - **Listen.** Press PLAY. In FLOW, the mode it starts in unless you saved another on GLO (see [HOME and the modes](2-home.md)), the hands arrange the song as it plays. Turn PRESETS for
   another song, or press the white key 4 (NEXT) on HOME for a new one like it.
 - **A set.** On HOME, turn K4 to AUTO and press PLAY. Songs follow one another until the set ends (see [AUTO PLAY](2-home.md)).
-- **Your own.** Turn PRESETS to an empty U slot (NEW SONG): only the kick plays. Pick a track with a black key, press
+- **Your own.** Turn PRESETS to an empty USER slot (NEW SONG): only the kick plays. Pick a track with a black key, press
   SEQ (see [Writing a pattern](3-seq.md)), and switch steps on with the white keys. Turn K4 on HOME to MANUAL if you
-  want everything to play as you wrote it. Press SAVE to keep the song.
+  want everything to play as you wrote it. Press SAVE to choose a USER slot to keep the song in.
 
 ---
 
@@ -41,7 +41,8 @@ Three ways to begin:
 
 1. **The header.** The name of the song: a style prefix (HYP-, DEEP-, GRV-, IND-, ACID-, MIN-) and the song's place
    among that style's presets (HYP-09 is the ninth HYPNOTIC song in PRESETS), or, for a song NEXT or AUTO PLAY has
-   just made, N and how many such songs have been made since power-on (HYP-N3 is the third), or U1 to U8 for your own.
+   just made, N and how many such songs have been made since power-on (HYP-N3 is the third), or USER-1 to USER-8 for
+   your own.
    While a next song is lined up, it also shows `>` and that song's name in small type: dim while it waits for the
    phrase's end, bright and blinking with the beat once it is being blended in (see [AUTO PLAY](2-home.md) and
    [Songs](7-songs-glo.md)). At the right, the mode (see [HOME and the modes](2-home.md)) and the tempo in beats per
@@ -108,7 +109,7 @@ The button is lit while one of its pages shows.
 | OCT- · OCT+ | The previous (OCT-) or the next (OCT+) page of the button, on every page: on SEQ, for instance, they go round TRIG, STEP and the LOCK pages. After the last page comes the first again, and before the first, the last. They do nothing on a button with one page. |
 | White keys | Their job depends on the page (see the pages). |
 | Black keys | Pick the track: KICK to ATMOS, from left to right. On MIX, the chosen track's key mutes and unmutes it (see [MIX](4-sound.md)). On the FX pages they mute and unmute the tracks instead, and ALGORITHM picks the track (see [FX](5-fx.md)). |
-| SAVE | Saves (see [Songs](7-songs-glo.md)). |
+| SAVE | Opens the SAVE list to keep the song; on GLO, keeps the settings (see [Songs](7-songs-glo.md)). |
 | REC | Writes what you turn into a track (see [REC](3-seq.md)). |
 | PLAY | Plays or stops. It stops at the next beat: what is sounding fades away and the delay and the reverb ring on. While it waits, the PLAY light flickers; press PLAY again to stop at once. Hold PLAY for a moment while it plays, and it stops where the phrase ends instead (the line under the header): the PLAY light blinks with the beats, and a square marks the end of the line. Hold PLAY again, or ask for something else meanwhile (a cue on HOME, a song from PRESETS, another mode), and the music plays on; tap PLAY and it stops at the next beat. |
 

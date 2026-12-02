@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# A first session's basics: in FLOW a track the hands keep out comes in once it is edited; an empty U slot is a new
+# A first session's basics: in FLOW a track the hands keep out comes in once it is edited; an empty USER slot is a new
 # song (the kick's four, nothing else); on STEP the chosen step's key again switches it on and off; PRESETS' BACK (left
-# of U1) brings back the song the last one taken replaced
+# of USER-1) brings back the song the last one taken replaced
 wait 2500
 expect mode 1
 tap PLAY

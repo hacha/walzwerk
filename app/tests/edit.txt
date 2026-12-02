@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# Editing: SEQ's TRIG, STEP and LOCK 1, REC's locks, EDIT's values, SAVE into U1 and PRESETS back to it
+# Editing: SEQ's TRIG, STEP and LOCK 1, REC's locks, EDIT's values, SAVE into USER-1 and PRESETS back to it
 wait 2500
 tap HOME
 turn K4 -1
@@ -70,7 +70,10 @@ tapkey b3
 expect track 3
 turn K1 5
 expect par0 >0
-# SAVE: into U1 (the first empty one), then PRESETS to a generated song and back to U1
+# SAVE: its list on USER-1 (the first empty one), SAVE again into it, then PRESETS to a generated song and back to
+# USER-1
+tap SAVE
+expect saveslot 0
 tap SAVE
 wait 200
 turn PRESET -8

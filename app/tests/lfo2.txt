@@ -75,6 +75,7 @@ expect lock0 0
 turn K1 30
 tapkey w0
 tap SAVE
+tap SAVE
 wait 200
 expect preset 0
 turn PRESET 1

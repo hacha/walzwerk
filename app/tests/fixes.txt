@@ -210,6 +210,7 @@ turn K2 -100
 turn K2 60
 expect source 60
 tap SAVE
+tap SAVE
 wait 200
 turn PRESET -1
 wait 2200
@@ -235,6 +236,7 @@ tap ENV
 expect page 13
 turn K1 30
 expect par0 30
+tap SAVE
 tap SAVE
 wait 200
 turn PRESET -1

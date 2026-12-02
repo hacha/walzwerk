@@ -74,10 +74,15 @@ wait 40000
 expect moving 0
 expect waiting 0
 expect named 3
-# SAVE into the slot PRESETS shows (U1, empty): saved there, nothing taken
+# SAVE with PRESETS on a USER slot (USER-1, empty): SAVE's list opens on it, PRESETS' choice left (nothing taken);
+# SAVE again saves there
 turn PRESET -10
 wait 300
 expect preset 0
+tap SAVE
+expect saveopen 1
+expect saveslot 0
+expect list 0
 tap SAVE
 wait 2500
 expect pending 0

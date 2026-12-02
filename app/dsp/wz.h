@@ -179,6 +179,7 @@ enum { SEC_GROOVE, SEC_BREAK, SEC_BUILD, SEC_INTRO, SEC_OUTRO, SEC_MOVE };
 #define WZ_TICK_BUS (WZ_NTRACK + 1)
 
 void wz_init(void);
+void wz_settings_defaults(void);
 void wz_render(float *l, float *r, uint32_t n);
 int wz_two_used(void);
 
