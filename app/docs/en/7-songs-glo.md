@@ -26,8 +26,8 @@ rather than the drums. The chosen song is the bright dot, with a line to it from
 change, a long one a big change. A dot pressed against the edge is further away than the map reaches.
 
 On the right are four meters. TEMPO, BUSY and DRIVE each have a mark in the middle. The bar grows to the right when the
-chosen song is faster, busier or more driven, and to the left when it is slower, calmer or cleaner. A full bar is a big
-jump. KEY has seven cells, and each lit cell is a note in the chosen song's scale that the playing song's scale does
+chosen song is faster, busier or more driven, and to the left when it is slower, calmer or cleaner. TEMPO measures from
+the tempo in the header. A full bar is a big jump. KEY has seven cells, and each lit cell is a note in the chosen song's scale that the playing song's scale does
 not have. None lit means the same notes; many lit means a distant key. An empty USER slot shows no dot and empty
 meters. BACK is compared like any other song.
 

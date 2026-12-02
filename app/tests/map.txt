@@ -4,7 +4,8 @@
 # On that song, its dot in the middle and nothing moves; every preset found while the list shows; IND-16, busier,
 # more driven and faster, at the right edge and every bar full right; an empty USER slot no dot; once IND-16 is taken,
 # BACK (MIN-01) the other way, the middle now IND-16. Playing in MANUAL, DEEP-05 taken and come in at MIN-01's
-# tempo (MANUAL keeps it): DEEP-05's own row still in the middle, no TEMPO bar (the songs' tempos compared)
+# tempo (MANUAL keeps it): DEEP-05's own row still in the middle, its TEMPO bar a pixel right (TEMPO: from the tempo
+# now, 124, to the song's, 125)
 wait 2500
 turn PRESET 1
 wait 200
@@ -67,5 +68,5 @@ expect mapx 0
 expect mapy 0
 expect mapbusy 0
 expect mapdrive 0
-expect maptempo 0
+expect maptempo 1
 expect mapkey 0
