@@ -426,7 +426,6 @@ static uint32_t fx_auto;               /* the effects the hands hold */
 static int fill_on;                    /* the hands' fill: this beat */
 static uint32_t mark_out;              /* the hands' phrase mark: the tracks left out over this beat */
 static uint32_t turn_out;              /* the hands' turn of 32 bars: the tracks left out over its bars */
-static int gate8;                      /* the hands' gate in eighths (the key's: sixteenths) */
 static uint32_t touched_at[WZ_NTRACK]; /* the bar the user last turned this track's values (wz_touched) */
 static uint32_t rng = 0x2545F491u;
 static AI uint32_t rnd(void)
@@ -777,7 +776,7 @@ static PLAT_POOL float fl_buf[2][FL_N];
 static uint32_t fl_w;
 static float fl_amt, fl_ph, fl_d[2];   /* how far in, its sweep (two bars), the lines' delays now */
 static float riser, riser_lvl, gate_g = 1.0f, crush_h[2];
-#define GATE_LO 0.18f                  /* (GATE's closed part: -15 dB, not silence) */
+#define GATE_LO 0.0f                   /* (GATE's closed part: silence; the tails ring on) */
 #define DUB_RET 2.0f                   /* (DUB's return over the echo's own, THROW's 1.2) */
 static uint32_t crush_n, riser_z = 12345u;
 static float kick_g;                   /* the kick's level (glided) */
@@ -928,11 +927,9 @@ static void bus(float *l, float *r, uint32_t n)
             pd_dly += 0.05f * (want_pd - pd_dly);
             if (fm_fabsf(want_pd - pd_dly) < 0.5f)
                 pd_dly = want_pd;
-            if ((held & (1u << FX_GATE))) {   /* the gate: each sixteenth's first part open (the hands': maybe each
-                                                * eighth's) */
-                float ph = (pos16 + (float)i) / sp16;
-                if (gate8)
-                    ph = ((float)((s16 - 1u) & 1u) + ph) * 0.5f;
+            if ((held & (1u << FX_GATE))) {   /* the gate: each eighth's first part open (the key's and the
+                                                * hands' alike) */
+                float ph = ((float)((s16 - 1u) & 1u) + (pos16 + (float)i) / sp16) * 0.5f;
                 gate_g += 0.5f * ((ph - (float)(int)ph < 0.55f ? 1.0f : GATE_LO) - gate_g);
             } else
                 gate_g += 0.5f * (1.0f - gate_g);
@@ -1317,7 +1314,6 @@ void wz_render(float *l, float *r, uint32_t n)
                 hands_stop();
                 wz.fx_latch = 0;       /* (the kept effects off: a latched FREEZE or DUB would ring on; THROW's and
                                         * DUB's echoes ring their bar out) */
-                gate8 = 0;
                 if (!set_ended) {      /* the parts still sounding fade out (see stop_fade) */
                     int t;
                     for (t = 0; t < WZ_NTRACK; t++)

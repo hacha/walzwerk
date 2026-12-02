@@ -51,19 +51,19 @@ To keep an effect on after you let go, hold the FX button and press its key (the
 | | FREEZE | Catches the mix in the reverb and holds it. |
 | TENSION | RISER | A noise rising over two bars. |
 | | ROLL | A fill, a clap roll and toms, for as long as you hold it. |
-| | GATE | Chops each sixteenth. The sound dips rather than falling silent, and the delay and the reverb ring on through the chops. |
+| | GATE | Chops each eighth. Between the chops the sound falls silent, but the delay and the reverb ring on through them. |
 | | CRUSH | A rougher, lo-fi sound. |
 
 On the FX pages the black keys mute and unmute the tracks. The strip under the effects shows them: a track you muted is
 dark, and a track the hands keep out for now is grey.
 
 In FLOW and AUTO the hands sometimes play some of the effects themselves, as often as HANDS on the AUTO page says (see
-[AUTO PLAY](2-home.md)), and their keys light: THROW, DUB, LP, HP, 1/8, 3/16 or GATE near the end of a phrase
-(their 3/16 over the second half of the phrase's last bar, their GATE for a beat, two, or the second half of the bar,
-in sixteenths or eighths), WASH as a break begins and at the end of 32 bars when the kick and the bass fall away into
-the reverb, RISER as a break ends and over the last two bars of 32 when they drop the kick and the bass or open a
-part, and LOW CUT for the bar before the bass and the kick go over to the next song. In HYPNOTIC, DEEP and MINIMAL
-songs the hands never use GATE, and use the repeats (1/8, 3/16) only now and then, throwing or sweeping instead.
+[AUTO PLAY](2-home.md)), and their keys light: THROW, DUB, LP, HP, 1/8, 3/16 or GATE near the end of a phrase (their
+3/16 over the second half of the phrase's last bar, their GATE for a beat, two, or the second half of the bar), WASH as
+a break begins and at the end of 32 bars when the kick and the bass fall away into the reverb, RISER as a break ends and
+over the last two bars of 32 when they drop the kick and the bass or open a part, and LOW CUT for the bar before the
+bass and the kick go over to the next song. In HYPNOTIC, DEEP and MINIMAL songs the hands never use GATE, and use the
+repeats (1/8, 3/16) only now and then, throwing or sweeping instead.
 
 ---
 

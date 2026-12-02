@@ -815,22 +815,19 @@ static void hand_fx(void)
         if (k == 3)                    /* (the repeat: 1/8 the bar's last beat only; 3/16 its second half, the
                                         * kick rolling in threes into the phrase) */
             H.fx_from = (int)(s16 + (r3 ? 8u : 12u));
-    } else if (inbar == 7u) {          /* the gate: a beat, two, or the bar's second half into the phrase; in
-                                        * sixteenths or eighths (one draw, as before: the hands' chances kept) */
+    } else if (inbar == 7u) {          /* the gate: a beat, two, or the bar's second half into the phrase, in
+                                        * eighths as the key (one draw, as before: the hands' chances kept) */
         uint32_t g = rnd();
         if (g % 4u == 0u && !calm) {   /* (not in the calm styles) */
             uint32_t len = (g >> 3) % 3u;
             H.fx_bits = 1u << FX_GATE;
             H.fx_from = (int)s16 + (len == 2u ? 9 : 1);   /* (+1: hands_step sets it a sixteenth ahead) */
             H.fx_hold_until = (int)s16 + (len == 0u ? 5 : len == 1u ? 9 : 17);
-            gate8 = (int)((g >> 2) & 1u);
         }
     }
 }
 static void hand_fx_off(void)
 {
-    if (H.fx_bits & (1u << FX_GATE))
-        gate8 = 0;
     fx_auto &= ~H.fx_bits;
     H.fx_hold_until = 0;
     H.fx_bits = 0;
