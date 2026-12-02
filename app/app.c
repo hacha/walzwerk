@@ -2650,7 +2650,7 @@ enum { HEAD_R = 219 };                 /* (the header's right: the tempo ends th
  * case), a USB host's power the tip orange; not read yet, nothing */
 static void draw_battery(void)
 {
-    const int b = plat_battery(), x = 224, y = 9;
+    const int b = plat_battery(), x = 224, y = 6;   /* (its foot on the text's baseline: row 19) */
     const uint16_t c = b == 0 ? C_ORANGE : mix565(C_STEEL, C_LABEL, 110);
     int i;
     if (b < 0)
@@ -2687,8 +2687,8 @@ static void draw_header(uint32_t now)
     if (now < ui.msg_until) {          /* a message: on an ember band, so it reads as passing */
         int big = 18 + text_w(&FONT_B, ui.msg[0]) + text_w(&FONT_B, ui.msg[1]) <= 217;   /* (clear of the battery) */
         cv_rect(0, 2, 240, 27, mix565(C_BLACK, C_EMBER, 80));
-        x = cv_text(8, big ? 7 : 9, big ? &FONT_B : &FONT_XS, ui.msg[0], C_HOT);
-        cv_text(x + 8, big ? 7 : 9, big ? &FONT_B : &FONT_XS, ui.msg[1], C_ORANGE);
+        x = cv_text(8, big ? 7 : 8, big ? &FONT_B : &FONT_XS, ui.msg[0], C_HOT);
+        cv_text(x + 8, big ? 7 : 8, big ? &FONT_B : &FONT_XS, ui.msg[1], C_ORANGE);
         draw_battery();
     } else {
         const wz_song_t *s, *o;
@@ -2704,17 +2704,17 @@ static void draw_header(uint32_t now)
             int lit = head_next_lit();
             x += 6;
             if (lit)
-                cv_text(x, 11, &FONT_T, ">", C_LABEL);
+                cv_text(x, 10, &FONT_T, ">", C_LABEL);
             x += text_w(&FONT_T, ">") + 4;
             if (lit)
-                cv_text(x, 11, &FONT_T, o->name, wz_st.moving ? C_HOT : mix565(C_STEEL, C_LABEL, 128));
+                cv_text(x, 10, &FONT_T, o->name, wz_st.moving ? C_HOT : mix565(C_STEEL, C_LABEL, 128));
             left = x + text_w(&FONT_T, o->name);
             if (wz_st.moving && preset_pending(now)) {   /* PRESETS' song, waiting for the move's end: dim after it */
                 char p[12];
                 preset_title(ui.preset, p);
                 if (left + 10 + text_w(&FONT_T, ">") + text_w(&FONT_T, p) <= rx - 8) {
-                    x = cv_text(left + 6, 11, &FONT_T, ">", C_LABEL);
-                    left = cv_text(x + 4, 11, &FONT_T, p, mix565(C_STEEL, C_LABEL, 128));
+                    x = cv_text(left + 6, 10, &FONT_T, ">", C_LABEL);
+                    left = cv_text(x + 4, 10, &FONT_T, p, mix565(C_STEEL, C_LABEL, 128));
                 }
             }
         }
@@ -2723,17 +2723,17 @@ static void draw_header(uint32_t now)
         draw_battery();
         if (wz.tempo_hold) {           /* GLO's BPM on HOLD: a padlock before the tempo (the rest moved left of it) */
             x -= HOLD_W;
-            cv_rect(x + 1, 11, 4, 1, C_ORANGE);   /* (its shackle) */
-            cv_rect(x, 12, 1, 3, C_ORANGE);
-            cv_rect(x + 5, 12, 1, 3, C_ORANGE);
-            cv_rect(x - 1, 15, 8, 6, C_ORANGE);   /* (its body, a keyhole) */
-            cv_rect(x + 2, 17, 2, 2, C_BLACK);
+            cv_rect(x + 1, 10, 4, 1, C_ORANGE);   /* (its shackle) */
+            cv_rect(x, 11, 1, 3, C_ORANGE);
+            cv_rect(x + 5, 11, 1, 3, C_ORANGE);
+            cv_rect(x - 1, 14, 8, 6, C_ORANGE);   /* (its body, a keyhole) */
+            cv_rect(x + 2, 16, 2, 2, C_BLACK);
         }
         if (rec.state)                 /* REC: armed (blinking) or taking */
-            cv_text(x - 6 - text_w(&FONT_T, "REC"), 11, &FONT_T, "REC",
+            cv_text(x - 6 - text_w(&FONT_T, "REC"), 10, &FONT_T, "REC",
                     rec.state == 2 || (now / 250u) & 1u ? C_ORANGE : C_EMBER);
         else
-            cv_text(x - 6 - text_w(&FONT_T, MODE_NAME[wz.mode]), 11, &FONT_T, MODE_NAME[wz.mode],
+            cv_text(x - 6 - text_w(&FONT_T, MODE_NAME[wz.mode]), 10, &FONT_T, MODE_NAME[wz.mode],
                     wz.mode == MODE_AUTO ? C_ORANGE : C_LABEL);
         {                              /* the render near its limit lately: a mark for three seconds (GLO tells more) */
             static uint32_t seen, at;
@@ -2741,7 +2741,7 @@ static void draw_header(uint32_t now)
             if (o != seen)
                 seen = o, at = now;
             if (seen && now - at < 3000u)
-                cv_text(x - 18 - text_w(&FONT_T, rec.state ? "REC" : MODE_NAME[wz.mode]), 11, &FONT_T, "!", C_HOT);
+                cv_text(x - 18 - text_w(&FONT_T, rec.state ? "REC" : MODE_NAME[wz.mode]), 10, &FONT_T, "!", C_HOT);
         }
         if (wz.fx_latch) {             /* the effects kept on (FX): left of the mode's name (and the "!"'s room), the
                                         * one's name, or how many */
@@ -2761,7 +2761,7 @@ static void draw_header(uint32_t now)
                 int_cat(k, n);
             }
             if (r - text_w(&FONT_T, k) >= left + 6)
-                cv_text(r - text_w(&FONT_T, k), 11, &FONT_T, k, C_ORANGE);
+                cv_text(r - text_w(&FONT_T, k), 10, &FONT_T, k, C_ORANGE);
         }
     }
     if (wz.playing) {                  /* the line, the phrase: its bars gone by ember, the one playing orange; a song
