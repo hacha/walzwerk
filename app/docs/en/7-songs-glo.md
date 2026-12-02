@@ -18,8 +18,8 @@ Anything else closes the list and takes nothing: any button (HOME and SAVE too),
 knob does nothing else: the page stays as it was and no value changes. Leave the list alone for about five seconds and
 it closes by itself, taking nothing. Either way the song playing goes on, and PRESETS is back where it was.
 
-While the list shows, a small panel sits over three of its rows on the right, below the row you have chosen, or above
-it near the end of the list. It compares the chosen song with the one that was playing when you opened the list, as a
+While the list shows, a small panel sits over three of its rows on the right, leaving the song you have chosen and
+the one after it clear. It compares the chosen song with the one that was playing when you opened the list, as a
 rough guide to how far the change goes. On the left is a map. The ring in the middle is that song, and the grey
 dots are the other songs. Further right means busier, and further up means more of the song is in LOW, LOOP and STAB
 rather than the drums. The chosen song is the bright dot, with a line to it from the ring: a short line is a small
@@ -31,7 +31,7 @@ jump. KEY has seven cells, and each lit cell is a note in the chosen song's scal
 not have. None lit means the same notes; many lit means a distant key. An empty USER slot shows no dot and empty
 meters. BACK is compared like any other song.
 
-![The PRESETS list showing ACID-10 to ACID-16 with ACID-13 chosen (G MINOR, 135), and over the rows ACID-14 to ACID-16 a dark panel: on its left a map with a square ring in the middle, grey dots around it and an orange line from the ring to a bright dot up and to the right, on its right the meters TEMPO with a long bar to the right, BUSY and DRIVE with shorter bars to the right, and KEY with three of its seven cells lit, and under the list ANY KEY: LOAD](../img/screen-presets.png "PRESETS")
+![The PRESETS list showing ACID-11 to GRV-01 with ACID-13 chosen (G MINOR, 135) and ACID-14 under it (G MINOR, 136), and over the rows ACID-15 to GRV-01 a dark panel: on its left a map with a square ring in the middle, grey dots around it and an orange line from the ring to a bright dot up and to the right, on its right the meters TEMPO with a long bar to the right, BUSY and DRIVE with shorter bars to the right, and KEY with three of its seven cells lit, and under the list ANY KEY: LOAD](../img/screen-presets.png "PRESETS")
 
 Turn PRESETS again while a taken song is still waiting to come in, and the list shows again. Press a key and your new
 choice takes the waiting song's place; close the list without a key and the waiting song goes on waiting.

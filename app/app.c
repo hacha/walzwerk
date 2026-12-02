@@ -4507,10 +4507,11 @@ static void draw_save(void)
 /* PRESETS' list: seven songs around the one chosen (on an ember band, a mark at its left), each its name, key and
  * tempo; the song playing's name orange; at the right, where the seven are in the whole list; under them, what takes
  * it */
-/* PRESETS' map, over three rows of the list (not the chosen one's): the song chosen against the one playing when the
- * list opened. Left, the dots: every song found so far, placed from the middle (the song then), right busier, up more
- * of the pitched tracks; the chosen one hot, a line to it, at the edge when farther. Right, how it moves: TEMPO, BUSY,
- * DRIVE from the middle line, right up; KEY, its scale's notes the one then has not, a cell each */
+/* PRESETS' map, over three rows of the list (not the chosen one's, nor the next one's): the song chosen against the
+ * one playing when the list opened. Left, the dots: every song found so far, placed from the middle (the song then),
+ * right busier, up more of the pitched tracks; the chosen one hot, a line to it, at the edge when farther. Right, how
+ * it moves: TEMPO, BUSY, DRIVE from the middle line, right up; KEY, its scale's notes the one then has not, a cell
+ * each */
 enum { MAP_X = 100, MAP_W = 130, MAP_H = 52, MAP_HW = 25, MAP_HH = 21, MAP_CX = 129, MAP_MX = 160, MAP_BX = 210,
        MAP_BW = 16 };
 static int row_place(int p, place_t *pl)   /* row p's place (BACK: the song kept), 0 none (yet) */
@@ -4554,7 +4555,8 @@ static int map_bar(int d, int full) { return clampi(d * MAP_BW / full, -MAP_BW, 
 static void draw_map(int sel)
 {
     static const char *const NAME[4] = {"TEMPO", "BUSY", "DRIVE", "KEY"};
-    const int y0 = sel <= 3 ? 72 : 0, cy = y0 + 1 + MAP_H / 2;
+    const int y0 = sel <= 2 ? 72 : 0, cy = y0 + 1 + MAP_H / 2;   /* (the chosen row third: the last three; near the end,
+                                                                  * the first three) */
     const uint16_t grid = mix565(C_DARK, C_FAINT, 150), dim = mix565(C_STEEL, C_LABEL, 128);
     place_t c, q;
     int has = row_place(ui.preset, &c), p, x, y, i;
@@ -4599,7 +4601,7 @@ static void draw_map(int sel)
 }
 static void draw_presets(void)
 {
-    int lo = back_has ? P_BACK : 0, n = NPRESET - lo, top = clampi(ui.preset - 3, lo, NPRESET - 7), i;
+    int lo = back_has ? P_BACK : 0, n = NPRESET - lo, top = clampi(ui.preset - 2, lo, NPRESET - 7), i;   /* (chosen: the third row) */
     const char *playing = cur_song()->name;
     for (i = 0; i < 7; i++) {
         int p = top + i, y = i * 18, sel = p == ui.preset, root = 0, scale = 0, bpm10 = 0, known = 0, k;
