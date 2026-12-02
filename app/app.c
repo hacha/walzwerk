@@ -2182,7 +2182,8 @@ static void save_open(void)
 {
     const char *n = cur_song()->name;
     int u = -1, i;
-    if (ui.preset_shown) {             /* (PRESETS' choice not yet taken: left, as HOME leaves it) */
+    if (ui.preset_shown && list_shown(plat_ms())) {   /* (PRESETS' list showing, its choice not yet taken: left, as
+                                                       * HOME leaves it; one waiting for a move goes on waiting) */
         if (ui.preset >= 0 && ui.preset < NUSER)
             u = ui.preset;
         ui.preset = ui.preset_from;

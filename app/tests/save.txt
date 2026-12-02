@@ -77,6 +77,24 @@ press SAVE
 wait 800
 release SAVE
 expect users 128
+# a song chosen with PRESETS, waiting for a move to end: SAVE's list and HOME leave it waiting (then STOP)
+turn PRESET 11
+wait 2200
+expect waiting 1
+wait 12500
+expect moving 1
+turn PRESET 1
+wait 2500
+expect list 0
+expect pending 1
+tap SAVE
+expect saveopen 1
+tap HOME
+expect saveopen 0
+expect pending 1
+tap PLAY
+wait 3000
+expect playing 0
 # GLO: tapped, the settings kept (MANUAL); held, as new (FLOW), at the next start too
 tap HOME
 turn K4 -1
