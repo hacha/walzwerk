@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# A song from PRESETS while playing: the tempo does not jump. FLOW: it stays till the move, then glides over the move
+# to the new song's (the header shows where to: tempoto10); TEMPO turned in the glide moves it and where it goes alike.
+# MANUAL: the tempo stays. HOLD turned on in a glide: it stops there. Stopped: a song's tempo at once.
+# DEEP-01 (125) to IND-01 (137); PRESETS takes its song as its list goes (2 s), the move from the next phrase (~12 s),
+# its glide ~28 s (to ~42 s), the kick over at ~49 s
+preset DEEP-01
+wait 2500
+expect mode 1
+tap PLAY
+wait 3000
+preset IND-01
+wait 2500
+expect bpm10 1250
+expect tempoto10 0
+wait 6000
+expect bpm10 1250
+# the move: gliding, where to shown
+wait 8000
+expect tempoto10 1370
+expect bpm10 >1250
+expect bpm10 <1370
+expect songbpm10 1250
+# TEMPO turned down 0.3 in the glide: where it goes 136.7
+tap GLO
+turn K1 -3
+wait 50
+expect tempoto10 1367
+wait 28000
+expect bpm10 1367
+expect songbpm10 1250
+# the kick over (~49 s): the move done
+wait 8000
+expect songbpm10 1370
+expect tempoto10 0
+expect bpm10 1367
+# MANUAL: back to DEEP-01, the tempo kept
+tap HOME
+turn K4 -1
+expect mode 0
+preset DEEP-01
+wait 50000
+expect songbpm10 1250
+expect bpm10 1367
+expect tempoto10 0
+# FLOW again, HYP-15 (129): down from 136.7; HOLD turned on in the glide stops it there
+turn K4 1
+expect mode 1
+preset HYP-15
+wait 18000
+expect tempoto10 1290
+expect bpm10 >1290
+expect bpm10 <1367
+tap GLO
+turn K2 1
+expect hold 1
+wait 2000
+expect tempoto10 0
+turn K2 -1
+expect hold 0
+# stopped: a song's tempo at once
+tap PLAY
+wait 3000
+expect playing 0
+preset DEEP-01
+wait 2500
+expect bpm10 1250

@@ -849,6 +849,7 @@ static void hands_stop(void)
 {
     int t;
     H.bar = 0;
+    wz_st.tempo_to = 0.0f;
     for (t = 0; t < WZ_NTRACK; t++)    /* (the bars count again from 0) */
         touched_at[t] = 0;
     H.set_on = 0;
@@ -891,10 +892,33 @@ static void hands_stop(void)
     wz_st.section = SEC_GROOVE;
 }
 
+/* TEMPO turned while the hands carry the tempo (wz.tempo_nudged, in tenths): the tempo moves by as much and so does
+ * the glide, where it goes too (a move's, the set's last bars'); each block, before the tempo glides */
+static uint16_t nudge_seen;
+static void tempo_nudge(void)
+{
+    const uint16_t sent = wz.tempo_nudged;
+    const float d = 0.1f * (float)(int16_t)(uint16_t)(sent - nudge_seen);
+    if (sent == nudge_seen)
+        return;
+    nudge_seen = sent;
+    wz.bpm = clampf(wz.bpm + d, 60.0f, 180.0f);
+    if (H.moving) {
+        H.bpm_from = clampf(H.bpm_from + d, 60.0f, 180.0f);
+        if (H.bpm_to > 40.0f)
+            H.bpm_to = clampf(H.bpm_to + d, 60.0f, 180.0f);
+    }
+    if (H.ending)
+        H.end_bpm = clampf(H.end_bpm + d, 60.0f, 180.0f);
+    if (wz_st.tempo_to > 0.0f)
+        wz_st.tempo_to = clampf(wz_st.tempo_to + d, 60.0f, 180.0f);
+}
+
 /* a bar begins */
 static void hands_bar(void)
 {
     int mode = wz.mode, t;
+    float tto = 0.0f;                  /* where the hands carry the tempo this bar (0: they don't) */
     if (H.bar == 0u)                   /* PLAY: the song from its start */
         song_plan(wz_src[T_KICK] & 1, 0);
     if (wz.cue) {
@@ -1017,12 +1041,14 @@ static void hands_bar(void)
             wz_move_to_other(H.asked ? 32 : 16);   /* PRESETS' song (or NEXT's), from the next phrase */
             H.cue_next = 0;
         }
-        if (H.set_on && H.ending && wz.tempo_hold)
-            H.end_bpm = clampf(wz.bpm, 60.0f, 180.0f);   /* (HOLD: as it is; let go, from there) */
+        if (H.set_on && H.ending && (wz.tempo_hold || H.song_bar + 64u < H.song_len))
+            H.end_bpm = clampf(wz.bpm, 60.0f, 180.0f);   /* (HOLD, or before the last 64 bars: as it is, TEMPO's turns
+                                                         * kept; let go, from there) */
         else if (H.set_on && H.ending && !H.moving && H.song_len >= 64u && H.song_bar + 64u >= H.song_len) {
             /* the set's last 64 bars: the tempo eases down, 4 BPM at most (not under 126) */
             float to = H.end_bpm - 4.0f < 126.0f ? (H.end_bpm < 126.0f ? H.end_bpm : 126.0f) : H.end_bpm - 4.0f;
             wz.bpm = H.end_bpm + (to - H.end_bpm) * clampf((float)(H.song_bar + 64u - H.song_len) / 64.0f, 0.0f, 1.0f);
+            tto = to;
         }
         if (H.moving)
             move_bar();
@@ -1046,6 +1072,9 @@ static void hands_bar(void)
     }
     if (mode == MODE_HAND && H.moving)
         move_bar();
+    if (H.moving && (mode == MODE_AUTO || mode == MODE_FLOW) && !H.mv_held && H.bpm_to > 40.0f)
+        tto = H.bpm_to;                /* (the move's glide, and its bars after it, held at the new song's) */
+    wz_st.tempo_to = tto;
     H.bar++;
     wz_st.amute = amute;
     wz_st.fx_auto = fx_auto;

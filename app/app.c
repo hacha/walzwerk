@@ -1974,7 +1974,11 @@ static void knob_turn(int k, int e)
         break;
     case PG_ARP2 * 4 + 0: case PG_ARP2 * 4 + 1: case PG_ARP2 * 4 + 2: case PG_ARP2 * 4 + 3: part_knob(k, e); break;
     case PG_GLO * 4 + 0:
-        wz.bpm = (float)clampi((int)(wz.bpm * 10.0f + 0.5f) + tempo_spun(e, pace), 600, 1800) * 0.1f;
+        if (wz_st.tempo_to > 0.0f)     /* the hands carrying it (a move's glide, the set's last bars): the glide moved
+                                        * by as much, where it goes too (the engine's, next block) */
+            wz.tempo_nudged = (uint16_t)(wz.tempo_nudged + tempo_spun(e, pace));
+        else
+            wz.bpm = (float)clampi((int)(wz.bpm * 10.0f + 0.5f) + tempo_spun(e, pace), 600, 1800) * 0.1f;
         break;
     case PG_GLO * 4 + 1: wz.tempo_hold = e > 0; break;   /* (AUTO, HOLD) */
     case PG_GLO * 4 + 2: set.lights = (uint8_t)clampi(set.lights + (e > 0 ? 1 : -1), 0, 2); break;
@@ -2144,7 +2148,8 @@ static int preset_take(int p)
         gen_preset(s, p);
     if (wz.playing)
         wz_song_ready();
-    if ((!wz.playing || wz.mode != MODE_AUTO) && !wz.tempo_hold)   /* (HOLD: the tempo as it is) */
+    if (!wz.playing && !wz.tempo_hold) /* (playing: FLOW's and AUTO's move glides to it, MANUAL keeps the tempo; HOLD:
+                                        * the tempo as it is) */
         wz.bpm = (float)s->bpm10 * 0.1f;
     return 1;
 }
@@ -2645,6 +2650,7 @@ static uint16_t lane_ground(int t) { return mix565(C_LANE, TEMPER[GROUP[t]], 30)
 #define C_THIN RGB(134, 100, 90)
 
 enum { HOLD_W = 11 };                  /* (the header's padlock and its gap) */
+enum { TO_W = 7, TO_GAP = 4 };         /* (the tempo's way: its arrow, the gap before it) */
 enum { HEAD_R = 219 };                 /* (the header's right: the tempo ends there, the battery after it) */
 /* the battery, standing at the header's right end: three cells from the bottom up (the last one orange, none an orange
  * case), a USB host's power the tip orange; not read yet, nothing */
@@ -2681,7 +2687,7 @@ static void draw_set_line(void)
 }
 static void draw_header(uint32_t now)
 {
-    char t[24];
+    char t[24], tt[8];
     int32_t x;
     cv_begin(240, 32, C_BLACK);
     if (now < ui.msg_until) {          /* a message: on an ember band, so it reads as passing */
@@ -2693,9 +2699,15 @@ static void draw_header(uint32_t now)
     } else {
         const wz_song_t *s, *o;
         int32_t left, rx;              /* (where the left's names end, where the right's mode begins) */
+        const int32_t bn = (int32_t)(wz_st.bpm_now + 0.5f), bt = (int32_t)(wz_st.tempo_to + 0.5f);
+        int32_t tw = 0;                /* (the tempo's way: its width) */
         head_songs(&s, &o);
-        int_text((int32_t)(wz_st.bpm_now + 0.5f), t);
-        rx = HEAD_R - text_w(&FONT_B, t) - (wz.tempo_hold ? HOLD_W : 0) - 6 -
+        int_text(bn, t);
+        if (wz_st.tempo_to > 0.0f && bt != bn) {   /* carried to another tempo: where, small after it */
+            int_text(bt, tt);
+            tw = TO_GAP + TO_W + 2 + text_w(&FONT_T, tt);
+        }
+        rx = HEAD_R - tw - text_w(&FONT_B, t) - (wz.tempo_hold ? HOLD_W : 0) - 6 -
              text_w(&FONT_T, rec.state ? "REC" : MODE_NAME[wz.mode]);
         x = cv_text(8, 7, &FONT_B, s->name[0] ? s->name : "WALZWERK", wz.playing ? C_ORANGE : C_LABEL);
         left = x;
@@ -2718,7 +2730,17 @@ static void draw_header(uint32_t now)
                 }
             }
         }
-        x = HEAD_R - text_w(&FONT_B, t);
+        x = HEAD_R;
+        if (tw) {                      /* the way: up or down, where to (the feet on row 19) */
+            int i, up = bt > bn;
+            x -= text_w(&FONT_T, tt);
+            cv_text(x, 10, &FONT_T, tt, C_ORANGE);
+            x -= 2 + TO_W;
+            for (i = 0; i < TO_W / 2 + 1; i++)
+                cv_rect(x + (up ? TO_W / 2 - i : i), 19 - TO_W / 2 + i, up ? 1 + 2 * i : TO_W - 2 * i, 1, C_ORANGE);
+            x -= TO_GAP;
+        }
+        x -= text_w(&FONT_B, t);
         cv_text(x, 7, &FONT_B, t, C_HOT);
         draw_battery();
         if (wz.tempo_hold) {           /* GLO's BPM on HOLD: a padlock before the tempo (the rest moved left of it) */
@@ -5199,6 +5221,8 @@ int app_expect(const char *what, int *got)
         *got = (int)wz_st.set_len;
     else if (!strcmp(what, "hold"))       /* GLO's BPM: 1 HOLD */
         *got = wz.tempo_hold;
+    else if (!strcmp(what, "tempoto10"))  /* where the hands carry the tempo, x10 (0: they don't) */
+        *got = (int)(wz_st.tempo_to * 10.0f + 0.5f);
     else if (!strcmp(what, "songbpm10"))  /* the song the kick plays: its own tempo, x10 */
         *got = (int)wz_song[wz_src[T_KICK] & 1u].bpm10;
     else if (!strcmp(what, "p16q"))       /* the sixteenth the clock last played, in its beat (0..3) */

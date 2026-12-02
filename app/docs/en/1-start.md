@@ -45,8 +45,10 @@ Three ways to begin:
    While a next song is lined up, it also shows `>` and that song's name in small type: dim while it waits for the
    phrase's end, bright and blinking with the beat once it is being blended in (see [AUTO PLAY](2-home.md) and
    [Songs](7-songs-glo.md)). At the right, the mode (see [HOME and the modes](2-home.md)) and the tempo in beats per
-   minute; a small padlock just left of the tempo means GLO's BPM is on HOLD (see [Songs](7-songs-glo.md)). At the far
-   right, after the tempo, a small battery shows how much charge is left in four steps: three cells, two, one in orange,
+   minute; a small padlock just left of the tempo means GLO's BPM is on HOLD (see [Songs](7-songs-glo.md)). While the
+   tempo glides to another tempo, a small orange arrow (up when it rises, down when it falls) and the tempo it is going
+   to, in small orange figures, show right after the tempo (127 ▲137, say) and disappear when the tempo arrives. At the
+   far right, after that, a small battery shows how much charge is left in four steps: three cells, two, one in orange,
    or an empty orange case. When the FM-1 is powered over USB, the battery's tip lights orange. While REC
    is recording, REC shows in place of the mode (see [REC](3-seq.md)). For a moment after you do something, a short
    message takes the header's place. While the music plays, the line under the header shows the phrase (see [HOME and

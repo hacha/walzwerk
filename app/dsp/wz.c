@@ -479,6 +479,7 @@ static void push(uint32_t at, int t, int note, int vel)
 static void hands_bar(void);           /* hands.inc */
 static int phrase_turns(void);         /* hands.inc */
 static void hands_step(void);
+static void tempo_nudge(void);
 static int fill_hit(int t, uint32_t st, int *rat, int *note, int *vel);
 
 /* a sixteenth begins at sample at of this block: each track's step, its hit (and its ratchets) queued */
@@ -1298,6 +1299,7 @@ void wz_render(float *l, float *r, uint32_t n)
     uint32_t t0;
     if (n > MAXN)
         n = MAXN;
+    tempo_nudge();
     {                                  /* the tempo glides to the one asked for */
         float want = clampf(wz.bpm, 60.0f, 200.0f), most = 0.0005f * (float)n;   /* (0.128 a block at most) */
         bpm_now += clampf(want - bpm_now, -most, most);

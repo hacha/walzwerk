@@ -33,6 +33,12 @@ keeps the settings (see GLO below).
 
 - **K1 TEMPO.** The tempo, 60 to 180 beats per minute, in steps of 0.1. Turn it quickly to move it further with each
   notch. In FLOW and AUTO, while one song blends into the next, the tempo glides to the new song's (with BPM on AUTO).
+  When you take a song from PRESETS while the music plays, the tempo stays as it is until the new song begins to blend
+  in, then glides to that song's over the blend (about half a minute). In MANUAL the tempo stays as it is, and the new
+  song plays at the tempo already playing; turn TEMPO to change it. While the music is stopped, the song's tempo is set
+  at once. Turn TEMPO while the tempo glides and the whole glide moves with it: the tempo and the tempo it is going to
+  both move by the amount you turned. Turn it down by 2 during a glide towards 137, and the glide goes on towards 135;
+  the new song then plays at 135. The same goes for the tempo easing down at the end of an AUTO PLAY set.
 - **K2 BPM.** AUTO or HOLD. On AUTO each song brings its own tempo: TEMPO moves it until the next song comes in, from
   PRESETS, NEXT or AUTO PLAY, and then it goes to that song's. On HOLD only TEMPO moves it: every song that comes in
   plays at the tempo you set, so you can take a set on slower or faster than its songs. Turned back to AUTO, the tempo

@@ -128,6 +128,9 @@ typedef struct {
     volatile uint8_t auto_fx;          /* how much it plays the effects (0..100) */
     volatile uint8_t tempo_hold;       /* GLO's BPM: 0 AUTO (a move glides to the next song's tempo), 1 HOLD (only
                                         * TEMPO moves it: the songs keep their own, played at this one) */
+    volatile uint16_t tempo_nudged;    /* TEMPO turned while the hands carry the tempo (wz_st.tempo_to): its tenths,
+                                        * summed (the UI's alone; the engine moves the glide by each change, where it
+                                        * goes too) */
     volatile uint8_t lights_unused;
     volatile int two;                  /* hand half the voices to the second core (when it runs) */
     volatile uint8_t scope_t;          /* the track whose sound wz_scope takes (EDIT open; 255: none) */
@@ -163,6 +166,8 @@ typedef struct {
     volatile uint8_t moving;           /* a move to the other song under way */
     volatile uint8_t move_dst;         /* its slot */
     volatile float bpm_now;
+    volatile float tempo_to;           /* where the hands carry the tempo (a move's glide, the set's last bars); 0: they
+                                        * don't */
     volatile uint32_t ticks[WZ_NTRACK + 2];   /* the render's time, each track's, the voices' extra, the bus's
                                                * (plat_ticks24: the UI takes and clears them) */
 } wz_stat_t;
