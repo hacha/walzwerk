@@ -3,7 +3,8 @@
 # PRESETS' map, over the list: the chosen song against the one playing when the list opened (from MIN-01 at boot).
 # On that song, its dot in the middle and nothing moves; every preset found while the list shows; IND-16, busier,
 # more driven and faster, at the right edge and every bar full right; an empty USER slot no dot; once IND-16 is taken,
-# BACK (MIN-01) the other way, the middle now IND-16
+# BACK (MIN-01) the other way, the middle now IND-16. Playing in MANUAL, DEEP-05 taken and come in at MIN-01's
+# tempo (MANUAL keeps it): DEEP-05's own row still in the middle, no TEMPO bar (the songs' tempos compared)
 wait 2500
 turn PRESET 1
 wait 200
@@ -45,3 +46,26 @@ expect mapdrive -16
 turn PRESET 2
 wait 300
 expect mapx 99
+turn PRESET -2
+wait 300
+tapkey w15 100
+wait 500
+turn K4 -1
+wait 300
+expect mode 0
+tap PLAY
+wait 2000
+preset DEEP-05
+wait 150000
+expect moving 0
+expect named 5
+turn PRESET 1
+wait 200
+turn PRESET -1
+wait 200
+expect mapx 0
+expect mapy 0
+expect mapbusy 0
+expect mapdrive 0
+expect maptempo 0
+expect mapkey 0

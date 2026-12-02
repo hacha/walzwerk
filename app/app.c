@@ -2107,7 +2107,8 @@ typedef struct {
     uint16_t busy10, bpm10;
     uint8_t share, drive, root, scale;
 } place_t;
-static void place_of(const wz_song_t *s, place_t *pl)   /* s NULL: the song as it plays, at the tempo it plays */
+static void place_of(const wz_song_t *s, place_t *pl)   /* s NULL: the song as it plays (its own tempo: a song kept
+                                                         * at another (MANUAL, HOLD) still in the middle on its row) */
 {
     const wz_song_t *k = s ? s : cur_song();
     score_t o;
@@ -2117,7 +2118,7 @@ static void place_of(const wz_song_t *s, place_t *pl)   /* s NULL: the song as i
     pl->busy10 = (uint16_t)(o.busy * 10.0f + 0.5f);
     pl->share = (uint8_t)(hits > 0.0f ? o.pitched * 100.0f / hits + 0.5f : 0.0f);
     pl->drive = (uint8_t)(o.drive + 0.5f);
-    pl->bpm10 = s ? s->bpm10 : (uint16_t)(wz.bpm * 10.0f + 0.5f);
+    pl->bpm10 = k->bpm10;
     pl->root = (uint8_t)(k->root % 12u);
     pl->scale = k->scale;
 }
