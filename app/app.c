@@ -453,8 +453,8 @@ static int user_save(int u, const wz_song_t *s)
 /* PRESETS' list: each song's key and tempo, and its place on the list's map (score_of), found once (a preset made, a
  * saved song read, into song_io) and kept; ok 1 found, 2 nothing to find (a USER slot empty or unreadable) */
 static struct {
-    uint8_t ok, root, scale, share, drive;
-    uint16_t bpm10, busy10;
+    uint8_t ok, root, scale, share, drive, swing, space, low10;
+    uint16_t bpm10, busy10, parts;
 } rinfo[NPRESET];
 static void user_scan(void)
 {
@@ -2066,15 +2066,18 @@ static int preset_pending(uint32_t now) { (void)now; return ui.preset_shown && !
 /* PRESETS' map: a song's place from its score, as tools/song_map.py measures it. busy: calm_order's (each track's hits
  * a sixteen steps, ATMOS aside, X 1 x .7 o .35 ? 0.5 r 1; and 0.3 x the DRIVE of the tracks sounding, summed, over all
  * eleven); the drums' hits and the pitched tracks' (LOW LOOP STAB) apart; DRIVE's mean over the tracks sounding
- * (ATMOS's 0: it has none) */
+ * (ATMOS's 0: it has none); the sends' (DELAY and REVERB, halved) mean over the tracks sounding by their LEVEL; LOW's
+ * hits; the tracks sounding, a bit each */
 typedef struct {
-    float busy, drums, pitched, drive;
+    float busy, drums, pitched, drive, space, low;
+    unsigned parts;
 } score_t;
 static void score_of(const wz_song_t *s, score_t *o)   /* s NULL: the song as it plays (each track from where it plays) */
 {
     int t, i, on = 0;
-    float dsum = 0.0f;
-    o->busy = o->drums = o->pitched = 0.0f;
+    float dsum = 0.0f, lsum = 0.0f, ssum = 0.0f;
+    o->busy = o->drums = o->pitched = o->low = 0.0f;
+    o->parts = 0;
     for (t = 0; t < WZ_NTRACK; t++) {
         const wz_track_t *tr = s ? &s->tr[t] : trk(t);
         const int n = tr->len < 1 ? 1 : tr->len > WZ_STEPS ? WZ_STEPS : tr->len, dp = wz_drive_par(t);
@@ -2089,23 +2092,30 @@ static void score_of(const wz_song_t *s, score_t *o)   /* s NULL: the song as it
             w += st->chance < 100 ? 10 : st->ratchet > 1 ? 20 : v >= 105 ? 20 : v >= 80 ? 14 : 7;
         }
         h = (float)w * 16.0f / (20.0f * (float)n);
+        if (t == T_LOW)
+            o->low = h;
         if (t == T_LOW || t == T_LOOP || t == T_STAB)
             o->pitched += h;
         else if (t != T_ATMOS)
             o->drums += h;
         if (any) {
             on++;
+            o->parts |= 1u << t;
             if (dp >= 0)
                 dsum += (float)tr->par[dp];
+            lsum += (float)tr->par[P_LEVEL];
+            ssum += (float)tr->par[P_LEVEL] * (float)(tr->par[P_ECHO] + tr->par[P_REVERB]) * 0.5f;
         }
     }
     o->busy = o->drums + o->pitched + 0.3f * dsum / (float)WZ_NTRACK;
     o->drive = on ? dsum / (float)on : 0.0f;
+    o->space = lsum > 0.0f ? ssum / lsum : 0.0f;
 }
-/* a song's place as the map draws it: busy x10, the pitched share of the hits (%), DRIVE, the tempo x10, the key */
+/* a song's place as the map draws it: busy x10, the pitched share of the hits (%), DRIVE, the tempo x10, the key,
+ * SWING, the sends, LOW's hits x10, the tracks sounding */
 typedef struct {
-    uint16_t busy10, bpm10;
-    uint8_t share, drive, root, scale;
+    uint16_t busy10, bpm10, parts;
+    uint8_t share, drive, root, scale, swing, space, low10;
 } place_t;
 static void place_of(const wz_song_t *s, place_t *pl)   /* s NULL: the song as it plays, at the tempo now (the
                                                          * header's: TEMPO the change from it) */
@@ -2121,6 +2131,10 @@ static void place_of(const wz_song_t *s, place_t *pl)   /* s NULL: the song as i
     pl->bpm10 = s ? s->bpm10 : (uint16_t)(wz_st.bpm_now * 10.0f + 0.5f);
     pl->root = (uint8_t)(k->root % 12u);
     pl->scale = k->scale;
+    pl->swing = k->swing;
+    pl->space = (uint8_t)(o.space + 0.5f);
+    pl->low10 = (uint8_t)(o.low * 10.0f + 0.5f);
+    pl->parts = (uint16_t)o.parts;
 }
 static place_t map_base;           /* the map's middle (PRESETS' list opened: the song then) */
 /* PRESETS turned to song p: its name said, on the list */
@@ -2183,6 +2197,10 @@ static int rinfo_fill(int p)
     rinfo[p].busy10 = pl.busy10;
     rinfo[p].share = pl.share;
     rinfo[p].drive = pl.drive;
+    rinfo[p].swing = pl.swing;
+    rinfo[p].space = pl.space;
+    rinfo[p].low10 = pl.low10;
+    rinfo[p].parts = pl.parts;
     rinfo[p].ok = 1;
     return 1;
 }
@@ -4507,13 +4525,13 @@ static void draw_save(void)
 /* PRESETS' list: seven songs around the one chosen (on an ember band, a mark at its left), each its name, key and
  * tempo; the song playing's name orange; at the right, where the seven are in the whole list; under them, what takes
  * it */
-/* PRESETS' map, over three rows of the list (not the chosen one's, nor the next one's): the song chosen against the
- * one playing when the list opened. Left, the dots: every song found so far, placed from the middle (the song then),
- * right busier, up more of the pitched tracks; the chosen one hot, a line to it, at the edge when farther. Right, how
- * it moves: TEMPO, BUSY, DRIVE from the middle line, right up; KEY, its scale's notes the one then has not, a cell
- * each */
-enum { MAP_X = 100, MAP_W = 130, MAP_H = 52, MAP_HW = 25, MAP_HH = 21, MAP_CX = 129, MAP_MX = 160, MAP_BX = 210,
-       MAP_BW = 16 };
+/* PRESETS' map, over three rows of the list right of the names (not the chosen row, nor the next): the song chosen
+ * against the one playing when the list opened. Left, the dots: every song found so far, placed from the middle (the
+ * song then), right busier, up more of the pitched tracks; the chosen one hot, a line to it, at the edge when farther.
+ * Right, how it moves, two columns of four: TEMPO (from the tempo now), BUSY, DRIVE, SWING, SPACE (the sends), LOW
+ * (its hits) from the middle line, right up; KEY, its scale's notes the one then has not, and PARTS, the tracks that
+ * start or stop, a cell each */
+enum { MAP_X = 56, MAP_W = 174, MAP_H = 52, MAP_HW = 22, MAP_HH = 21, MAP_CX = 81, MAP_BW = 12 };
 static int row_place(int p, place_t *pl)   /* row p's place (BACK: the song kept), 0 none (yet) */
 {
     if (p == P_BACK) {
@@ -4526,12 +4544,20 @@ static int row_place(int p, place_t *pl)   /* row p's place (BACK: the song kept
         return 0;
     pl->busy10 = rinfo[p].busy10, pl->bpm10 = rinfo[p].bpm10, pl->share = rinfo[p].share;
     pl->drive = rinfo[p].drive, pl->root = rinfo[p].root, pl->scale = rinfo[p].scale;
+    pl->swing = rinfo[p].swing, pl->space = rinfo[p].space, pl->low10 = rinfo[p].low10, pl->parts = rinfo[p].parts;
     return 1;
 }
 static void map_xy(const place_t *pl, int *x, int *y)   /* pl's dot from the middle, within the map */
 {
     *x = clampi(((int)pl->busy10 - (int)map_base.busy10) * MAP_HW / 250, -MAP_HW, MAP_HW);
     *y = clampi(-((int)pl->share - (int)map_base.share) * MAP_HH / 20, -MAP_HH, MAP_HH);
+}
+static int map_cells(unsigned m)   /* (the bits set) */
+{
+    int k = 0;
+    for (; m; m &= m - 1u)
+        k++;
+    return k;
 }
 static uint16_t key_notes(int root, int scale)   /* the scale's pitch classes, a bit each */
 {
@@ -4545,16 +4571,29 @@ static uint16_t key_notes(int root, int scale)   /* the scale's pitch classes, a
 }
 static int map_key(const place_t *pl)   /* KEY: pl's notes the middle's scale has not (0..7) */
 {
-    uint16_t m = (uint16_t)(key_notes(pl->root, pl->scale) & ~key_notes(map_base.root, map_base.scale));
-    int k = 0;
-    for (; m; m &= (uint16_t)(m - 1u))
-        k++;
-    return k;
+    return map_cells((unsigned)(key_notes(pl->root, pl->scale) & ~key_notes(map_base.root, map_base.scale)));
 }
 static int map_bar(int d, int full) { return clampi(d * MAP_BW / full, -MAP_BW, MAP_BW); }
+/* meter i (0..7: TEMPO BUSY DRIVE KEY, SWING SPACE LOW PARTS) of the chosen song c: a bar's length from the middle,
+ * or the cells lit */
+static int map_meter(int i, const place_t *c)
+{
+    const place_t *b = &map_base;
+    switch (i) {
+    case 0: return map_bar((int)c->bpm10 - (int)b->bpm10, 120);   /* (12 BPM) */
+    case 1: return map_bar((int)c->busy10 - (int)b->busy10, 250);
+    case 2: return map_bar((int)c->drive - (int)b->drive, 30);
+    case 3: return map_key(c);
+    case 4: return map_bar((int)c->swing - (int)b->swing, 40);
+    case 5: return map_bar((int)c->space - (int)b->space, 10);
+    case 6: return map_bar((int)c->low10 - (int)b->low10, 80);
+    default: return map_cells((unsigned)(c->parts ^ b->parts));
+    }
+}
 static void draw_map(int sel)
 {
-    static const char *const NAME[4] = {"TEMPO", "BUSY", "DRIVE", "KEY"};
+    static const char *const NAME[8] = {"TEMPO", "BUSY", "DRIVE", "KEY", "SWING", "SPACE", "LOW", "PARTS"};
+    static const int16_t LX[2] = {107, 167}, BX[2] = {150, 209};   /* (each column's labels, its bars' middle) */
     const int y0 = sel <= 2 ? 72 : 0, cy = y0 + 1 + MAP_H / 2;   /* (the chosen row third: the last three; near the end,
                                                                   * the first three) */
     const uint16_t grid = mix565(C_DARK, C_FAINT, 150), dim = mix565(C_STEEL, C_LABEL, 128);
@@ -4576,27 +4615,22 @@ static void draw_map(int sel)
         cv_line(MAP_CX, cy, MAP_CX + x, cy + y, C_ORANGE);
         cv_rect(MAP_CX + x - 1, cy + y - 1, 3, 3, C_HOT);
     }
-    for (i = 0; i < 4; i++) {
-        const int ty = y0 + 3 + i * 12, by = ty + 4;
-        cv_text(MAP_MX, ty, &FONT_T, NAME[i], dim);
-        if (i == 3) {                  /* (KEY: seven cells) */
-            const int k = has ? map_key(&c) : 0;
+    for (i = 0; i < 8; i++) {
+        const int col = i / 4, ty = y0 + 3 + (i % 4) * 12, by = ty + 4, bx = BX[col];
+        const int v = has ? map_meter(i, &c) : 0;
+        cv_text(LX[col], ty, &FONT_T, NAME[i], dim);
+        if (i == 3 || i == 7) {        /* (KEY, PARTS: seven cells; PARTS' last for seven or more) */
             int j;
             for (j = 0; j < 7; j++)
-                cv_rect(MAP_BX - MAP_BW + j * 5, by, 3, 5, j < k ? C_ORANGE : C_FAINT);
+                cv_rect(bx - MAP_BW - 1 + j * 4, by, 3, 5, j < v ? C_ORANGE : C_FAINT);
             continue;
         }
-        cv_rect(MAP_BX - MAP_BW, by + 2, 2 * MAP_BW + 1, 1, C_FAINT);
-        cv_rect(MAP_BX, by - 1, 1, 7, C_STEEL);
-        if (has) {
-            const int b = i == 0 ? map_bar((int)c.bpm10 - (int)map_base.bpm10, 120)
-                        : i == 1 ? map_bar((int)c.busy10 - (int)map_base.busy10, 250)
-                                 : map_bar((int)c.drive - (int)map_base.drive, 30);
-            if (b > 0)
-                cv_rect(MAP_BX + 1, by, b, 5, C_ORANGE);
-            else if (b < 0)
-                cv_rect(MAP_BX + b, by, -b, 5, C_ORANGE);
-        }
+        cv_rect(bx - MAP_BW, by + 2, 2 * MAP_BW + 1, 1, C_FAINT);
+        cv_rect(bx, by - 1, 1, 7, C_STEEL);
+        if (v > 0)
+            cv_rect(bx + 1, by, v, 5, C_ORANGE);
+        else if (v < 0)
+            cv_rect(bx + v, by, -v, 5, C_ORANGE);
     }
 }
 static void draw_presets(void)
@@ -5250,8 +5284,9 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             gen_preset(&song_io, p);
             score_of(&song_io, &o);
             preset_title(p, nm);
-            printf("place %s busy %.2f drums %.2f pitched %.2f drive %.1f\n", nm, (double)o.busy, (double)o.drums,
-                   (double)o.pitched, (double)o.drive);
+            printf("place %s busy %.2f drums %.2f pitched %.2f drive %.1f space %.1f low %.2f parts %u\n", nm,
+                   (double)o.busy, (double)o.drums, (double)o.pitched, (double)o.drive, (double)o.space,
+                   (double)o.low, o.parts);
         }
         return 1;
     }
@@ -5476,18 +5511,20 @@ int app_expect(const char *what, int *got)
         *got = 0;
         for (p = 0; p < NPRESET; p++)
             *got += rinfo[p].ok == 1;
-    } else if (!strncmp(what, "map", 3)) {   /* the chosen song on it: mapx, mapy its dot from the middle, mapkey its
-                                              * KEY cells, maptempo, mapbusy, mapdrive their bars (99: no dot) */
+    } else if (!strncmp(what, "map", 3)) {   /* the chosen song on it: mapx, mapy its dot from the middle; maptempo,
+                                              * mapbusy, mapdrive, mapkey, mapswing, mapspace, maplow, mapparts its
+                                              * meters (a bar's length, the cells lit) (99: no dot) */
+        static const char *const M[8] = {"tempo", "busy", "drive", "key", "swing", "space", "low", "parts"};
         place_t c;
-        int x, y;
+        int x, y, i;
         if (!row_place(ui.preset, &c))
             *got = 99;
         else {
             map_xy(&c, &x, &y);
-            *got = !strcmp(what, "mapx") ? x : !strcmp(what, "mapy") ? y : !strcmp(what, "mapkey") ? map_key(&c)
-                 : !strcmp(what, "maptempo") ? map_bar((int)c.bpm10 - (int)map_base.bpm10, 120)
-                 : !strcmp(what, "mapbusy") ? map_bar((int)c.busy10 - (int)map_base.busy10, 250)
-                 : !strcmp(what, "mapdrive") ? map_bar((int)c.drive - (int)map_base.drive, 30) : -999;
+            *got = !strcmp(what, "mapx") ? x : !strcmp(what, "mapy") ? y : -999;
+            for (i = 0; i < 8; i++)
+                if (!strcmp(what + 3, M[i]))
+                    *got = map_meter(i, &c);
         }
     } else if (!strcmp(what, "pending"))  /* PRESETS' song chosen, not yet taken (a move under way) */
         *got = preset_pending(plat_ms());

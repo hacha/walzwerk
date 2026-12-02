@@ -18,20 +18,25 @@ Anything else closes the list and takes nothing: any button (HOME and SAVE too),
 knob does nothing else: the page stays as it was and no value changes. Leave the list alone for about five seconds and
 it closes by itself, taking nothing. Either way the song playing goes on, and PRESETS is back where it was.
 
-While the list shows, a small panel sits over three of its rows on the right, leaving the song you have chosen and
-the one after it clear. It compares the chosen song with the one that was playing when you opened the list, as a
-rough guide to how far the change goes. On the left is a map. The ring in the middle is that song, and the grey
-dots are the other songs. Further right means busier, and further up means more of the song is in LOW, LOOP and STAB
-rather than the drums. The chosen song is the bright dot, with a line to it from the ring: a short line is a small
-change, a long one a big change. A dot pressed against the edge is further away than the map reaches.
+While the list shows, a small panel sits over the right part of three of its rows, leaving the song you have chosen
+and the one after it clear. The songs' names stay visible; only their key and tempo are hidden. It compares the chosen
+song with the one that was playing when you opened the list, as a rough guide to how far the change goes. On the left
+is a map. The ring in the middle is that song, and the grey dots are the other songs. Further right means busier, and
+further up means more of the song is in LOW, LOOP and STAB rather than the drums. The chosen song is the bright dot,
+with a line to it from the ring: a short line is a small change, a long one a big change. A dot pressed against the
+edge is further away than the map reaches.
 
-On the right are four meters. TEMPO, BUSY and DRIVE each have a mark in the middle. The bar grows to the right when the
-chosen song is faster, busier or more driven, and to the left when it is slower, calmer or cleaner. TEMPO measures from
-the tempo in the header. A full bar is a big jump. KEY has seven cells, and each lit cell is a note in the chosen song's scale that the playing song's scale does
-not have. None lit means the same notes; many lit means a distant key. An empty USER slot shows no dot and empty
-meters. BACK is compared like any other song.
+On the right are eight meters, in two columns of four. In the left column, TEMPO, BUSY and DRIVE each have a mark in the
+middle. The bar grows to the right when the chosen song is faster, busier or more driven, and to the left when it is
+slower, calmer or cleaner. TEMPO measures from the tempo in the header. KEY has seven cells, and each lit cell is a note
+in the chosen song's scale that the playing song's scale does not have. None lit means the same notes; many lit means a
+distant key. In the right column, SWING, SPACE and LOW also have a mark in the middle. The bar grows to the right when
+the chosen song swings more, has more echo and reverb, or plays more notes in the LOW part, and to the left when it is
+straighter, drier, or plays fewer. PARTS has seven cells, like KEY: each lit cell is a part that starts or stops playing
+when you change to the chosen song. None lit means the same parts play; all seven lit means seven or more change. A full
+bar is a big jump. An empty USER slot shows no dot and empty meters. BACK is compared like any other song.
 
-![The PRESETS list showing ACID-11 to GRV-01 with ACID-13 chosen (G MINOR, 135) and ACID-14 under it (G MINOR, 136), and over the rows ACID-15 to GRV-01 a dark panel: on its left a map with a square ring in the middle, grey dots around it and an orange line from the ring to a bright dot up and to the right, on its right the meters TEMPO with a long bar to the right, BUSY and DRIVE with shorter bars to the right, and KEY with three of its seven cells lit, and under the list ANY KEY: LOAD](../img/screen-presets.png "PRESETS")
+![The PRESETS list showing ACID-11 to GRV-01 with ACID-13 chosen (G MINOR, 135) and ACID-14 under it (G MINOR, 136), and over the rows ACID-15 to GRV-01 a dark panel that starts right after their names, so the names still show: on its left a map with a square ring in the middle, grey dots around it and an orange line from the ring to a bright dot a little to the right and up, then two columns of meters: TEMPO with a bar to the right, BUSY and DRIVE with short bars to the right, and KEY with three of its seven cells lit; SWING with a full bar to the left, SPACE and LOW with bars to the left, and PARTS with five of its seven cells lit, and under the list ANY KEY: LOAD](../img/screen-presets.png "PRESETS")
 
 Turn PRESETS again while a taken song is still waiting to come in, and the list shows again. Press a key and your new
 choice takes the waiting song's place; close the list without a key and the waiting song goes on waiting.

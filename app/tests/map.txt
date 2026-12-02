@@ -2,7 +2,8 @@
 # Copyright (C) 2026 hacha
 # PRESETS' map, over the list: the chosen song against the one playing when the list opened (from MIN-01 at boot).
 # On that song, its dot in the middle and nothing moves; every preset found while the list shows; IND-16, busier,
-# more driven and faster, at the right edge and every bar full right; an empty USER slot no dot; once IND-16 is taken,
+# more driven and faster, at the right edge and those bars full right (its swing full left, its LOW busier, three
+# parts more); an empty USER slot no dot; once IND-16 is taken,
 # BACK (MIN-01) the other way, the middle now IND-16. Playing in MANUAL, DEEP-05 taken and come in at MIN-01's
 # tempo (MANUAL keeps it): DEEP-05's own row still in the middle, its TEMPO bar a pixel right (TEMPO: from the tempo
 # now, 124, to the song's, 125)
@@ -17,15 +18,23 @@ expect mapkey 0
 expect maptempo 0
 expect mapbusy 0
 expect mapdrive 0
+expect mapswing 0
+expect mapspace 0
+expect maplow 0
+expect mapparts 0
 wait 3000
 expect list 1
 expect mapn 96
 turn PRESET 95
 wait 300
-expect mapx 25
-expect maptempo 16
-expect mapbusy 16
-expect mapdrive 16
+expect mapx 22
+expect maptempo 12
+expect mapbusy 12
+expect mapdrive 12
+expect mapswing -12
+expect mapspace -1
+expect maplow 9
+expect mapparts 3
 shot map_top.png
 turn PRESET -96
 wait 300
@@ -40,10 +49,10 @@ expect list 0
 turn PRESET -120
 wait 300
 expect list 1
-expect mapx -25
-expect maptempo -16
-expect mapbusy -16
-expect mapdrive -16
+expect mapx -22
+expect maptempo -12
+expect mapbusy -12
+expect mapdrive -12
 turn PRESET 2
 wait 300
 expect mapx 99
@@ -70,3 +79,7 @@ expect mapbusy 0
 expect mapdrive 0
 expect maptempo 1
 expect mapkey 0
+expect mapswing 0
+expect mapspace 0
+expect maplow 0
+expect mapparts 0
