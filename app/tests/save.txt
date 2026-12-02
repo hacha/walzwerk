@@ -2,7 +2,7 @@
 # Copyright (C) 2026 hacha
 # SAVE: its list of the USER slots, on the song's own slot or the first empty one (a song NEXT made: not the slot
 # PRESETS last showed); PRESETS chooses the slot, nothing taken; SAVE again saves there, held clears it; anything else
-# (a button, HOME too, a key, a knob's first notch) or 5 s of nothing closes it, nothing saved and nothing else done.
+# (a button, HOME too, a key, a knob: its whole turn) or 5 s of nothing closes it, nothing saved and nothing else done.
 # GLO's SAVE: tapped keeps the settings, held makes them new
 wait 2500
 expect users 0
@@ -52,11 +52,15 @@ expect waiting 0
 tapkey w0 100
 expect saveopen 0
 expect users 1
-# a knob's first notch closes it too
+# a knob closes it too, the whole turn eaten (HOME's SPACE as it was)
+tap HOME
+expect page 0
+expect macro1 50
 tap SAVE
-turn K2 1
+turn K2 6 40
 expect saveopen 0
 expect users 1
+expect macro1 50
 # into USER-8
 tap SAVE
 turn PRESET 20

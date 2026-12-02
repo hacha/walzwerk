@@ -56,10 +56,15 @@ expect list 0
 expect page 0
 expect named 1
 expect preset -1
-# a knob too (its first notch: K1, ENERGY as it was)
+# a knob too, the whole turn (K1: ENERGY as it was), and after a rest it turns again
 turn PRESET 3
-turn K1 1
+turn K1 5 40
 expect list 0
+expect macro0 50
+wait 400
+turn K1 1
+expect macro0 >50
+turn K1 -1
 expect macro0 50
 expect preset -1
 # a saved song's row: read from it (MIN-01's A#, saved as USER-1: orange, playing), and read again once saved over
@@ -115,4 +120,23 @@ wait 5200
 expect list 0
 expect pending 1
 expect preset 12
+# the key that takes the song does nothing else, held or let go (stopped, on FX: GATE's key, no gate); pressed again,
+# it is GATE's
+tap PLAY
+wait 3000
+expect playing 0
+tap FX
+expect page 10
+turn PRESET 1
+key w14 down
+wait 1500
+expect list 0
+expect fx 0
+key w14 up
+wait 100
+expect fx 0
+key w14 down
+wait 30
+expect fx 16384
+key w14 up
 expect nonfinite 0

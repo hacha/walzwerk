@@ -2636,6 +2636,18 @@ static uint32_t in_events;             /* (a key or button pressed, a knob turne
 static int intro_on;                   /* (the boot's intro playing: what ends it does nothing else) */
 static uint32_t in_eaten_k, in_eaten_b;   /* (keys and buttons pressed in the intro or on a list: let go, nothing
                                           * either) */
+/* a knob turned while a list shows: the list closed, and the rest of that turn eaten too (its notches until it has been
+ * still KNOB_EAT_MS), so the turn changes nothing. 1 eaten */
+#define KNOB_EAT_MS 300u
+static uint32_t knob_eat[NE];
+static int knob_closes(int en, uint32_t now)
+{
+    if ((int32_t)(knob_eat[en] - now) > 0 || lists_close()) {
+        knob_eat[en] = now + KNOB_EAT_MS;
+        return 1;
+    }
+    return 0;
+}
 static void input(void)
 {
     uint32_t btn = plat_buttons(), k, now = plat_ms(), keys;
@@ -2703,14 +2715,14 @@ static void input(void)
     for (k = 0; k < 4u; k++)
         if ((e = plat_enc(EN_K1 + (int)k)) != 0) {
             in_events++;
-            if (!lists_close())        /* (a list: closed, the turn nothing else) */
+            if (!knob_closes(EN_K1 + (int)k, now))   /* (a list: closed, the turn nothing else) */
                 knob_turn((int)k, (int)e);
         }
-    if ((e = plat_enc(EN_ALGO)) != 0 && ++in_events && !lists_close()) {
+    if ((e = plat_enc(EN_ALGO)) != 0 && ++in_events && !knob_closes(EN_ALGO, now)) {
         select_track(ui.track + (int)e);
         app_say("TRACK", wz_track_name(ui.track));
     }
-    if ((e = plat_enc(EN_SELECT)) != 0 && ++in_events && !lists_close()) {
+    if ((e = plat_enc(EN_SELECT)) != 0 && ++in_events && !knob_closes(EN_SELECT, now)) {
         if (ui.page == PG_STEP || lock_lane(ui.page) >= 0) {   /* along the sequence: the step, the window with it */
             ui.step = clampi(ui.step + spun((int)e, spin_pace(SPIN_SELECT, (int)e, 0), 4), 0, part_len(sel_tr()) - 1);
             ui.win[ui.track] = ui.step / 16;

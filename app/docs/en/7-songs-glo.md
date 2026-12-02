@@ -15,9 +15,8 @@ another is coming in waits for that one to finish, then for the next phrase (unt
 header); HOME cancels it then, and opens HOME.
 
 Anything else closes the list and takes nothing: any button (HOME and SAVE too), or any knob but PRESETS. That button or
-knob does nothing else: the page stays as it was and no value changes (with a knob, the first notch only closes the
-list). Leave the list alone for about five seconds and it closes by itself, taking nothing. Either way the song playing
-goes on, and PRESETS is back where it was.
+knob does nothing else: the page stays as it was and no value changes. Leave the list alone for about five seconds and
+it closes by itself, taking nothing. Either way the song playing goes on, and PRESETS is back where it was.
 
 Turn PRESETS again while a taken song is still waiting to come in, and the list shows again. Press a key and your new
 choice takes the waiting song's place; close the list without a key and the waiting song goes on waiting.
