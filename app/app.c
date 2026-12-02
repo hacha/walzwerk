@@ -2645,23 +2645,23 @@ static uint16_t lane_ground(int t) { return mix565(C_LANE, TEMPER[GROUP[t]], 30)
 #define C_THIN RGB(134, 100, 90)
 
 enum { HOLD_W = 11 };                  /* (the header's padlock and its gap) */
-enum { HEAD_R = 214 };                 /* (the header's right: the tempo ends there, the battery after it) */
-/* the battery, at the header's right end: three cells (the last one ember, none an orange case), a USB host's power
- * the tip orange; not read yet, nothing */
+enum { HEAD_R = 219 };                 /* (the header's right: the tempo ends there, the battery after it) */
+/* the battery, standing at the header's right end: three cells from the bottom up (the last one orange, none an orange
+ * case), a USB host's power the tip orange; not read yet, nothing */
 static void draw_battery(void)
 {
-    const int b = plat_battery(), x = 219, y = 12;
+    const int b = plat_battery(), x = 224, y = 9;
     const uint16_t c = b == 0 ? C_ORANGE : mix565(C_STEEL, C_LABEL, 110);
     int i;
     if (b < 0)
         return;
-    cv_rect(x, y, 12, 1, c);           /* (the case) */
-    cv_rect(x, y + 7, 12, 1, c);
-    cv_rect(x, y, 1, 8, c);
-    cv_rect(x + 11, y, 1, 8, c);
-    cv_rect(x + 12, y + 2, 2, 4, b == 4 ? C_ORANGE : c);   /* (the tip) */
+    cv_rect(x + 2, y, 4, 2, b == 4 ? C_ORANGE : c);   /* (the tip) */
+    cv_rect(x, y + 2, 8, 1, c);        /* (the case) */
+    cv_rect(x, y + 13, 8, 1, c);
+    cv_rect(x, y + 2, 1, 12, c);
+    cv_rect(x + 7, y + 2, 1, 12, c);
     for (i = 0; i < 3 && i < (b == 4 ? 3 : b); i++)
-        cv_rect(x + 2 + i * 3, y + 2, 2, 4, b == 1 ? C_ORANGE : C_LABEL);
+        cv_rect(x + 2, y + 10 - i * 3, 4, 2, b == 1 ? C_ORANGE : C_LABEL);
 }
 enum { SET_LOG = 48 };                 /* (AUTO PLAY's songs so far: set_log) */
 static struct { float at[SET_LOG], p; uint32_t laps, sec; uint8_t style[SET_LOG], n, song; } setlog;
@@ -2685,7 +2685,7 @@ static void draw_header(uint32_t now)
     int32_t x;
     cv_begin(240, 32, C_BLACK);
     if (now < ui.msg_until) {          /* a message: on an ember band, so it reads as passing */
-        int big = 18 + text_w(&FONT_B, ui.msg[0]) + text_w(&FONT_B, ui.msg[1]) <= 212;   /* (clear of the battery) */
+        int big = 18 + text_w(&FONT_B, ui.msg[0]) + text_w(&FONT_B, ui.msg[1]) <= 217;   /* (clear of the battery) */
         cv_rect(0, 2, 240, 27, mix565(C_BLACK, C_EMBER, 80));
         x = cv_text(8, big ? 7 : 9, big ? &FONT_B : &FONT_XS, ui.msg[0], C_HOT);
         cv_text(x + 8, big ? 7 : 9, big ? &FONT_B : &FONT_XS, ui.msg[1], C_ORANGE);
