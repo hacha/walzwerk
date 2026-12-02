@@ -79,6 +79,7 @@ const char *wz_fx_name(int i) { return i >= 0 && i < WZ_NFX ? FXN[i] : ""; }
 
 static const uint8_t TONE_PAR[WZ_NTRACK] = {P_E3, P_E1, P_E0, P_E0, P_E0, P_E0, P_E4, P_E4, P_E1, P_E1, P_E0};
 static const uint8_t DRIVE_PAR[WZ_NTRACK] = {P_E1, P_E3, P_E3, P_E5, P_E5, P_E5, P_E3, P_E6, P_E3, P_E6, P_E7};
+int wz_drive_par(int t) { return t >= 0 && t < WZ_NTRACK && t != T_ATMOS ? DRIVE_PAR[t] : -1; }
 static const int8_t SPREAD_PAR[WZ_NTRACK] = {-1, -1, -1, P_E6, P_E6, P_E6, P_E5, P_E7, -1, P_E5, -1};
 int wz_tone_par(int t) { return t >= 0 && t < WZ_NTRACK ? TONE_PAR[t] : 0; }
 /* what the LFOs' RES and WAVE move (NO_PAR: the track has none) */

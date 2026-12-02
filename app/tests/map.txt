@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# PRESETS' map, over the list: the chosen song against the one playing when the list opened (from MIN-01 at boot).
+# On that song, its dot in the middle and nothing moves; every preset found while the list shows; IND-16, busier,
+# more driven and faster, at the right edge and every bar full right; an empty USER slot no dot; once IND-16 is taken,
+# BACK (MIN-01) the other way, the middle now IND-16
+wait 2500
+turn PRESET 1
+wait 200
+turn PRESET -1
+wait 200
+expect mapx 0
+expect mapy 0
+expect mapkey 0
+expect maptempo 0
+expect mapbusy 0
+expect mapdrive 0
+wait 3000
+expect list 1
+expect mapn 96
+turn PRESET 95
+wait 300
+expect mapx 25
+expect maptempo 16
+expect mapbusy 16
+expect mapdrive 16
+shot map_top.png
+turn PRESET -96
+wait 300
+expect mapx 99
+expect mapkey 99
+shot map_end.png
+turn PRESET 103
+wait 300
+tapkey w15 100
+wait 500
+expect list 0
+turn PRESET -120
+wait 300
+expect list 1
+expect mapx -25
+expect maptempo -16
+expect mapbusy -16
+expect mapdrive -16
+turn PRESET 2
+wait 300
+expect mapx 99

@@ -251,3 +251,4 @@ float wz_tune(int t, const uint8_t *e8);   /* KICK's and TOM's TUNE, METAL's PIT
 float wz_partial(int t, const uint8_t *e8, int k);   /* the hats' square k (0..5) in Hz at their PITCH; METAL's RATIO */
 int wz_chord(int ch, int i);           /* STAB's chord ch (0..7): its i-th note (0..3), semitones over the root */
 void wz_scale_notes(int scale, int8_t out[7]);
+int wz_drive_par(int t);               /* the track's DRIVE: its place in par[] (-1: ATMOS, whose GRIT it is not) */
