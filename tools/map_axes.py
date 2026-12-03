@@ -5,7 +5,7 @@
    measures, each over its spread), from each preset's place as the map keeps it (the host's presetplaces). Across,
    hotter (busier, more driven, faster); up, wetter (more of the sends, more of the pitched tracks). Each scaled so the
    96 spread an SD of 1 along it; printed as app.c's MAP_AXIS.
-     tools/map_axes.py            the table, and how far apart the dots fall for a few fisheye strengths (MAP_K)
+     tools/map_axes.py            the table, and the zooms the presets call for (MAP_ZMIN, MAP_ZMAX)
      tools/map_axes.py --check    exit 1 if app.c's table is not this one (./build.sh --host first)"""
 import os, re, subprocess, sys, tempfile
 import numpy as np
@@ -16,6 +16,7 @@ APP = os.path.join(ROOT, "app", "app.c")
 KEYS = ["busy10", "share", "drive", "space", "low10", "bpm10", "swing"]
 UNIT = [10, 1, 1, 1, 10, 10, 1]        # (busy, LOW's hits and the tempo kept x10)
 HW, HH = 22, 21                        # (the map's half width and height, app.c's MAP_HW MAP_HH)
+FIT = 0.7                              # (app.c's MAP_FIT: the chosen dot this much of the way to the edge)
 
 
 def places():
@@ -50,20 +51,17 @@ def axes(X):
     return a, w / w.sum()
 
 
-def fish(d, h, k):
-    return h * d / (np.abs(d) + k)
-
-
-def spread(A, k):
-    """from every preset as the middle: the median gap (px) from each of its ten nearest to the dot nearest it"""
-    gaps = []
-    for b in range(len(A)):
-        xy = np.c_[fish(A[:, 0] - A[b, 0], HW, k), fish(A[:, 1] - A[b, 1], HH, k)]
-        near = np.argsort((xy ** 2).sum(1))[1:11]
-        d = np.sqrt(((xy[near][:, None, :] - xy[None, :, :]) ** 2).sum(-1))
-        d[np.arange(10), near] = 1e9
-        gaps.append(np.median(d.min(1)))
-    return float(np.median(gaps))
+def zooms(A):
+    """from every preset as the middle: the zoom (px per the presets' spread) that puts its n-th nearest MAP_FIT of the
+       way to the edge, and the one that has every preset on the map"""
+    c = np.maximum(np.abs(A[:, None, 0] - A[None, :, 0]) / HW, np.abs(A[:, None, 1] - A[None, :, 1]) / HH)
+    far = c.max(1)
+    np.fill_diagonal(c, np.inf)
+    near = np.sort(c, 1)
+    for n in (1, 5, 10, 20, 95):
+        z = FIT / near[:, n - 1]
+        print(f"the {n}th nearest at {FIT}: zoom median {np.median(z):.1f} (from {z.min():.1f} to {z.max():.1f})")
+    print(f"all on the map: zoom at most {(1 / far).min():.2f}")
 
 
 def table(a):
@@ -88,8 +86,7 @@ def main():
     print(table(a))
     print(f"/* across {share[0]:.0%} of the spread, up {share[1]:.0%} */")
     A = (X - X.mean(0)) @ a.T
-    for k in (0.4, 0.5, 0.6, 0.8, 1.0):
-        print(f"MAP_K {k}: the ten nearest {spread(A, k):.2f} px apart")
+    zooms(A)
     for st in ("HYP", "DEEP", "GRV", "IND", "ACID", "MIN"):
         i = [n.startswith(st + "-") for n in names]
         print(f"{st:5s} across {A[i, 0].mean():+.2f}  up {A[i, 1].mean():+.2f}")

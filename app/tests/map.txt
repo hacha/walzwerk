@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
 # PRESETS' map, over the list: the chosen song against the one playing (from MIN-01 at boot), on the two ways the
-# presets differ most, near spread and far squeezed. On that song, its dot in the middle and nothing moves; every
-# preset found while the list shows; IND-16, hotter (busier, more driven, faster), right, short of the edge, a little
-# down, those bars full right (its swing full left, its LOW busier, three parts more), its dot gliding there a moment
-# after the turn, then still; an empty USER slot no dot; once IND-16 is taken, the list shown again: the whole map
-# gliding to it, IND-15 near, BACK (MIN-01) the other way. Playing in MANUAL, DEEP-05 taken and come in at MIN-01's
+# presets differ most, zoomed as near as the chosen one is. On that song, its dot in the middle and nothing moves;
+# every preset found while the list shows, the map zoomed all the way in (a few near it on the map, the rest past the
+# edge); MIN-02, near, zoomed less, more on it; IND-16, hotter (busier, more driven, faster), right, a little down,
+# zoomed all the way out (all on it, IND-16 near the edge), those bars full right (its swing full left, its LOW busier,
+# three parts more), its dot and the zoom gliding a moment after the turn, then still; an empty USER slot no dot; once
+# IND-16 is taken, the list shown again: the whole map gliding to it, IND-15 below, BACK (MIN-01) the other way. Playing in MANUAL, DEEP-05 taken and come in at MIN-01's
 # tempo (MANUAL keeps it): DEEP-05's own row still in the middle (its place: from its own tempo), its TEMPO bar a
 # pixel right (TEMPO: from the tempo now, 124, to the song's, 125)
 wait 2500
@@ -26,13 +27,23 @@ expect mapparts 0
 wait 3000
 expect list 1
 expect mapn 96
-turn PRESET 95
+expect mapzoom 60
+expect mapdots 7
+turn PRESET 1
+wait 500
+expect mapx 15
+expect mapy 6
+expect mapzoom 30
+expect mapdots 22
+turn PRESET 94
 wait 20
 expect mapmove 1
 wait 500
 expect mapmove 0
-expect mapx 19
-expect mapy 3
+expect mapx 18
+expect mapy 1
+expect mapzoom 5
+expect mapdots 96
 expect maptempo 12
 expect mapbusy 12
 expect mapdrive 12
@@ -58,11 +69,11 @@ expect mapmove 1
 wait 500
 expect mapmove 0
 expect mapx -3
-expect mapy 10
+expect mapy 15
 turn PRESET -119
 wait 300
-expect mapx -19
-expect mapy -3
+expect mapx -18
+expect mapy -1
 expect maptempo -12
 expect mapbusy -12
 expect mapdrive -12

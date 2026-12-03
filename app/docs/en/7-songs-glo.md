@@ -22,10 +22,11 @@ While the list shows, a small panel sits over the right part of three of its row
 and the one after it clear. The songs' names stay visible; only their key and tempo are hidden. It compares the chosen
 song with the one playing, as a rough guide to how far the change goes. On the left is a map. The ring in the middle is
 the song playing, and the grey dots are the other songs. Further right means hotter: busier, more driven and faster.
-Further up means more echo and reverb, and more of the song in LOW, LOOP and STAB rather than the drums. Songs close to
-the one playing are spread out so you can tell them apart, and distant ones are drawn in toward the edge. The chosen
-song is the bright dot, with a line to it from the ring: a short line is a small change, a long one a big change. The
-dot glides as you turn, and when the song playing changes, the whole map glides until the new song is in the middle.
+Further up means more echo and reverb, and more of the song in LOW, LOOP and STAB rather than the drums. The chosen
+song is the bright dot, with a line to it from the ring. The map zooms to the chosen song: choose one close to the song
+playing and it zooms in, spreading out the songs around them; choose a distant one and it zooms out until the whole set
+fits. Songs beyond the edge are not drawn. The further it zooms out, the bigger the change. The dot and the zoom glide
+as you turn, and when the song playing changes, the whole map glides until the new song is in the middle.
 
 On the right are eight meters, in two columns of four. In the left column, TEMPO, BUSY and DRIVE each have a mark in the
 middle. The bar grows to the right when the chosen song is faster, busier or more driven, and to the left when it is

@@ -4529,14 +4529,17 @@ static void draw_save(void)
 /* PRESETS' map, over three rows of the list right of the names (not the chosen row, nor the next): the song chosen
  * against the one playing. Left, the dots: every song found so far, placed from the middle (the song playing) along
  * the two ways the presets differ most (MAP_AXIS): right hotter (busier, more driven, faster), up wetter (more of the
- * sends, more of the pitched tracks, LOW busier, slower); near the middle spread, far squeezed toward the edge
- * (MAP_K), none past it; the chosen one hot, a line to it. Both glide (MAP_GLIDE_MS): the chosen dot from song to
- * song, the whole map when the song playing changes (a move, a song taken: from where it was last drawn).
+ * sends, more of the pitched tracks, LOW busier, slower); as near as the chosen one is, so near the map looks
+ * (the chosen one MAP_FIT of the way to the edge, between MAP_ZMIN and MAP_ZMAX), those past the edge not drawn; the
+ * chosen one hot, a line to it. All glide (MAP_GLIDE_MS): the chosen dot and the zoom from song to song, the whole
+ * map when the song playing changes (a move, a song taken: from where it was last drawn).
  * Right, how it moves, two columns of four: TEMPO (from the tempo now), BUSY, DRIVE, SWING, SPACE (the sends), LOW
  * (its hits) from the middle line, right up; KEY, its scale's notes the one then has not, and PARTS, the tracks that
  * start or stop, a cell each */
 enum { MAP_X = 56, MAP_W = 174, MAP_H = 52, MAP_HW = 22, MAP_HH = 21, MAP_CX = 81, MAP_BW = 12 };
-#define MAP_K 0.5f                     /* (the fisheye: half the way to the edge at half the presets' spread) */
+#define MAP_FIT 0.7f                   /* (the chosen dot: this much of the way from the middle to the edge) */
+#define MAP_ZMIN 5.0f                  /* (px per the presets' spread: all the presets on the map, from any of them) */
+#define MAP_ZMAX 60.0f                 /* (the closest: about the five nearest on the map) */
 #define MAP_GLIDE_MS 40.0f             /* (the glides' pace: a step's share of the way dt / (dt + this)) */
 /* the map's axes (tools/map_axes.py: the presets' first two principal components, each over the presets' spread):
  * each the sum of a place's busy, pitched share (%), DRIVE, sends, LOW's hits, tempo and SWING times these */
@@ -4545,7 +4548,8 @@ static const float MAP_AXIS[2][7] = {
     {-0.00137f, 0.04297f, 0.00057f, 0.18783f, 0.11175f, -0.06871f, 0.00078f},
 };
 static struct {
-    float vx, vy, cx, cy;              /* the middle as drawn (gliding to the song playing's place) and the chosen dot */
+    float vx, vy, cx, cy, lz;          /* the middle as drawn (gliding to the song playing's place), the chosen dot,
+                                        * the zoom (log2, px per the presets' spread) */
     uint32_t at;                       /* (the last frame's time) */
     uint8_t live, seen, cur;           /* the list shown last frame; the middle ever drawn; the chosen dot */
 } mapv;
@@ -4575,14 +4579,25 @@ static void map_at(const place_t *pl, float *ax, float *ay)   /* pl on the map's
         *ay += MAP_AXIS[1][i] * f[i];
     }
 }
-static int map_fish(float d, int h) { return (int)((float)h * d / (fm_fabsf(d) + MAP_K)); }   /* (short of h) */
+static float map_zoom(void)   /* the zoom for the chosen song (px per the presets' spread; none: as drawn) */
+{
+    place_t c;
+    float ax, ay, bx, by, d;
+    if (!row_place(ui.preset, &c))
+        return fm_exp2f(mapv.lz);
+    map_at(&c, &ax, &ay);
+    map_at(&map_base, &bx, &by);
+    d = fm_maxf(fm_fabsf(ax - bx) / (float)MAP_HW, fm_fabsf(ay - by) / (float)MAP_HH);   /* (the edge it nears) */
+    return d * MAP_ZMAX < MAP_FIT ? MAP_ZMAX : fm_maxf(MAP_FIT / d, MAP_ZMIN);
+}
+static int map_px(float d) { d = fm_clampf(d, -999.0f, 999.0f); return (int)(d < 0.0f ? d - 0.5f : d + 0.5f); }
 static void map_xy(const place_t *pl, int *x, int *y)   /* pl's dot from the middle, the song playing (settled) */
 {
-    float ax, ay, bx, by;
+    float ax, ay, bx, by, z = map_zoom();
     map_at(pl, &ax, &ay);
     map_at(&map_base, &bx, &by);
-    *x = map_fish(ax - bx, MAP_HW);
-    *y = -map_fish(ay - by, MAP_HH);
+    *x = map_px((ax - bx) * z);
+    *y = -map_px((ay - by) * z);
 }
 static float map_glide(float v, float to, float a) { v += (to - v) * a; return fm_fabsf(to - v) < 0.004f ? to : v; }
 /* each frame: the middle, the song as it plays; the drawn middle and chosen dot a step on toward theirs (the first
@@ -4604,9 +4619,10 @@ static void map_frame(uint32_t now)
     place_of(0, &map_base);
     map_at(&map_base, &bx, &by);
     if (!mapv.seen)
-        mapv.vx = bx, mapv.vy = by, mapv.seen = 1;
+        mapv.vx = bx, mapv.vy = by, mapv.lz = fm_log2f(MAP_ZMAX), mapv.seen = 1;
     mapv.vx = map_glide(mapv.vx, bx, a);
     mapv.vy = map_glide(mapv.vy, by, a);
+    mapv.lz = map_glide(mapv.lz, fm_log2f(map_zoom()), a);
     if (row_place(ui.preset, &c)) {
         float cx, cy;
         map_at(&c, &cx, &cy);
@@ -4663,6 +4679,7 @@ static void draw_map(int sel)
     const uint16_t grid = mix565(C_DARK, C_FAINT, 150), dim = mix565(C_STEEL, C_LABEL, 128);
     place_t c, q;
     float ax, ay;
+    const float z = fm_exp2f(mapv.lz);
     int has = row_place(ui.preset, &c), p, x, y, i;
     cv_rect(MAP_X, y0 + 1, MAP_W, MAP_H, C_FAINT);
     cv_rect(MAP_X + 1, y0 + 2, MAP_W - 2, MAP_H - 2, C_DARK);
@@ -4671,7 +4688,9 @@ static void draw_map(int sel)
     for (p = 0; p < NPRESET; p++)
         if (row_place(p, &q)) {
             map_at(&q, &ax, &ay);
-            cv_rect(MAP_CX + map_fish(ax - mapv.vx, MAP_HW), cy - map_fish(ay - mapv.vy, MAP_HH), 2, 2, C_STEEL);
+            x = map_px((ax - mapv.vx) * z), y = -map_px((ay - mapv.vy) * z);
+            if (x >= -MAP_HW && x <= MAP_HW && y >= -MAP_HH && y <= MAP_HH)   /* (past the edge: not drawn) */
+                cv_rect(MAP_CX + x, cy + y, 2, 2, C_STEEL);
         }
     cv_rect(MAP_CX - 2, cy - 2, 5, 5, C_LABEL);   /* (the middle: a ring) */
     cv_rect(MAP_CX - 1, cy - 1, 3, 3, C_DARK);
@@ -4680,7 +4699,8 @@ static void draw_map(int sel)
             ax = mapv.cx, ay = mapv.cy;
         else
             map_at(&c, &ax, &ay);
-        x = map_fish(ax - mapv.vx, MAP_HW), y = -map_fish(ay - mapv.vy, MAP_HH);
+        x = clampi(map_px((ax - mapv.vx) * z), -MAP_HW, MAP_HW);   /* (gliding out ahead of the zoom: the edge) */
+        y = clampi(-map_px((ay - mapv.vy) * z), -MAP_HH, MAP_HH);
         cv_line(MAP_CX, cy, MAP_CX + x, cy + y, C_ORANGE);
         cv_rect(MAP_CX + x - 1, cy + y - 1, 3, 3, C_HOT);
     }
@@ -5581,15 +5601,27 @@ int app_expect(const char *what, int *got)
             *got = r ? song_back.root % 12u : song_back.scale;
         else
             *got = p < 0 || rinfo[p].ok != 1 ? -1 : r ? rinfo[p].root : rinfo[p].scale;
-    } else if (!strcmp(what, "mapmove")) {   /* PRESETS' map still gliding (its middle or the chosen dot) */
+    } else if (!strcmp(what, "mapmove")) {   /* PRESETS' map still gliding (its middle, its zoom or the chosen dot) */
         place_t c;
         float bx, by, cx, cy;
         map_at(&map_base, &bx, &by);
-        *got = mapv.vx != bx || mapv.vy != by;
+        *got = mapv.vx != bx || mapv.vy != by || mapv.lz != fm_log2f(map_zoom());
         if (row_place(ui.preset, &c)) {
             map_at(&c, &cx, &cy);
             *got |= mapv.cx != cx || mapv.cy != cy;
         }
+    } else if (!strcmp(what, "mapdots") || !strcmp(what, "mapzoom")) {   /* PRESETS' map, settled: the dots on it
+                                                                       * (the rest past its edge); its zoom (px per
+                                                                       * the presets' spread) */
+        place_t q;
+        int p, x, y;
+        *got = (int)(map_zoom() + 0.5f);
+        if (what[3] == 'd')
+            for (*got = 0, p = 0; p < NPRESET; p++)
+                if (row_place(p, &q)) {
+                    map_xy(&q, &x, &y);
+                    *got += x >= -MAP_HW && x <= MAP_HW && y >= -MAP_HH && y <= MAP_HH;
+                }
     } else if (!strcmp(what, "mapn")) {   /* PRESETS' map: the rows found (its dots) */
         int p;
         *got = 0;
