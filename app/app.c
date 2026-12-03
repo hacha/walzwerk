@@ -2111,14 +2111,14 @@ static void score_of(const wz_song_t *s, score_t *o)   /* s NULL: the song as it
     o->drive = on ? dsum / (float)on : 0.0f;
     o->space = lsum > 0.0f ? ssum / lsum : 0.0f;
 }
-/* a song's place as the map draws it: busy x10, the pitched share of the hits (%), DRIVE, the tempo x10, the key,
- * SWING, the sends, LOW's hits x10, the tracks sounding */
+/* a song's place as the map draws it: busy x10, the pitched share of the hits (%), DRIVE, its tempo x10 (and the
+ * tempo now, x10: TEMPO's middle), the key, SWING, the sends, LOW's hits x10, the tracks sounding */
 typedef struct {
-    uint16_t busy10, bpm10, parts;
+    uint16_t busy10, bpm10, tempo10, parts;
     uint8_t share, drive, root, scale, swing, space, low10;
 } place_t;
-static void place_of(const wz_song_t *s, place_t *pl)   /* s NULL: the song as it plays, at the tempo now (the
-                                                         * header's: TEMPO the change from it) */
+static void place_of(const wz_song_t *s, place_t *pl)   /* s NULL: the song as it plays, at its own tempo, and the
+                                                         * tempo now the header's */
 {
     const wz_song_t *k = s ? s : cur_song();
     score_t o;
@@ -2128,7 +2128,8 @@ static void place_of(const wz_song_t *s, place_t *pl)   /* s NULL: the song as i
     pl->busy10 = (uint16_t)(o.busy * 10.0f + 0.5f);
     pl->share = (uint8_t)(hits > 0.0f ? o.pitched * 100.0f / hits + 0.5f : 0.0f);
     pl->drive = (uint8_t)(o.drive + 0.5f);
-    pl->bpm10 = s ? s->bpm10 : (uint16_t)(wz_st.bpm_now * 10.0f + 0.5f);
+    pl->bpm10 = k->bpm10;
+    pl->tempo10 = s ? s->bpm10 : (uint16_t)(wz_st.bpm_now * 10.0f + 0.5f);
     pl->root = (uint8_t)(k->root % 12u);
     pl->scale = k->scale;
     pl->swing = k->swing;
@@ -2136,7 +2137,7 @@ static void place_of(const wz_song_t *s, place_t *pl)   /* s NULL: the song as i
     pl->low10 = (uint8_t)(o.low * 10.0f + 0.5f);
     pl->parts = (uint16_t)o.parts;
 }
-static place_t map_base;           /* the map's middle (PRESETS' list opened: the song then) */
+static place_t map_base;           /* the map's middle: the song as it plays (each frame the list shows, map_frame) */
 /* PRESETS turned to song p: its name said, on the list */
 static void preset_turn(int p, uint32_t now)
 {
@@ -2145,7 +2146,7 @@ static void preset_turn(int p, uint32_t now)
         ui.list_open = 1;
         ui.list_from = ui.preset;
         ui.list_had = ui.preset_shown;
-        place_of(0, &map_base);        /* (the map's middle: the song as it plays now, kept while the list shows) */
+        place_of(0, &map_base);        /* (the map's middle: the song as it plays, from now on each frame) */
     }
     ui.preset = p;
     ui.list_at = now;
@@ -4526,12 +4527,28 @@ static void draw_save(void)
  * tempo; the song playing's name orange; at the right, where the seven are in the whole list; under them, what takes
  * it */
 /* PRESETS' map, over three rows of the list right of the names (not the chosen row, nor the next): the song chosen
- * against the one playing when the list opened. Left, the dots: every song found so far, placed from the middle (the
- * song then), right busier, up more of the pitched tracks; the chosen one hot, a line to it, at the edge when farther.
+ * against the one playing. Left, the dots: every song found so far, placed from the middle (the song playing) along
+ * the two ways the presets differ most (MAP_AXIS): right hotter (busier, more driven, faster), up wetter (more of the
+ * sends, more of the pitched tracks, LOW busier, slower); near the middle spread, far squeezed toward the edge
+ * (MAP_K), none past it; the chosen one hot, a line to it. Both glide (MAP_GLIDE_MS): the chosen dot from song to
+ * song, the whole map when the song playing changes (a move, a song taken: from where it was last drawn).
  * Right, how it moves, two columns of four: TEMPO (from the tempo now), BUSY, DRIVE, SWING, SPACE (the sends), LOW
  * (its hits) from the middle line, right up; KEY, its scale's notes the one then has not, and PARTS, the tracks that
  * start or stop, a cell each */
 enum { MAP_X = 56, MAP_W = 174, MAP_H = 52, MAP_HW = 22, MAP_HH = 21, MAP_CX = 81, MAP_BW = 12 };
+#define MAP_K 0.5f                     /* (the fisheye: half the way to the edge at half the presets' spread) */
+#define MAP_GLIDE_MS 40.0f             /* (the glides' pace: a step's share of the way dt / (dt + this)) */
+/* the map's axes (tools/map_axes.py: the presets' first two principal components, each over the presets' spread):
+ * each the sum of a place's busy, pitched share (%), DRIVE, sends, LOW's hits, tempo and SWING times these */
+static const float MAP_AXIS[2][7] = {
+    {0.02144f, 0.01834f, 0.02099f, -0.01852f, 0.07340f, 0.04726f, -0.00931f},
+    {-0.00137f, 0.04297f, 0.00057f, 0.18783f, 0.11175f, -0.06871f, 0.00078f},
+};
+static struct {
+    float vx, vy, cx, cy;              /* the middle as drawn (gliding to the song playing's place) and the chosen dot */
+    uint32_t at;                       /* (the last frame's time) */
+    uint8_t live, seen, cur;           /* the list shown last frame; the middle ever drawn; the chosen dot */
+} mapv;
 static int row_place(int p, place_t *pl)   /* row p's place (BACK: the song kept), 0 none (yet) */
 {
     if (p == P_BACK) {
@@ -4542,15 +4559,62 @@ static int row_place(int p, place_t *pl)   /* row p's place (BACK: the song kept
     }
     if (p < 0 || p >= NPRESET || rinfo[p].ok != 1)
         return 0;
-    pl->busy10 = rinfo[p].busy10, pl->bpm10 = rinfo[p].bpm10, pl->share = rinfo[p].share;
+    pl->busy10 = rinfo[p].busy10, pl->bpm10 = pl->tempo10 = rinfo[p].bpm10, pl->share = rinfo[p].share;
     pl->drive = rinfo[p].drive, pl->root = rinfo[p].root, pl->scale = rinfo[p].scale;
     pl->swing = rinfo[p].swing, pl->space = rinfo[p].space, pl->low10 = rinfo[p].low10, pl->parts = rinfo[p].parts;
     return 1;
 }
-static void map_xy(const place_t *pl, int *x, int *y)   /* pl's dot from the middle, within the map */
+static void map_at(const place_t *pl, float *ax, float *ay)   /* pl on the map's axes (in the presets' spreads) */
 {
-    *x = clampi(((int)pl->busy10 - (int)map_base.busy10) * MAP_HW / 250, -MAP_HW, MAP_HW);
-    *y = clampi(-((int)pl->share - (int)map_base.share) * MAP_HH / 20, -MAP_HH, MAP_HH);
+    const float f[7] = {(float)pl->busy10 * 0.1f, (float)pl->share, (float)pl->drive, (float)pl->space,
+                        (float)pl->low10 * 0.1f, (float)pl->bpm10 * 0.1f, (float)pl->swing};
+    int i;
+    *ax = *ay = 0.0f;
+    for (i = 0; i < 7; i++) {
+        *ax += MAP_AXIS[0][i] * f[i];
+        *ay += MAP_AXIS[1][i] * f[i];
+    }
+}
+static int map_fish(float d, int h) { return (int)((float)h * d / (fm_fabsf(d) + MAP_K)); }   /* (short of h) */
+static void map_xy(const place_t *pl, int *x, int *y)   /* pl's dot from the middle, the song playing (settled) */
+{
+    float ax, ay, bx, by;
+    map_at(pl, &ax, &ay);
+    map_at(&map_base, &bx, &by);
+    *x = map_fish(ax - bx, MAP_HW);
+    *y = -map_fish(ay - by, MAP_HH);
+}
+static float map_glide(float v, float to, float a) { v += (to - v) * a; return fm_fabsf(to - v) < 0.004f ? to : v; }
+/* each frame: the middle, the song as it plays; the drawn middle and chosen dot a step on toward theirs (the first
+ * time, at once) */
+static void map_frame(uint32_t now)
+{
+    place_t c;
+    float bx, by, dt, a;
+    if (!ui.list_open) {
+        mapv.live = 0;
+        return;
+    }
+    dt = mapv.live ? (float)(now - mapv.at) : 0.0f;   /* (the list just shown: no step yet) */
+    if (dt > 100.0f)
+        dt = 100.0f;
+    a = dt / (dt + MAP_GLIDE_MS);
+    mapv.live = 1;
+    mapv.at = now;
+    place_of(0, &map_base);
+    map_at(&map_base, &bx, &by);
+    if (!mapv.seen)
+        mapv.vx = bx, mapv.vy = by, mapv.seen = 1;
+    mapv.vx = map_glide(mapv.vx, bx, a);
+    mapv.vy = map_glide(mapv.vy, by, a);
+    if (row_place(ui.preset, &c)) {
+        float cx, cy;
+        map_at(&c, &cx, &cy);
+        if (!mapv.cur)
+            mapv.cx = cx, mapv.cy = cy, mapv.cur = 1;
+        mapv.cx = map_glide(mapv.cx, cx, a);
+        mapv.cy = map_glide(mapv.cy, cy, a);
+    }
 }
 static int map_cells(unsigned m)   /* (the bits set) */
 {
@@ -4580,7 +4644,7 @@ static int map_meter(int i, const place_t *c)
 {
     const place_t *b = &map_base;
     switch (i) {
-    case 0: return map_bar((int)c->bpm10 - (int)b->bpm10, 120);   /* (12 BPM) */
+    case 0: return map_bar((int)c->bpm10 - (int)b->tempo10, 120);   /* (12 BPM, from the tempo now) */
     case 1: return map_bar((int)c->busy10 - (int)b->busy10, 250);
     case 2: return map_bar((int)c->drive - (int)b->drive, 30);
     case 3: return map_key(c);
@@ -4598,6 +4662,7 @@ static void draw_map(int sel)
                                                                   * the first three) */
     const uint16_t grid = mix565(C_DARK, C_FAINT, 150), dim = mix565(C_STEEL, C_LABEL, 128);
     place_t c, q;
+    float ax, ay;
     int has = row_place(ui.preset, &c), p, x, y, i;
     cv_rect(MAP_X, y0 + 1, MAP_W, MAP_H, C_FAINT);
     cv_rect(MAP_X + 1, y0 + 2, MAP_W - 2, MAP_H - 2, C_DARK);
@@ -4605,13 +4670,17 @@ static void draw_map(int sel)
     cv_rect(MAP_CX, cy - MAP_HH, 1, 2 * MAP_HH + 1, grid);
     for (p = 0; p < NPRESET; p++)
         if (row_place(p, &q)) {
-            map_xy(&q, &x, &y);
-            cv_rect(MAP_CX + x, cy + y, 2, 2, C_STEEL);
+            map_at(&q, &ax, &ay);
+            cv_rect(MAP_CX + map_fish(ax - mapv.vx, MAP_HW), cy - map_fish(ay - mapv.vy, MAP_HH), 2, 2, C_STEEL);
         }
     cv_rect(MAP_CX - 2, cy - 2, 5, 5, C_LABEL);   /* (the middle: a ring) */
     cv_rect(MAP_CX - 1, cy - 1, 3, 3, C_DARK);
     if (has) {
-        map_xy(&c, &x, &y);
+        if (mapv.cur)                  /* (gliding: where it is drawn) */
+            ax = mapv.cx, ay = mapv.cy;
+        else
+            map_at(&c, &ax, &ay);
+        x = map_fish(ax - mapv.vx, MAP_HW), y = -map_fish(ay - mapv.vy, MAP_HH);
         cv_line(MAP_CX, cy, MAP_CX + x, cy + y, C_ORANGE);
         cv_rect(MAP_CX + x - 1, cy + y - 1, 3, 3, C_HOT);
     }
@@ -5187,6 +5256,7 @@ void app_frame(void)
     songs_frame();
     set_log();
     list_fill(now);
+    map_frame(now);
     ann_tick(now);
     for (t = 0; t < WZ_NTRACK; t++)
         if (wz_st.hits[t] != ui.hit_seen[t]) {
@@ -5276,17 +5346,22 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
             }
         return 1;
     }
-    if (!strcmp(cmd, "presetplaces")) {  /* every preset's place on PRESETS' map, from its score (tools/song_map.py) */
+    if (!strcmp(cmd, "presetplaces")) {  /* every preset's place on PRESETS' map, from its score (tools/song_map.py),
+                                          * then as the map keeps it (tools/map_axes.py) */
         int p;
         for (p = NUSER; p < NPRESET; p++) {
             char nm[16];
             score_t o;
+            place_t pl;
             gen_preset(&song_io, p);
             score_of(&song_io, &o);
+            place_of(&song_io, &pl);
             preset_title(p, nm);
-            printf("place %s busy %.2f drums %.2f pitched %.2f drive %.1f space %.1f low %.2f parts %u\n", nm,
+            printf("place %s busy %.2f drums %.2f pitched %.2f drive %.1f space %.1f low %.2f parts %u | busy10 %u "
+                   "share %u drive %u space %u low10 %u bpm10 %u swing %u\n", nm,
                    (double)o.busy, (double)o.drums, (double)o.pitched, (double)o.drive, (double)o.space,
-                   (double)o.low, o.parts);
+                   (double)o.low, o.parts, (unsigned)pl.busy10, (unsigned)pl.share, (unsigned)pl.drive,
+                   (unsigned)pl.space, (unsigned)pl.low10, (unsigned)pl.bpm10, (unsigned)pl.swing);
         }
         return 1;
     }
@@ -5506,6 +5581,15 @@ int app_expect(const char *what, int *got)
             *got = r ? song_back.root % 12u : song_back.scale;
         else
             *got = p < 0 || rinfo[p].ok != 1 ? -1 : r ? rinfo[p].root : rinfo[p].scale;
+    } else if (!strcmp(what, "mapmove")) {   /* PRESETS' map still gliding (its middle or the chosen dot) */
+        place_t c;
+        float bx, by, cx, cy;
+        map_at(&map_base, &bx, &by);
+        *got = mapv.vx != bx || mapv.vy != by;
+        if (row_place(ui.preset, &c)) {
+            map_at(&c, &cx, &cy);
+            *got |= mapv.cx != cx || mapv.cy != cy;
+        }
     } else if (!strcmp(what, "mapn")) {   /* PRESETS' map: the rows found (its dots) */
         int p;
         *got = 0;
@@ -5513,7 +5597,8 @@ int app_expect(const char *what, int *got)
             *got += rinfo[p].ok == 1;
     } else if (!strncmp(what, "map", 3)) {   /* the chosen song on it: mapx, mapy its dot from the middle; maptempo,
                                               * mapbusy, mapdrive, mapkey, mapswing, mapspace, maplow, mapparts its
-                                              * meters (a bar's length, the cells lit) (99: no dot) */
+                                              * meters (a bar's length, the cells lit) (99: no dot). mapx, mapy:
+                                              * where it settles */
         static const char *const M[8] = {"tempo", "busy", "drive", "key", "swing", "space", "low", "parts"};
         place_t c;
         int x, y, i;

@@ -20,11 +20,12 @@ it closes by itself, taking nothing. Either way the song playing goes on, and PR
 
 While the list shows, a small panel sits over the right part of three of its rows, leaving the song you have chosen
 and the one after it clear. The songs' names stay visible; only their key and tempo are hidden. It compares the chosen
-song with the one that was playing when you opened the list, as a rough guide to how far the change goes. On the left
-is a map. The ring in the middle is that song, and the grey dots are the other songs. Further right means busier, and
-further up means more of the song is in LOW, LOOP and STAB rather than the drums. The chosen song is the bright dot,
-with a line to it from the ring: a short line is a small change, a long one a big change. A dot pressed against the
-edge is further away than the map reaches.
+song with the one playing, as a rough guide to how far the change goes. On the left is a map. The ring in the middle is
+the song playing, and the grey dots are the other songs. Further right means hotter: busier, more driven and faster.
+Further up means more echo and reverb, and more of the song in LOW, LOOP and STAB rather than the drums. Songs close to
+the one playing are spread out so you can tell them apart, and distant ones are drawn in toward the edge. The chosen
+song is the bright dot, with a line to it from the ring: a short line is a small change, a long one a big change. The
+dot glides as you turn, and when the song playing changes, the whole map glides until the new song is in the middle.
 
 On the right are eight meters, in two columns of four. In the left column, TEMPO, BUSY and DRIVE each have a mark in the
 middle. The bar grows to the right when the chosen song is faster, busier or more driven, and to the left when it is
@@ -36,7 +37,7 @@ straighter, drier, or plays fewer. PARTS has seven cells, like KEY: each lit cel
 when you change to the chosen song. None lit means the same parts play; all seven lit means seven or more change. A full
 bar is a big jump. An empty USER slot shows no dot and empty meters. BACK is compared like any other song.
 
-![The PRESETS list showing ACID-11 to GRV-01 with ACID-13 chosen (G MINOR, 135) and ACID-14 under it (G MINOR, 136), and over the rows ACID-15 to GRV-01 a dark panel that starts right after their names, so the names still show: on its left a map with a square ring in the middle, grey dots around it and an orange line from the ring to a bright dot a little to the right and up, then two columns of meters: TEMPO with a bar to the right, BUSY and DRIVE with short bars to the right, and KEY with three of its seven cells lit; SWING with a full bar to the left, SPACE and LOW with bars to the left, and PARTS with five of its seven cells lit, and under the list ANY KEY: LOAD](../img/screen-presets.png "PRESETS")
+![The PRESETS list showing ACID-11 to GRV-01 with ACID-13 chosen (G MINOR, 135) and ACID-14 under it (G MINOR, 136), and over the rows ACID-15 to GRV-01 a dark panel that starts right after their names, so the names still show: on its left a map with a square ring in the middle, grey dots gathered to the right of it and an orange line from the ring down and to the right to a bright dot, then two columns of meters: TEMPO with a bar to the right, BUSY and DRIVE with short bars to the right, and KEY with three of its seven cells lit; SWING with a full bar to the left, SPACE and LOW with bars to the left, and PARTS with five of its seven cells lit, and under the list ANY KEY: LOAD](../img/screen-presets.png "PRESETS")
 
 Turn PRESETS again while a taken song is still waiting to come in, and the list shows again. Press a key and your new
 choice takes the waiting song's place; close the list without a key and the waiting song goes on waiting.
