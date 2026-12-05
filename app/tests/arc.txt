@@ -9,6 +9,17 @@ expect page 18
 expect arccol 0
 tapkey w4
 expect arccol 4
+# SELECT: the column too (at the ends, it stays)
+turn SELECT 3
+expect arccol 7
+turn SELECT -1
+expect arccol 6
+turn SELECT 30
+expect arccol 15
+turn SELECT -30
+expect arccol 0
+tapkey w4
+expect arccol 4
 # the default: the arc, up to two thirds in, then down
 expect arc0 <10
 expect arc10 >90

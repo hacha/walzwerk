@@ -126,7 +126,7 @@ more hypnotic ones (see AUTO PLAY above: the styles and the tempo of each next s
 energy of each phrase a little, so more or fewer parts play. Only the part still to come matters: changing a column
 already played does nothing to the set.
 
-The white keys 1 to 16 choose a column. Its key is lit, the others dim.
+The white keys 1 to 16 choose a column, and so does SELECT. Its key is lit, the others dim.
 
 - **K1 SHAPE.** A ready-made arc, which replaces all sixteen columns: ARC (the default: it rises for about two thirds of
   the set, then falls), RISE (climbs to the end), EARLY (peaks early, about a third in, then falls away), TWO (two

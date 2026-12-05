@@ -2818,6 +2818,8 @@ static void input(void)
                                         * a locked one's value VALUE's: lock_value) */
         } else if (ui.page == PG_TRIG || (ui.page == PG_ARP && pitched(ui.track)))   /* (the step along) */
             win_step((int)e);
+        else if (ui.page == PG_ARC)    /* along the set: the column, as the white keys choose it */
+            ui.arc_col = clampi(ui.arc_col + spun((int)e, spin_pace(SPIN_SELECT, (int)e, 0), 4), 0, 15);
     }
     if ((e = plat_enc(EN_PRESET)) != 0 && ++in_events) {
         if (ui.save_open) {            /* SAVE's list: the slot (no song taken) */

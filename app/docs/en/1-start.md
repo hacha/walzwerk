@@ -102,7 +102,7 @@ The button is lit while one of its pages shows.
 | Control | What it does |
 | --- | --- |
 | MASTER | The volume. (The MASTER page, for the sound of the whole mix, is the third page of FX.) |
-| SELECT | Moves along the selected track: the step on STEP and the LOCK pages, the window of 16 steps on TRIG and on ARP's notes (see [SEQ](3-seq.md)). The window follows the step. |
+| SELECT | Moves along the selected track: the step on STEP and the LOCK pages, the window of 16 steps on TRIG and on ARP's notes (see [SEQ](3-seq.md)). The window follows the step. On AUTO ARC it chooses the column (see [AUTO ARC](2-home.md)). |
 | ALGORITHM | Picks the track, on every page. |
 | PRESETS | Shows the songs; press any key to take the one chosen. Anything else closes the list and takes nothing (see [Songs](7-songs-glo.md)). |
 | K1 to K4 | The four knobs of the page that is shown. |
