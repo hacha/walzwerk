@@ -106,6 +106,23 @@ are. ENERGY is not touched.
 
 ---
 
+## Backup
+
+Walzwerk can keep everything it saves on a computer: the eight USER slots and the settings saved on GLO. Connect the
+FM-1 by USB and, in Walzwerk's folder, run `python3 tools/wz_backup.py backup FILE` (it needs what `./install.sh`
+needs). The music can go on playing. While the backup is being taken, SAVE saves nothing and the header says USB BACKUP
+and SAVE AGAIN SOON; save again a moment later.
+
+To put a backup back, stop the music and run `python3 tools/wz_backup.py restore FILE`. The FM-1 asks RESTORE FROM USB?
+on its screen: press SEL, and all eight USER slots and the settings become the backup's (a slot that was empty in the
+backup is emptied); press HOME, and nothing changes. The song playing stays as it is. If the music is playing, the FM-1
+says STOP FIRST and nothing changes.
+
+`python3 tools/wz_backup.py info FILE` lists what a backup holds, slot by slot. `copy` puts one USER slot of a backup
+into another backup (run the tool without arguments to see how).
+
+---
+
 ## Licence
 
 Walzwerk is GPL-3.0-only. It is built on fm1-base and felucca-bsp, which come from Felucca by Leo Kuroshita, Hügelton

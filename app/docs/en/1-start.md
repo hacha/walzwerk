@@ -10,6 +10,8 @@ This is a development build. Build it from the source and write it to the FM-1: 
 Walzwerk keeps only its own settings and songs. It doesn't read what the stock firmware saved, and that may not be there
 when you go back to it, so back it up first.
 
+To keep your own songs and settings on a computer, or to move them to another FM-1, see [Backup](7-songs-glo.md).
+
 You install it at your own risk. To go back to the stock firmware, use M-VAVE's own firmware file through fm1-base's
 installer.
 
@@ -21,8 +23,8 @@ Switch the FM-1 on, and press PLAY to start or stop the music.
 
 ![The start-up screen: WALZWERK in orange letters at the top, two steel rolls with a glowing strip running out between them, sparks, and TECHNO below](../img/screen-start.png "Starting up")
 
-When it starts, Walzwerk shows its name for about three seconds: two steel rolls pressing a glowing strip. Press any key
-or button, or turn any knob, to go straight on: that touch only ends it.
+When it starts, Walzwerk shows its name for a moment: two steel rolls pressing a glowing strip. Press any key or button,
+or turn any knob, to go straight on: that touch only ends it.
 
 The first song is the first MINIMAL song, the quietest of them all (see Tracks and styles below), or the one you saved as the song to start with (see [GLO](7-songs-glo.md)).
 
@@ -60,8 +62,9 @@ Three ways to begin:
    how far into the current hour).
 2. **The page.** What each page shows is described in its own section.
 3. **The page bar.** The name of the page, and small squares for the pages of that button, with the shown one lit. On
-   SEQ's pages and ARP's notes, the steps the window shows (1-16). While REC is waiting or recording, a square that blinks or stays lit
-   (see [REC](3-seq.md)). At the right, the selected track.
+   SEQ's and ARP's pages, the steps the window shows (1-16); on EDIT, ENV, LFO and MIX, while SELECT has chosen a step,
+   STEP and its number (see [Shaping the sound](4-sound.md)). While REC is waiting or recording, a square that blinks or
+   stays lit (see [REC](3-seq.md)). At the right, the selected track (not on AUTO, AUTO ARC, the FX pages and GLO).
 4. **The knobs.** The name and the value of K1 to K4. A value turns white while you turn it.
 
 The lanes of HOME are the heart of the screen: one lane for each of the eleven tracks, each with its steps from the

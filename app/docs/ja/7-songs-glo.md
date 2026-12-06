@@ -47,6 +47,16 @@ LOAD と PEAK は、音を作るのに FM-1 がどれだけ忙しいかを、全
 
 ---
 
+## バックアップ
+
+Walzwerk が保存するものは、すべてパソコンに残せます。8つの USER スロットと、GLO で保存した設定です。FM-1 を USB でつなぎ、Walzwerk のフォルダで `python3 tools/wz_backup.py backup FILE` を実行します（`./install.sh` と同じものが要ります）。音楽は鳴らしたままでかまいません。バックアップを取っている間は、SAVE は何も保存せず、ヘッダーに USB BACKUP と SAVE AGAIN SOON と出ます。少しおいてから保存し直してください。
+
+バックアップを戻すには、音楽を止めて `python3 tools/wz_backup.py restore FILE` を実行します。FM-1 の画面に RESTORE FROM USB? と出ます。SEL を押すと、8つの USER スロットと設定がすべてバックアップのものになります（バックアップで空だったスロットは空になります）。HOME を押すと、何も変わりません。鳴っている曲はそのままです。音楽が鳴っているときは、FM-1 に STOP FIRST と出て、何も変わりません。
+
+`python3 tools/wz_backup.py info FILE` で、バックアップの中身がスロットごとに見られます。`copy` は、あるバックアップの USER スロットひとつを、別のバックアップへ入れます（引数なしで実行すると使い方が出ます）。
+
+---
+
 ## ライセンス
 
 Walzwerk は GPL-3.0-only です。fm1-base と felucca-bsp の上に作られていて、どちらも Hügelton Instruments の Leo Kuroshita による Felucca に由来します。また、Charles Vestal による fm1-base のテンプレートから始まりました。

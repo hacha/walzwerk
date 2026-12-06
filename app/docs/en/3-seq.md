@@ -97,18 +97,22 @@ a locked step, VALUE takes that step's value.
 ## REC
 
 Tap REC and, from the next bar, for one turn of the selected track's pattern, the values you turn on EDIT, ENV, LFO and
-MIX are written into that track's steps as locks. Each step keeps its own value. A value goes to the LOCK page that
-already locks it, or else to the first LOCK page that locks nothing. Tap REC again to stop. Tapped while the music is
-stopped, REC waits for PLAY. If the hands move that track over to the next song, REC stops. On a sound page, arming REC
-puts SELECT back to ALL, so the knobs' turns are recorded.
+MIX are written into that track's steps as locks. Each step keeps its own value. Only that track is written: choose
+another track meanwhile and its knobs change it as usual. A value goes to the LOCK page that already locks it, or else
+to the first LOCK page that locks nothing; when all four lock other values, the screen says LOCKS FULL (4) and that
+value is not written. Tapped while the music is stopped, REC waits for PLAY. On a sound page, arming REC puts SELECT
+back to ALL, so the knobs' turns are recorded.
 
-On TRIG, and on EDIT, ENV, LFO, MIX and ARP's pages, while REC is recording, the white keys put hits on the step that is
-playing, with the strength you play them. Tracks that play notes take the note of the key, in the track's scale (see
-[ARP](6-arp.md)); the 8th white key is the root.
+REC stops when the turn is done, when you tap REC again, when the music stops, or when the hands move that track over to
+the next song.
 
-Hold REC for a moment (under a second) to clear the selected track's locks. The LOCK pages show them. On a sound page
-with a step chosen, the hold takes off only that step's locks of that page's values (see [Shaping the
-sound](4-sound.md)).
+On TRIG, and on EDIT, ENV, LFO, MIX and ARP's pages, while REC records the selected track, the white keys put hits on
+the step that is playing, with the strength you play them. Tracks that play notes take the note of the key, in the
+track's scale (see [ARP](6-arp.md)); the 8th white key is the root.
+
+Hold REC for a moment (under a second) to clear the selected track's locks; that also stops REC. The LOCK pages show the
+locks. On a sound page with a step chosen, the hold takes off only that step's locks of that page's values (see [Shaping
+the sound](4-sound.md)).
 
 ---
 

@@ -17,10 +17,10 @@ past step 1 to go back to ALL. Opening another page, or choosing another track, 
 
 The 16 steps of the window show to the right of the track's name, whether a step is chosen or not: the steps with a note
 glowing, a mark above each step where one of this page's values is locked, a tick under the step that is playing, and
-the chosen step bright. It is TRIG's window: it does not move with the music, only when SELECT moves it, here or on
-TRIG. To its left is a small row for each window of 16 steps the track has (up to four): the one shown is white-hot, and
-a small tick marks the one playing, so you can see where you are in the whole pattern. Where the track's name is long,
-NEXT SONG shows as NEXT.
+the chosen step bright. It is TRIG's window: it does not move with the music, only when you move it with SELECT, here or
+on SEQ's and ARP's pages. To its left is a small row for each window of 16 steps the track has (up to four): the one
+shown is white-hot, and a small tick marks the one playing, so you can see where you are in the whole pattern. Where the
+track's name is long, NEXT SONG shows as NEXT.
 
 With a step chosen, the line above the knobs shows STEP and its number, such as STEP 5.
 
@@ -59,17 +59,17 @@ a line that swings with it. Under it, over each knob, is a picture of what the k
   lowered, as a multiple, under it; METAL's RATIO, its tone and the ones around it, the ratio under it.
 - **STAB's CHORD:** its notes over the root on two octaves of keys, as many as VOICES lets sound. VOICES shows how many.
 - **SPREAD:** how far each hit may stand from the track's place, between L and R. CLAP's SPREAD and BURSTS show its
-  bursts one after another, over its first eighth of a second.
+  bursts one after another.
 - **The other choices** (LOOP's OCTAVE, ATMOS's TUNE): their places, the one playing lit.
-- **A sound's start and tail:** KICK's CLICK (its first 30 ms), HOLD (its first 0.6 s) and RUMBLE (the low smear
-  after it); CLAP's SNARE (the tone under its noise), BODY (that tone's pitch, under it) and ROOM (its first 0.6 s);
-  TOM's RING; the hats' BELL over their tone.
+- **A sound's start and tail:** KICK's CLICK (the very start of the hit), HOLD (the whole hit) and RUMBLE (the low smear
+  after it); CLAP's SNARE (the tone under its noise), BODY (that tone's pitch, under it) and ROOM (the whole hit); TOM's
+  RING; the hats' BELL over their tone.
 - **Noise:** TOM's and METAL's NOISE, and the hats' METAL: how much noise is in the tone. CLAP's COLOR: its noise
   from low to high, how bright.
 - **GLIDE:** the pitch sliding up and down again, how long it takes under it.
 - **DUCK:** how the other tracks dip under two kicks. **LOOP's ACCENT:** its accented notes against the others.
-- **ATMOS:** MOTION how its sound sways over ten seconds (how long one sway takes, under it); DRONE the low tone under
-  the air; SOURCE its wave, from noise to saws, pad and glass (which, under it).
+- **ATMOS:** MOTION how its sound sways (how long one sway takes, under it); DRONE the low tone under the air; SOURCE
+  its wave, from noise to saws, pad and glass (which, under it).
 
 The pictures move with the sound. When a step's lock, the LFO or the hands move a value, its picture follows, and a
 faint one stays where you set it. A value that is a choice (STAB's CHORD and VOICES, LOOP's OCTAVE, CLAP's BURSTS,

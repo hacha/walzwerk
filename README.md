@@ -10,25 +10,26 @@ whole set of songs play out, one blended into the next. Six styles, from sparse 
 and industrial, set what the songs sound like. The manual: [app/docs/MANUAL.md](app/docs/MANUAL.md) (日本語:
 [app/docs/MANUAL.ja.md](app/docs/MANUAL.ja.md)).
 
-**Status: a first version, in development.** It is not on any firmware hub yet, and it has not been tried on a real FM-1:
-so far it has only run in the host simulator. Expect rough edges. It reads nothing another firmware saved (projects,
-presets, samples), and that may not be there when you go back to it: back it up first.
+**Status: a first version, in development.** It is not on any firmware hub yet. It runs on the FM-1 and is tried on it
+as it grows, but expect rough edges. It reads nothing another firmware saved (projects, presets, samples), and that may
+not be there when you go back to it: back it up first.
 
 ## Build
 
 ```sh
 ./build.sh --host                     # host simulator (a C compiler is enough)
-./test.sh                             # the quick host tests (first, edit, pages, flow, auto, basics, wild, fixes, latch, arp, bounds, styles)
+./test.sh                             # the quick host tests (the list is in test.sh)
 ./test.sh auto60 balance              # the long renders
 ./build.sh --web && ./serve.sh        # the emulator in the browser: http://localhost:8000/ (needs Emscripten)
 ./build.sh                            # device firmware: app/build/walzwerk.fwsc
 ./install.sh                          # write it to an FM-1 connected by USB
+python3 tools/wz_backup.py backup F   # the FM-1's USER slots and settings into a file (also restore, info, copy)
 ```
 
 The tests write WAVs into `app/build/host`. `tools/` has scripts that analyse them: `levels.py`, `balance.py`,
 `spectrum.py` and `hit.py`; `setlog.py` sums up an AUTO PLAY set's bar log (`WZ_LOG=1`); `fuzz.py` writes random
 scripts for the host (best on a build with UBSan, see its top).
-The host's own commands (`dump`, `gen`, `wild`, `cpu`, `splash`) and checks are listed in `app/app.h`.
+The host's own commands (`dump`, `gen`, `wild`, `lockall`, `cpu`, `splash`) and checks are listed in `app/app.h`.
 
 ## Licence
 

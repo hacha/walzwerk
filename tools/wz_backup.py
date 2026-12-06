@@ -116,6 +116,9 @@ def copy(src, n, dst, m, out, over=False):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if not argv:
+        print(__doc__)
+        return 2
     try:
         if argv and argv[0] == "info" and len(argv) == 2:
             return info(argv[1])
