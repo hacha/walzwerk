@@ -47,7 +47,9 @@ hear it only once the step is on.
 ![The LOCK 1 page in MANUAL mode: the track LOW whole and small at the top with step 15 framed; below it the window's sixteen steps large, with bars of different heights on steps 1, 4, 7, 9, 12 and 15 and a dotted line across at the track's own CUTOFF; STEP 15/64 and LOCKED 6 on the left; the knobs VALUE 56, SHAPE -, DEST CUTOFF and DEPTH 50](../img/screen-lock.png "LOCK")
 
 A lock gives one step its own value for one of the sound's values (see [Shaping the sound](4-sound.md)). Each LOCK
-page is one lane, so a track can lock up to four of its values, one on each page. There are always four LOCK pages.
+page is one lane, so a track can lock up to four of its values, one on each page. There are always four LOCK pages. As
+with REC, choosing a step with SELECT on a sound page and turning its knobs puts locks in the lanes too (see [Shaping
+the sound](4-sound.md)).
 
 At the top is the whole track, as on STEP. Below it are the window's 16 steps, large; a step with a note has a slightly
 brighter ground. A locked step has a bar as high as its value. The dotted line across is the track's own value, which a

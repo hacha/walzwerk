@@ -6,6 +6,30 @@ On EDIT, ENV, LFO and MIX, the knobs belong to the selected track. The white key
 scale (see [ARP](6-arp.md)). The 8th white key is the root; on the drum tracks the keys tune the hit by the same steps. You
 can hear what you do, also while the music is stopped.
 
+## One step's value
+
+On EDIT, ENV, LFO and MIX, SELECT chooses a step of the selected track, so that the knobs can give that one step its own
+value (a lock).
+
+SELECT's leftmost place is ALL: no step shows, and the knobs change the track's own values, as they always have. Turn
+it right to choose step 1, 2, 3 and on, up to the track's last step; turned fast, it moves further with each notch. Turn
+it left past step 1 to go back to ALL. Opening another page, or choosing another track, puts SELECT back to ALL too.
+
+With a step chosen, the line above the knobs shows STEP and its number, such as STEP 5. On every page but MIX, the row
+of 16 steps it is in also shows, to the right of the track's name: the chosen step bright, the steps with a note
+glowing, a mark above each step where one of this page's values is locked, and a tick under the step that is playing.
+
+The knobs now set that step's value. It starts from the track's value, and the track's own value stays as it is. The
+pictures and the values show the step as it will play. A value that is not locked on that step is grey, since it is the
+track's value; once you turn it, it is locked on the step and turns orange.
+
+A lock goes into one of the track's LOCK lanes (the same as on the [LOCK](3-seq.md) pages and for REC): the lane that
+already locks that value, or else the first lane that locks nothing. A track can lock four values at most; turn a fifth
+and the screen says LOCKS FULL (4), and nothing changes. To take locks off, tap the white key of a locked step on the
+LOCK pages, or hold REC to clear all of the track's locks.
+
+The white keys still play the track's sound, as before.
+
 ## EDIT
 
 ![The EDIT 1 page: the track STAB, its sound as a swinging line at the top; under it, over each knob, a picture: the chord's four notes lit on two octaves of keys, the filter's curve over CUTOFF and RES with 1.2 KHZ and +3 DB under it and a faint curve where it is set, DETUNE's two oscillators swelling; below, the knobs Chord SUS, Cutoff 40, Res 34 and Detune 30](../img/screen-edit1.png "EDIT 1")

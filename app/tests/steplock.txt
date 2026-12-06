@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# The sound pages (EDIT, ENV, LFO, MIX): SELECT chooses a step (0: ALL, the track's own values) and the knobs lock
+# their values on it, from the track's value, on the lane that locks that value or the first free one (as REC's); the
+# track's values as they were. Four values locked: LOCKS FULL. ALL again on another page or track
+wait 2500
+tap EDIT
+expect page 5
+expect sstep 0
+# ALL: the track's value, as ever
+turn K1 1
+expect par0 40
+expect lock0 -1
+turn K1 -1
+expect par0 39
+# a step: its lock, from the track's value; the track's as it was
+turn SELECT 3
+expect sstep 3
+expect step 2
+expect slock0 -1
+turn K1 5
+expect slock0 44
+expect par0 39
+expect lock0 0
+expect slock1 -1
+# another of the page's values: the next lane
+turn K2 -6
+expect slock1 10
+expect par1 16
+expect lock1 1
+# another step: none there, then its own
+turn SELECT 1
+expect sstep 4
+expect step 3
+expect slock0 -1
+turn K1 -9
+expect slock0 30
+turn SELECT -1
+expect slock0 44
+# left of step 1: ALL, the track's value again
+turn SELECT -10
+expect sstep 0
+turn K1 1
+expect par0 40
+expect slock0 -1
+turn K1 -1
+# held at the track's last step
+turn SELECT 30
+expect sstep 16
+# another track: ALL
+turn ALGO 1
+expect sstep 0
+turn ALGO -1
+# another page: ALL; EDIT 2's values on the lanes left
+tap EDIT
+expect page 6
+expect sstep 0
+turn SELECT 3
+turn K1 3
+expect lock2 4
+turn K2 2
+expect lock3 5
+expect slock1 >0
+# a fifth value: none free
+turn K3 4
+expect slock2 -1
+expect lock0 0
+expect lock1 1
+expect lock2 4
+expect lock3 5
+# LOCK 1 shows them: lane 1's two, step 3's value
+tap SEQ
+tap SEQ
+tap SEQ
+expect page 4
+expect lanelocks 2
+expect step 2
+expect lockv 44
+# a choice (STAB's CHORD): a place a notch
+turn ALGO 9
+tap EDIT
+expect page 5
+expect place0 0
+turn SELECT 2
+turn K1 1
+expect slock0 >0
+expect place0 0
+# MIX: LEVEL on a step
+tap SEL
+expect page 9
+turn SELECT 5
+turn K1 -10
+expect slock0 >=0
+expect sstep 5

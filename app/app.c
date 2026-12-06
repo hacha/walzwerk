@@ -518,6 +518,8 @@ static struct {
     int fx_wait, fx_keyed;               /* FX pressed on FX or MASTER: the other page on its release, unless a white
                                           * key went down meanwhile (the effect kept: FX held, a key) */
     int arc_col;                         /* ARC: the column chosen (a white key) */
+    int sound_step;                      /* the sound pages: the step SELECT chose for the knobs to lock, + 1 (0: ALL,
+                                          * the track's own values); ALL again on another page or track */
     int home_pic;                        /* HOME: SPACE or DRIVE turned last (1, 2; 0 none), when: home_pic_at */
     uint32_t home_pic_at;
     uint8_t lval[WZ_NTRACK][WZ_NLOCK];   /* LOCK's VALUE, a lane a track (WZ_NOLOCK: the track's own value) */
@@ -610,7 +612,8 @@ void app_say(const char *a, const char *b)
 }
 
 static wz_track_t *trk(int t) { return &wz_song[wz_src[t] & 1u].tr[t]; }
-static wz_track_t *sel_tr(void) { return trk(ui.track); }
+static wz_track_t *view_tr;              /* (drawing a sound page with a step chosen: the track as the step plays) */
+static wz_track_t *sel_tr(void) { return view_tr ? view_tr : trk(ui.track); }
 static wz_song_t *sel_song(void) { return &wz_song[wz_src[ui.track] & 1u]; }
 static wz_song_t *cur_song(void) { return &wz_song[wz_src[T_KICK] & 1u]; }
 /* the songs the header names: the one playing (in a move, the one it leaves, whichever the kick plays: not the two
@@ -718,6 +721,17 @@ static int knob_par(int page, int k)
     case PG_MIX: return P_LEVEL + k;
     default: return -1;
     }
+}
+/* a page of a track's values (EDIT, ENV, LFO, MIX): SELECT the step its knobs lock */
+static int sound_page(int p) { return knob_par(p, 0) >= 0; }
+/* the lock on step s of track tr's value p (-1: none) */
+static int step_lock(const wz_track_t *tr, int p, int s)
+{
+    int l;
+    for (l = 0; l < WZ_NLOCK; l++)
+        if (tr->lock_par[l] == p && tr->lock[l][s] != WZ_NOLOCK)
+            return tr->lock[l][s];
+    return -1;
 }
 
 /* a 0..100 value's bin of n, as the engine reads it ((int)(v * 0.01 * (n - 0.01))) */
@@ -1011,27 +1025,30 @@ static void knob_text(int page, int k, char *out)
     }
 }
 
+/* the lane that locks track tr's value p: the one that does, else the first free (emptied, given p); -1: none free */
+static int lane_for(wz_track_t *tr, int p)
+{
+    int k, i;
+    for (k = 0; k < WZ_NLOCK; k++)
+        if (tr->lock_par[k] == p)
+            return k;
+    for (k = 0; k < WZ_NLOCK; k++)
+        if (tr->lock_par[k] == WZ_NOLOCK) {
+            for (i = 0; i < WZ_STEPS; i++)
+                tr->lock[k][i] = WZ_NOLOCK;
+            tr->lock_par[k] = (uint8_t)p;
+            return k;
+        }
+    return -1;
+}
+
 /* REC: a value turned while it takes */
 static void rec_turned(int t, int p, int v)
 {
     if (rec.state == 0 || t != rec.track || p < 0)
         return;
     if (!rec.lane_of[p]) {
-        wz_track_t *tr = trk(t);
-        int k, lane = -1;
-        for (k = 0; k < WZ_NLOCK; k++)
-            if (tr->lock_par[k] == p) {
-                lane = k;
-                break;
-            }
-        for (k = 0; lane < 0 && k < WZ_NLOCK; k++)
-            if (tr->lock_par[k] == WZ_NOLOCK) {
-                int i;
-                lane = k;
-                for (i = 0; i < WZ_STEPS; i++)
-                    tr->lock[k][i] = WZ_NOLOCK;
-                tr->lock_par[k] = (uint8_t)p;
-            }
+        const int lane = lane_for(trk(t), p);
         if (lane < 0) {
             app_say("LOCKS", "FULL (4)");
             return;
@@ -1859,6 +1876,23 @@ static void lock_key(int l, int idx)
     wz_touched(ui.track);
 }
 
+/* a sound page's knob, a step chosen: that step's lock of value p (from the track's own value, if it has none), on
+ * the lane that locks p or the first free one, as REC's; the track's value as it was */
+static void step_turn(int p, int e, int pace)
+{
+    wz_track_t *tr = sel_tr();
+    const int s = ui.sound_step - 1, n = par_places(ui.track, p);
+    int l, v;
+    dest_take();                       /* (LOCK's DEST still waiting: taken first, so no two lanes lock p) */
+    if ((l = lane_for(tr, p)) < 0) {
+        app_say("LOCKS", "FULL (4)");
+        return;
+    }
+    v = tr->lock[l][s] != WZ_NOLOCK ? tr->lock[l][s] : tr->par[p];
+    tr->lock[l][s] = (uint8_t)(n ? par_step(ui.track, p, v, n, e) : clampi(v + spun(e, pace, 4), 0, 100));
+    wz_touched(ui.track);
+}
+
 static void knob_turn(int k, int e)
 {
     int page = ui.page, p = knob_par(page, k);
@@ -1866,6 +1900,10 @@ static void knob_turn(int k, int e)
     wz_step_t *st = &tr->step[ui.step];
     const int pace = spin_pace(SPIN_K1 + k, e, page == PG_GLO && k == 0);
     ui.turned_at[k] = plat_ms();
+    if (p >= 0 && ui.sound_step) {     /* a step chosen: its lock */
+        step_turn(p, e, pace);
+        return;
+    }
     if (p >= 0) {                      /* a track's value: a choice a place a notch, the rest faster when spun */
         const int n = par_places(ui.track, p);
         if (n)
@@ -2390,6 +2428,8 @@ static const uint8_t BK[11] = PLAT_BLACK_KEYS;
 static void seq_fit(void)
 {
     int len = part_len(sel_tr()), n = (len + 15) / 16, w = clampi(ui.win[ui.track], 0, n - 1), st;
+    if (ui.sound_step > len)           /* (the track shorter now: its last step) */
+        ui.sound_step = len;
     ui.win[ui.track] = w;
     st = ui.step / 16 == w && ui.step < len ? ui.step : clampi(w * 16 + ui.step % 16, 0, len - 1);
     if (st != ui.step)
@@ -2399,6 +2439,7 @@ static void seq_fit(void)
 static void select_track(int t)
 {
     ui.track = (t % WZ_NTRACK + WZ_NTRACK) % WZ_NTRACK;
+    ui.sound_step = 0;
     lfill.shape = LF_NONE;
     if (ui.page == PG_ARP2 && !pitched(ui.track))   /* (a drum has one ARP page, its rhythm: there, and back to
                                                        * ARP 2 on the next pitched track) */
@@ -2541,6 +2582,7 @@ static void page_to(int p)             /* (a new page: no value white from the l
     int k;
     ui.page = p;
     ui.arp_fell = 0;
+    ui.sound_step = 0;
     lfill.shape = LF_NONE;             /* (LOCK's pour kept as it is) */
     if (lock_lane(p) >= 0)
         ui.lane = lock_lane(p);
@@ -2818,7 +2860,15 @@ static void input(void)
                                         * a locked one's value VALUE's: lock_value) */
         } else if (ui.page == PG_TRIG || (ui.page == PG_ARP && pitched(ui.track)))   /* (the step along) */
             win_step((int)e);
-        else if (ui.page == PG_ARC)    /* along the set: the column, as the white keys choose it */
+        else if (sound_page(ui.page)) {   /* the step the knobs lock, the window with it (0: ALL, the track) */
+            ui.sound_step = clampi(ui.sound_step + spun((int)e, spin_pace(SPIN_SELECT, (int)e, 0), 4), 0,
+                                   part_len(sel_tr()));
+            if (ui.sound_step) {
+                ui.step = ui.sound_step - 1;
+                ui.win[ui.track] = ui.step / 16;
+                ui.step_keyed = 0;
+            }
+        } else if (ui.page == PG_ARC)  /* along the set: the column, as the white keys choose it */
             ui.arc_col = clampi(ui.arc_col + spun((int)e, spin_pace(SPIN_SELECT, (int)e, 0), 4), 0, 15);
     }
     if ((e = plat_enc(EN_PRESET)) != 0 && ++in_events) {
@@ -3216,13 +3266,43 @@ static void draw_bar(int32_t x, int32_t y, int32_t w, int32_t h, int v, int max,
     cv_rect(x, y, w * clampi(v, 0, max) / (max ? max : 1), h, c);
 }
 
+/* a sound page with a step chosen: the window's sixteen steps at the title's right, the chosen one white-hot, one
+ * with a note an ember as loud as it is, one with a lock of the page's knobs a mark over it, the step playing a tick
+ * under it */
+enum { SS_X = 150 };
+static void draw_step_strip(void)
+{
+    const wz_track_t *tr = sel_tr();
+    const int s = ui.sound_step - 1, w = s / 16, len = part_len(tr);
+    int i, k;
+    for (i = 0; i < 16 && w * 16 + i < len; i++) {
+        const int idx = w * 16 + i, x = SS_X + i * 5 + (i >> 2) * 2, v = tr->step[idx].v;
+        int locked = 0;
+        for (k = 0; k < 4; k++)
+            locked |= knob_par(ui.page, k) >= 0 && step_lock(tr, knob_par(ui.page, k), idx) >= 0;
+        if (locked)
+            cv_rect(x, 3, 4, 2, C_ORANGE);
+        if (idx == s)
+            cv_rect(x, 7, 4, 11, C_HOT);
+        else if (v & WZ_ON)
+            cv_rect(x, 11, 4, 7, heat(60 + (v & 127) / 2));
+        else
+            cv_rect(x, 17, 4, 1, (i & 3) == 0 ? C_STEEL : C_LANE);
+        if (wz.playing && idx == wz_st.pos[ui.track])
+            cv_rect(x, 20, 4, 1, C_LABEL);
+    }
+}
+
 static void draw_track_title(void)
 {
     const char *n = wz_track_name(ui.track);
+    const int strip = sound_page(ui.page) && ui.sound_step;
     int32_t x = cv_text(8, 2, &FONT_M, n, C_HOT);
     cv_rect(x + 8, 13, 20, 3, mix565(C_LANE, TEMPER[GROUP[ui.track]], 110));
-    if (track_next(ui.track))
+    if (track_next(ui.track) && (!strip || x + 40 + text_w(&FONT_T, "NEXT SONG") < SS_X - 4))
         cv_text(x + 40, 8, &FONT_T, "NEXT SONG", C_LABEL);
+    if (strip)
+        draw_step_strip();
 }
 
 /* EDIT's pictures, one over each knob: what the value does to the sound (a filter over its RES too where RES is the next
@@ -5063,6 +5143,24 @@ static void intro_draw(uint32_t t)
 /* the boot's screen: the intro's frame at 0.4 s (the rolls, the name cold) */
 void app_splash(void) { intro_draw(INTRO_FROM); }
 
+/* a sound page with a step chosen: the page and its knobs drawn from the track as that step plays it, its locks over its
+ * values (sel_tr() while drawing; the track itself untouched) */
+static wz_track_t step_view;
+static void view_step(void)
+{
+    const wz_track_t *tr = trk(ui.track);
+    const int s = ui.sound_step - 1;
+    int l;
+    view_tr = 0;
+    if (!sound_page(ui.page) || !ui.sound_step || s >= part_len(tr))
+        return;
+    step_view = *tr;
+    for (l = 0; l < WZ_NLOCK; l++)
+        if (tr->lock_par[l] < WZ_NPAR && tr->lock[l][s] != WZ_NOLOCK)
+            step_view.par[tr->lock_par[l]] = tr->lock[l][s];
+    view_tr = &step_view;
+}
+
 /* the rule and the knobs: the page, where it is among its button's, the track; the four values */
 static void draw_knobs(uint32_t now)
 {
@@ -5088,6 +5186,12 @@ static void draw_knobs(uint32_t now)
         int_cat(t, ui.win[ui.track] * 16 + 16 < part_len(sel_tr()) ? ui.win[ui.track] * 16 + 16 : part_len(sel_tr()));
         cv_rect(x + 8 + n * 9, 0, text_w(&FONT_T, t) + 6, 13, C_BLACK);
         cv_text(x + 11 + n * 9, 0, &FONT_T, t, C_LABEL);
+    } else if (sound_page(ui.page) && ui.sound_step) {   /* (the step the knobs lock) */
+        t[0] = 0;
+        text_cat(t, "STEP ");
+        int_cat(t, ui.sound_step);
+        cv_rect(x + 8 + n * 9, 0, text_w(&FONT_T, t) + 6, 13, C_BLACK);
+        cv_text(x + 11 + n * 9, 0, &FONT_T, t, C_HOT);
     }
     if (rec.state)
         cv_rect(150, 2, 8, 8, rec.state == 2 || (now / 250u) & 1u ? C_ORANGE : C_EMBER);
@@ -5103,9 +5207,11 @@ static void draw_knobs(uint32_t now)
         const int fixed = (ui.page == PG_ENV && k == 3) ||   /* (ENV 1's target: the level, not turned; LOCK's knobs
                                                                 * but DEST while it locks nothing) */
                           (lock_lane(ui.page) >= 0 && k != 2 && sel_tr()->lock_par[lock_lane(ui.page)] >= WZ_NPAR);
+        const int pk = knob_par(ui.page, k),   /* (a step chosen: a value it does not lock, the track's, steel) */
+                  unlocked = ui.sound_step && pk >= 0 && step_lock(sel_tr(), pk, ui.sound_step - 1) < 0;
         const uint16_t c = lock_lane(ui.page) >= 0 && k == 2 && dest_mine(lock_lane(ui.page))
                                ? ((now / 160u) & 1u ? C_HOT : C_STEEL)   /* (DEST waiting: blinking) */
-                           : fixed ? C_STEEL : hot ? C_HOT : C_ORANGE;
+                           : fixed || unlocked ? C_STEEL : hot ? C_HOT : C_ORANGE;
         x = 6 + k * 59;
         if (!lab[0])
             continue;
@@ -5310,8 +5416,10 @@ void app_frame(void)
     }
     lights(now);
     draw_header(now);
+    view_step();
     draw_main(now);
     draw_knobs(now);
+    view_tr = 0;
 }
 
 #ifdef PLAT_HOST
@@ -5738,6 +5846,13 @@ int app_expect(const char *what, int *got)
         *got = wz_st.glue_m;
     else if (!strcmp(what, "arccol"))     /* ARC: the column chosen */
         *got = ui.arc_col;
+    else if (!strcmp(what, "sstep"))      /* a sound page: the step SELECT chose, + 1 (0: ALL) */
+        *got = ui.sound_step;
+    else if (!strncmp(what, "slock", 5) && what[5] >= '0' && what[5] <= '3' && !what[6]) {   /* K1..K4's value's lock
+                                                                                              * on it (-1: none) */
+        const int p = knob_par(ui.page, what[5] - '0');
+        *got = p >= 0 && ui.sound_step ? step_lock(sel_tr(), p, ui.sound_step - 1) : -1;
+    }
     else if (!strcmp(what, "arcshape"))   /* ARC: SHAPE's place (-1: DRAWN) */
         *got = arc_shape;
     else if (!strcmp(what, "intro"))      /* the boot's intro playing */
