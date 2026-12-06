@@ -69,10 +69,14 @@ static struct {
     float turn_base;                   /* that part's tone as the sweep has it */
     int sw_in, sw_out;                 /* the parts traded at a turn: each comes in at the other's energy */
     uint32_t sw_until;                 /* the song's bar the trade ends at (0: none) */
+    uint32_t ph_mute;                  /* the parts out as the last phrase began */
+    int same_n;                        /* the phrases begun since the parts last changed */
 } H;
 #if defined(PLAT_HOST) && !defined(PLAT_WEB)
 static uint32_t log_fx;                /* (the host's log: the hands' effects over the bar) */
 #endif
+static uint32_t fx_snap;               /* the hands' LP or HP let go a sixteenth before the phrase: it opens in that
+                                        * sixteenth (wz.c), open as the phrase's first kick lands */
 
 void wz_touched(int track)
 {
@@ -774,11 +778,11 @@ static void hand_fx(void)
         hand_fx_off();
     if (H.fx_hold_until)
         return;
-    if (brk_start && often > 0 && rnd() % 100u < 60u) {   /* a break's first bar: the space washed (the kick's gap
-                                                           * filled with its tail) */
+    if (brk_start && often > 0 && rnd() % 100u < 60u) {   /* a break's first bars: the space washed (the kick's gap
+                                                           * filled with its tail), two, four in the calm styles */
         H.fx_from = (int)s16;
         H.fx_bits = 1u << FX_WASH;
-        H.fx_hold_until = (int)(s16 + 16u);
+        H.fx_hold_until = (int)(s16 + (calm ? 64u : 32u));
         return;
     }
     if (brk_end && often > 0) {        /* a break's last two bars: the riser */
@@ -824,10 +828,17 @@ static void hand_fx(void)
             H.fx_from = (int)s16 + (len == 2u ? 9 : 1);   /* (+1: hands_step sets it a sixteenth ahead) */
             H.fx_hold_until = (int)s16 + (len == 0u ? 5 : len == 1u ? 9 : 17);
         }
+    } else if ((inbar & 7u) == 6u && H.same_n >= 2 && !H.moving && !H.in_break && rnd() % 2u == 0u) {
+        H.fx_bits = 1u << FX_WASH;     /* the same parts for a while (two phrases and more): the room washed over
+                                        * the phrase's last two bars, a longer while of it (then two phrases more
+                                        * before another) */
+        H.fx_hold_until = (int)(s16 + 32u);
+        H.same_n = 0;
     }
 }
 static void hand_fx_off(void)
 {
+    fx_snap |= fx_auto & H.fx_bits & ((1u << FX_LP) | (1u << FX_HP));
     fx_auto &= ~H.fx_bits;
     H.fx_hold_until = 0;
     H.fx_bits = 0;
@@ -855,8 +866,10 @@ static void hands_stop(void)
     H.cue_break = H.cue_drop = H.cue_fill = H.cue_next = 0;
     H.dropping = 0;
     fx_auto = 0;
+    fx_snap = 0;
     H.fx_hold_until = 0;
     H.fx_bits = 0;
+    H.same_n = 0;
     H.mark = MK_NONE;
     mark_out = 0;
     turn_off();
@@ -988,6 +1001,10 @@ static void hands_bar(void)
             turn_end();
         if ((H.song_bar % 8u) == 0u || (H.cue_break == 1 && (H.song_bar % 4u) == 0u))
             arrange();                 /* (each phrase; the hand's BREAK on the next four bars) */
+        if ((H.song_bar % 8u) == 0u) {   /* (how long the same parts have played) */
+            H.same_n = amute == H.ph_mute && !H.in_break && !H.turn ? H.same_n + 1 : 0;
+            H.ph_mute = amute;
+        }
         else if (fm_fabsf(energy_off() - H.e_knob) > 0.01f) {   /* ENERGY turned: who plays, again, from this bar */
             H.e_off += energy_off() - H.e_knob;
             H.e_knob = energy_off();
@@ -1196,7 +1213,10 @@ static int fill_hit(int t, uint32_t st, int *rat, int *note, int *vel)
     case T_TOM:
         if (roll || !has_notes(TR(T_TOM)))
             return 0;
-        *note += 7 - 3 * (int)k;
+        {
+            static const int8_t DOWN[4] = {7, 5, 3, 0};   /* (down the scale, every one's: the fifth to the root) */
+            *note += DOWN[k];
+        }
         *vel = 90;
         return 1;
     case T_OPEN: return k == 2u ? 1 : -1;

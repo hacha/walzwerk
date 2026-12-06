@@ -144,6 +144,10 @@ Walzwerk has eleven tracks:
 
 Every track can be 1 to 64 steps long, so lines of different lengths slip against each other.
 
+In the songs Walzwerk makes, the kick and the toms are tuned to the song's key. In some songs (never ACID ones) the bass
+moves too: for a bar or two it plays from another note of the scale, along with the atmosphere's or the chords' change
+of chord when the song has one.
+
 Every song has one of six styles:
 
 - **HYPNOTIC.** A few notes repeating, slowly opening.

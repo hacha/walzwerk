@@ -9,6 +9,7 @@
  * sounds, a slow LFO or two and a few locks (the steps that open, slide or ring longer). The same arguments make the
  * same song. */
 #include "wz.h"
+#include "fastmath.h"
 
 static uint32_t g_rng;
 static uint32_t rr(void)
@@ -98,8 +99,32 @@ static int degree(const int8_t sc[7], int d)
     return sc[d] + o;
 }
 
+/* a pitched drum in the song's key: TUNE's value, near want, whose pitch (hz: TUNE's law at TUNE / 100) is the root,
+ * or (fifth) the root or its fifth; the nearest in pitch, the truest of those, the fifth only if half a semitone
+ * nearer than the root */
+static float kick_hz(float p) { return WZ_KICK_HZ(p); }
+static float tom_hz(float p) { return WZ_TOM_HZ(p); }
+static int key_tune(int want, int root, int fifth, float (*hz)(float))
+{
+    const float w = 12.0f * fm_log2f(hz((float)want * 0.01f));
+    float best = 1e9f;
+    int v, got = want;
+    for (v = 0; v <= 100; v++) {
+        const float m = 12.0f * fm_log2f(hz((float)v * 0.01f)), d = fm_fabsf(m - w);   /* (semitones) */
+        float x = m - 36.3763f - (float)root, e;   /* (its MIDI note, over the root: 0..12) */
+        x -= 12.0f * (float)(int)(x * (1.0f / 12.0f));
+        e = x < 6.0f ? x : 12.0f - x;
+        if (e <= 0.2f && d + 3.0f * e < best)
+            best = d + 3.0f * e, got = v;
+        e = fm_fabsf(x - 7.0f);
+        if (fifth && e <= 0.2f && d + 3.0f * e + 0.5f < best)
+            best = d + 3.0f * e + 0.5f, got = v;
+    }
+    return got;
+}
+
 /* ------------------------------------------------------------------ parts --- */
-static void kick(wz_track_t *tr, int style)
+static void kick(wz_track_t *tr, int style, int root)
 {
     clear(tr);
     mask(tr, 0x1111u, 16, 120);
@@ -141,6 +166,8 @@ static void kick(wz_track_t *tr, int style)
         break;
     }
     tr->len = 16;
+    set(tr, P_E0, key_tune(tr->par[P_E0], root, 1, kick_hz));   /* (its body on the root or the fifth: in key with the
+                                                                  * bass) */
 }
 
 static void low(wz_track_t *tr, int style, const int8_t sc[7])
@@ -399,7 +426,7 @@ static void hats(wz_track_t *hat, wz_track_t *open, wz_track_t *ride, int style)
     lfo(hat, rn(5, 7), pc(50) ? LS_SINE : LS_TRI, LD_TONE, rn(10, 25));
 }
 
-static void tom(wz_track_t *tr, int style, const int8_t sc[7])
+static void tom(wz_track_t *tr, int style, const int8_t sc[7], int root)
 {
     int i;
     clear(tr);
@@ -457,6 +484,7 @@ static void tom(wz_track_t *tr, int style, const int8_t sc[7])
             hit(tr, 10, 80), jit(tr, P_ECHO, 30, 50);
         break;
     }
+    set(tr, P_E0, key_tune(tr->par[P_E0], root, 0, tom_hz));   /* (its notes the scale's, from the root) */
 }
 
 static void metal(wz_track_t *tr, int style, const int8_t sc[7])
@@ -866,6 +894,8 @@ static void atmos_kind(wz_track_t *tr, int style, const int8_t sc[7])
     }
     {
         int ii = rn(0, 4);
+        if (!in_scale(sc, IV[ii]))     /* (the seventh or the third the scale has not: the fifth) */
+            ii = 0;
         set(tr, P_E4, ii * 100 / 6 + 8);   /* (the drone's interval: a fifth, an octave, a fourth, a seventh or a
                                             * third) */
         if (kind >= 2) {               /* a sounding kind: its sway in time with the bars (the LFO on COLOR, over two,
@@ -974,6 +1004,76 @@ static void vary(wz_song_t *s, int style, const int8_t sc[7])
     }
 }
 
+/* the bass that moves, in some songs (the style's share): a four-bar riff, its notes in some bars on another chord's
+ * root (the air's change of chord over bars 3 and 4, else the dub chord's in bars 2 and 4, else one of its own: the
+ * sixth, the seventh, the fourth or the third, as the scale has it, over bars 3 and 4 or bar 4), a move more in each
+ * bar (the octave or the fifth), a little louder and more open, to be heard. From a stream of its own: the rest of the
+ * song as it was */
+static void bass_moves(wz_song_t *s, int style, const int8_t sc[7])
+{
+    static const uint8_t SHARE[WZ_NSTYLE] = {40, 45, 50, 35, 0, 40};   /* (%: HYPNOTIC, DEEP, HARD GROOVE,
+                                                                        * INDUSTRIAL, ACID, MINIMAL) */
+    static const int8_t MV[4] = {8, 10, 5, 3};
+    wz_track_t *b = &s->tr[T_LOW], *a = &s->tr[T_ATMOS], *c = &s->tr[T_STAB];
+    const uint32_t keep = g_rng;
+    const int base = 36 + s->root - (s->root > 5 ? 12 : 0);   /* (the bass's root: wz.c's base_note) */
+    int mv[4] = {0, 0, 0, 0}, i, k, n = 0;
+    g_rng = keep * 0x2C1B3C6Du ^ 0x297A2D39u;
+    if (!g_rng)
+        g_rng = 1;
+    rr(), rr();
+    for (i = 0; i < b->len; i++)
+        n += on(b, i);
+    if (!n || (b->len != 16 && b->len != 64) || rn(0, 99) >= SHARE[style]) {
+        g_rng = keep;
+        return;
+    }
+    if (a->len == 64 && on(a, 32) && a->step[32].note) {   /* the air's chord */
+        mv[2] = mv[3] = a->step[32].note;
+        if (on(a, 48))
+            mv[3] = a->step[48].note;
+    } else {
+        for (i = 16; c->len == 32 && i < 32 && !mv[1]; i++)   /* the dub chord's, its second bar */
+            if (on(c, i))
+                mv[1] = mv[3] = c->step[i].note;
+        if (!mv[1]) {                  /* its own */
+            int ok[4], m = 0;
+            for (i = 0; i < 4; i++)
+                if (in_scale(sc, MV[i]))
+                    ok[m++] = MV[i];
+            if (m) {
+                mv[3] = ok[rn(0, m - 1)];
+                if (pc(50))
+                    mv[2] = mv[3];
+            }
+        }
+    }
+    if (b->len == 16)
+        four(b);
+    for (k = 0; k < 4; k++) {
+        int r = mv[k], j, cand[16], nc = 0;
+        if (r && base + r < 31)        /* (in the bass's own register) */
+            r += 12;
+        if (r && base + r > 47)
+            r -= 12;
+        for (i = k * 16; i < k * 16 + 16; i++) {
+            int x = b->step[i].note;   /* (a move of the riff's, from the new root, if the scale has it; else
+                                        * its octave) */
+            if (r)
+                b->step[i].note = (int8_t)(r + (in_scale(sc, r + x) ? x : x > 0 ? 12 : 0));
+            if (on(b, i) && i > k * 16 && b->step[i].note == r)
+                cand[nc++] = i;
+        }
+        if (nc && pc(70)) {            /* a move more: the octave, or the fifth if the scale has it */
+            j = cand[rn(0, nc - 1)];
+            b->step[j].note = (int8_t)(r + (pc(50) && in_scale(sc, r + 7) ? 7 : 12));
+        }
+    }
+    set(b, P_LEVEL, b->par[P_LEVEL] * 109 / 100);   /* (+0.75 dB of level, +1.5 of gain) */
+    set(b, P_E1, b->par[P_E1] + 6);
+    g_rng = keep;
+}
+
 /* ------------------------------------------------------------------- song --- */
 void wz_gen(wz_song_t *s, int style, int root, int bpm10, uint32_t seed)
 {
@@ -1014,16 +1114,17 @@ void wz_gen(wz_song_t *s, int style, int root, int bpm10, uint32_t seed)
     wz_scale_notes(s->scale, sc);
     for (t = 0; t < WZ_NTRACK; t++)
         wz_defaults(&s->tr[t], t);
-    kick(&s->tr[T_KICK], style);
+    kick(&s->tr[T_KICK], style, s->root);
     low(&s->tr[T_LOW], style, sc);
     clap(&s->tr[T_CLAP], style);
     hats(&s->tr[T_HAT], &s->tr[T_OPEN], &s->tr[T_RIDE], style);
-    tom(&s->tr[T_TOM], style, sc);
+    tom(&s->tr[T_TOM], style, sc, s->root);
     metal(&s->tr[T_METAL], style, sc);
     loop(&s->tr[T_LOOP], style, sc);
     stab(&s->tr[T_STAB], style, sc);
     atmos(&s->tr[T_ATMOS], style, sc);
     vary(s, style, sc);
+    bass_moves(s, style, sc);
     {                                  /* the bass off the kick's ghosts (one low hit at a time) */
         wz_track_t *k = &s->tr[T_KICK], *b = &s->tr[T_LOW];
         int kl = k->len ? k->len : 16;
@@ -1075,7 +1176,7 @@ void wz_gen(wz_song_t *s, int style, int root, int bpm10, uint32_t seed)
 /* one track's part made anew in a style and a scale (ARP's NEW on a drum, ARP 2's on a pitched track): into out, the
  * whole track as the generator makes it (the caller keeps the pattern and its locks, not the sound). HAT, OPEN and
  * RIDE are made together; the other two are dropped. The same arguments make the same part. */
-void wz_gen_part(wz_track_t *out, int style, int scale, int t, uint32_t seed)
+void wz_gen_part(wz_track_t *out, int style, int scale, int root, int t, uint32_t seed)
 {
     static wz_track_t hx[3];
     int8_t sc[7];
@@ -1087,7 +1188,7 @@ void wz_gen_part(wz_track_t *out, int style, int scale, int t, uint32_t seed)
     wz_scale_notes(scale, sc);
     wz_defaults(out, t);
     switch (t) {
-    case T_KICK: kick(out, style); break;
+    case T_KICK: kick(out, style, root % 12); break;
     case T_LOW: low(out, style, sc); break;
     case T_CLAP: clap(out, style); break;
     case T_HAT: case T_OPEN: case T_RIDE:
@@ -1095,7 +1196,7 @@ void wz_gen_part(wz_track_t *out, int style, int scale, int t, uint32_t seed)
         hats(&hx[0], &hx[1], &hx[2], style);
         *out = hx[t - T_HAT];
         break;
-    case T_TOM: tom(out, style, sc); break;
+    case T_TOM: tom(out, style, sc, root % 12); break;
     case T_METAL: metal(out, style, sc); break;
     case T_LOOP: loop(out, style, sc); break;
     case T_STAB: stab(out, style, sc); break;

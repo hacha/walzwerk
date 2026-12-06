@@ -179,7 +179,7 @@ static void k_kick(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const
 {
     float *restrict o = kick_mono;
     float ph0 = v->ph[0], ph1 = v->ph[1], amp = v->amp, t = v->t, vg = v->vel, base = v->note;
-    const float tune = (38.0f + 32.0f * e->p[0]) * v->pmul, drv = e->p[1], click = e->p[2],
+    const float tune = WZ_KICK_HZ(e->p[0]) * v->pmul, drv = e->p[1], click = e->p[2],
                 tone = 1.6f * e->p[3] * e->p[3];   /* (the tune times the LFO's pitch) */
     const float hold = KICK_HOLD * e->p[4], grit = e->p[7], atk = att_s(e->atk, ENV[T_KICK].atk);
     const float rdec = 1.0f / tau_s(e->dec, ENV[T_KICK].dlo, ENV[T_KICK].dhi),
@@ -498,7 +498,7 @@ static void k_tom(voice_t *restrict v, const eff_t *e, const uint8_t *tg, const 
 {
     float ph0 = v->ph[0], ph1 = v->ph[1], amp = v->amp, t = v->t, vg = v->vel, hz = v->hz, f1s = v->f.s1,
           f2s = v->f.s2;
-    const float tune = 60.0f * fm_exp2f(2.3f * e->p[0]), fmi = 2.0f * e->p[1] * e->p[1], noise = e->p[2],
+    const float tune = WZ_TOM_HZ(e->p[0]), fmi = 2.0f * e->p[1] * e->p[1], noise = e->p[2],
                 drv = e->p[3], lpf = 150.0f * fm_exp2f(5.8f * e->p[4]), ring = e->p[6], grit = e->p[7];
     const float atk = att_s(e->atk, ENV[T_TOM].atk), rdec = 1.0f / tau_s(e->dec, ENV[T_TOM].dlo, ENV[T_TOM].dhi),
                 rmt = 1.0f / tau_s(e->mtime, ENV[T_TOM].mlo, ENV[T_TOM].mhi), pmul = v->pmul;

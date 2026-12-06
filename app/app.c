@@ -1477,7 +1477,7 @@ static int part_make(part_t *p, int n)
     seen[0] = part_shape_of(p->len ? p->len : 16, p->step);
     for (c = 0; c < NC && u < NC - 1; c++) {
         uint32_t h;
-        wz_gen_part(&part_new, NEAR[st0][c / PER], p->scale, ui.track, base + (uint32_t)c * 104729u);
+        wz_gen_part(&part_new, NEAR[st0][c / PER], p->scale, sg->root, ui.track, base + (uint32_t)c * 104729u);
         if (!part_hits(&part_new))
             continue;
         h = part_shape_of(part_len(&part_new), part_new.step);
@@ -1491,7 +1491,7 @@ static int part_make(part_t *p, int n)
     part_new_is.track = -1;
     if (n >= 1 && n <= u) {            /* (cached for this track, turn, song and load) */
         c = pick[n - 1];
-        wz_gen_part(&part_new, NEAR[st0][c / PER], p->scale, ui.track, base + (uint32_t)c * 104729u);
+        wz_gen_part(&part_new, NEAR[st0][c / PER], p->scale, sg->root, ui.track, base + (uint32_t)c * 104729u);
         p->from = NEAR[st0][c / PER];
         part_new_is.track = ui.track, part_new_is.idx = n, part_new_is.song = sg, part_new_is.seed = sg->seed;
         part_new_is.gen = p->gen;
@@ -4724,8 +4724,8 @@ enum { MAP_X = 56, MAP_W = 174, MAP_H = 52, MAP_HW = 22, MAP_HH = 21, MAP_CX = 8
 /* the map's axes (tools/map_axes.py: the presets' first two principal components, each over the presets' spread):
  * each the sum of a place's busy, pitched share (%), DRIVE, sends, LOW's hits, tempo and SWING times these */
 static const float MAP_AXIS[2][7] = {
-    {0.02144f, 0.01834f, 0.02099f, -0.01852f, 0.07340f, 0.04726f, -0.00931f},
-    {-0.00137f, 0.04297f, 0.00057f, 0.18783f, 0.11175f, -0.06871f, 0.00078f},
+    {0.02147f, 0.01842f, 0.02101f, -0.01712f, 0.07374f, 0.04715f, -0.00931f},
+    {-0.00178f, 0.04332f, 0.00042f, 0.18752f, 0.10991f, -0.06902f, 0.00073f},
 };
 static struct {
     float vx, vy, cx, cy, lz;          /* the middle as drawn (gliding to the song playing's place), the chosen dot,

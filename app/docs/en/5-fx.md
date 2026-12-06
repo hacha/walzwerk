@@ -59,11 +59,13 @@ dark, and a track the hands keep out for now is grey.
 
 In FLOW and AUTO the hands sometimes play some of the effects themselves, as often as HANDS on the AUTO page says (see
 [AUTO PLAY](2-home.md)), and their keys light: THROW, DUB, LP, HP, 1/8, 3/16 or GATE near the end of a phrase (their
-3/16 over the second half of the phrase's last bar, their GATE for a beat, two, or the second half of the bar), WASH as
-a break begins and at the end of 32 bars when the kick and the bass fall away into the reverb, RISER as a break ends and
-over the last two bars of 32 when they drop the kick and the bass or open a part, and LOW CUT for the bar before the
-bass and the kick go over to the next song. In HYPNOTIC, DEEP and MINIMAL songs the hands never use GATE, and use the
-repeats (1/8, 3/16) only now and then, throwing or sweeping instead.
+3/16 over the second half of the phrase's last bar, their GATE for a beat, two, or the second half of the bar, and their
+LP and HP open fully again just before the next phrase's first kick), WASH as a break begins (for two bars, four in
+HYPNOTIC, DEEP and MINIMAL songs), over the last two bars of a phrase when the same parts have played for a while, and
+at the end of 32 bars when the kick and the bass fall away into the reverb, RISER as a break ends and over the last two
+bars of 32 when they drop the kick and the bass or open a part, and LOW CUT for the bar before the bass and the kick go
+over to the next song. In HYPNOTIC, DEEP and MINIMAL songs the hands never use GATE, and use the repeats (1/8, 3/16)
+only now and then, throwing or sweeping instead.
 
 ---
 

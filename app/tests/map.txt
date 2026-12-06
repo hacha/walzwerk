@@ -32,9 +32,9 @@ expect mapdots 7
 turn PRESET 1
 wait 500
 expect mapx 15
-expect mapy 6
-expect mapzoom 30
-expect mapdots 22
+expect mapy 11
+expect mapzoom 29
+expect mapdots 25
 turn PRESET 94
 wait 20
 expect mapmove 1

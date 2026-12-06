@@ -188,7 +188,12 @@ extern volatile uint8_t wz_want_song;  /* 1: the hands wait for a song in the ot
 extern volatile uint8_t wz_want_style, wz_want_root;
 extern volatile uint16_t wz_want_bpm10, wz_want_seed;
 void wz_gen(wz_song_t *s, int style, int root, int bpm10, uint32_t seed);   /* gen.c */
-void wz_gen_part(wz_track_t *out, int style, int scale, int t, uint32_t seed);   /* gen.c: one track's part */
+void wz_gen_part(wz_track_t *out, int style, int scale, int root, int t, uint32_t seed);   /* gen.c: one track's
+                                                                                      * part */
+/* TUNE's pitch, Hz, at p (TUNE / 100): the kick's and the toms' (voices.inc plays them, gen.c tunes them to the key;
+ * fastmath.h where they are used) */
+#define WZ_KICK_HZ(p) (38.0f + 32.0f * (p))
+#define WZ_TOM_HZ(p) (60.0f * fm_exp2f(2.3f * (p)))
 void wz_song_ready(void);
 void wz_song_unready(void);            /* the other slot about to be written again: no move to it yet */              /* the other slot holds the new song */
 int wz_free_slot(void);                /* the slot no track plays from (-1: both in use) */

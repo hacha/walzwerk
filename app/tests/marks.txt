@@ -2,7 +2,7 @@
 # Copyright (C) 2026 hacha
 # The hands' phrase marks (FLOW, on the eighth bar of sixteen): with HANDS at 0 none; at 100 a HARD GROOVE song marks
 # most of them (a fill, or the low end out a beat); MANUAL plays the song as it is (none more); at 50 a HYPNOTIC song
-# marks few (small: the hats or the tops out a beat, the swept part opened). (6: GRV-03's count at 100, as it is)
+# marks few (small: the hats or the tops out a beat, the swept part opened). (5: GRV-03's count at 100, as it is)
 wait 2500
 preset GRV-03
 wait 2500
@@ -31,7 +31,7 @@ turn K4 -1
 expect mode 0
 tap PLAY
 wait 180000
-expect marks 6
+expect marks 5
 tap PLAY
 wait 1000
 turn K4 1
@@ -45,6 +45,6 @@ preset HYP-11
 wait 2500
 tap PLAY
 wait 360000
-expect marks >6
-expect marks <11
+expect marks >5
+expect marks <10
 expect nonfinite 0

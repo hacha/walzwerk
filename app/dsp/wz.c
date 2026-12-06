@@ -334,8 +334,8 @@ float wz_tune(int t, const uint8_t *e8)
 {
     const float p0 = (float)e8[0] * 0.01f;
     switch (t) {
-    case T_KICK: return 38.0f + 32.0f * p0;
-    case T_TOM: return 60.0f * fm_exp2f(2.3f * p0);
+    case T_KICK: return WZ_KICK_HZ(p0);
+    case T_TOM: return WZ_TOM_HZ(p0);
     case T_METAL: return 100.0f * fm_exp2f(3.9f * p0);
     case T_HAT: case T_OPEN: case T_RIDE: return 0.7f + 0.7f * (float)e8[3] * 0.01f;
     default: return 0.0f;
@@ -845,9 +845,17 @@ static void bus(float *l, float *r, uint32_t n)
     }
     {                                  /* the master's filters: MASTER's FILTER, the held LP / HP / LOW CUT */
         const float m = (float)wz.mst[0];
-        const float rate = (float)n / (sp16 * 16.0f);   /* a bar to close */
-        fx_lp = clampf(fx_lp + (held & (1u << FX_LP) ? rate : -4.0f * rate), 0.0f, 1.0f);
-        fx_hp = clampf(fx_hp + (held & (1u << FX_HP) ? rate : -4.0f * rate), 0.0f, 1.0f);
+        const float rate = (float)n / (sp16 * 16.0f);   /* a bar to close, a beat to open (the hands' own, let go a
+                                                         * sixteenth before the phrase: open within it, fx_snap) */
+        fx_snap &= ~held;
+        fx_lp = clampf(fx_lp + (held & (1u << FX_LP) ? rate : (fx_snap >> FX_LP & 1u ? -20.0f : -4.0f) * rate), 0.0f,
+                       1.0f);
+        fx_hp = clampf(fx_hp + (held & (1u << FX_HP) ? rate : (fx_snap >> FX_HP & 1u ? -20.0f : -4.0f) * rate), 0.0f,
+                       1.0f);
+        if (fx_lp <= 0.0f)
+            fx_snap &= ~(1u << FX_LP);
+        if (fx_hp <= 0.0f)
+            fx_snap &= ~(1u << FX_HP);
         lpc = m < 45.0f ? (45.0f - m) / 45.0f : 0.0f;
         hpc = m > 55.0f ? (m - 55.0f) / 45.0f : 0.0f;
         lpc = fm_maxf(lpc, fx_lp * 0.92f);
