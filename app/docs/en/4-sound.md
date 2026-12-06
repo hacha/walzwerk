@@ -25,9 +25,10 @@ track's value; once you turn it, it is locked on the step and turns orange.
 
 A lock goes into one of the track's LOCK lanes (the same as on the [LOCK](3-seq.md) pages and for REC): the lane that
 already locks that value, or else the first lane that locks nothing. A track can lock four values at most; turn a fifth
-and the screen says LOCKS FULL (4), and nothing changes. To take locks off, tap REC with the step chosen: the locks of
-this page's values on that step go (unless REC is waiting or recording: then the tap turns REC off, as ever). Or tap the
-white key of a locked step on the LOCK pages, or hold REC to clear all of the track's locks.
+and the screen says LOCKS FULL (4), and nothing changes. To take locks off, hold REC for a moment with the step chosen:
+the locks of this page's values on that step go (with no step chosen, holding REC clears all of the track's locks). Or
+tap the white key of a locked step on the LOCK pages. Tapping REC, to record, puts SELECT back to ALL, so the knobs'
+turns are recorded.
 
 The white keys still play the track's sound, as before.
 

@@ -60,8 +60,9 @@
  * one); SAVE again saves the song as it plays there, held clears the slot. Either list: anything else, or 5 s of
  * nothing, closes it, nothing done. GLO's SAVE held: the settings as new.
  * REC tapped: from the next bar, one turn of the
- * selected track, the knobs turned are written as locks at each step (the keys on TRIG as steps); held, the track's
- * locks gone. PLAY: play or stop.
+ * selected track, the knobs turned are written as locks at each step (the keys on TRIG as steps; SELECT back to ALL);
+ * held, the track's locks gone (a sound page, a step chosen: that step's locks of the page's values). PLAY: play or
+ * stop.
  * On EDIT, ENV, LFO, MIX, ARP and ARP 2 the white keys play the selected track (stopped too). */
 #include <stddef.h>
 #include "fastmath.h"
@@ -515,7 +516,8 @@ static struct {
     uint32_t load_avg, load_peak, load_max, shown_at, part[WZ_NTRACK + 2];   /* (MAX: PEAK's highest since PLAY) */
     int play_wait;                       /* PLAY pressed while it plays: tapped (on its release) or held (STOP at the
                                           * phrase's end) */
-    int rec_wait;                        /* REC pressed: tapped (on its release) unless held (the locks gone at once) */
+    int rec_wait;                        /* REC pressed: tapped (on its release) unless held (the locks gone at once: the
+                                          * chosen step's, or the track's) */
     int fx_wait, fx_keyed;               /* FX pressed on FX or MASTER: the other page on its release, unless a white
                                           * key went down meanwhile (the effect kept: FX held, a key) */
     int arc_col;                         /* ARC: the column chosen (a white key) */
@@ -1894,7 +1896,7 @@ static void step_turn(int p, int e, int pace)
     wz_touched(ui.track);
 }
 
-/* REC tapped on a sound page, a step chosen: that step's locks of this page's values taken off; a lane emptied by it
+/* REC held on a sound page, a step chosen: that step's locks of this page's values taken off; a lane emptied by it
  * is freed */
 static void step_unlock(void)
 {
@@ -2712,7 +2714,7 @@ static void button_down(int b)
         break;
     case B_OCTDN: page_step(-1); break;
     case B_OCTUP: page_step(1); break;
-    case B_REC:                        /* (tapped: on its release; held: the frame, once held a moment) */
+    case B_REC:                        /* (tapped: REC, on its release; held: locks off, the frame, once held a moment) */
         ui.rec_wait = 1;
         break;
     case B_SAVE:                       /* (GLO's, and SAVE's list's: on its release, tapped or held) */
@@ -2775,11 +2777,10 @@ static void button_up(int b, uint32_t held_ms)
     if (rec.state) {
         rec.state = 0;
         app_say("REC", "OFF");
-    } else if (sound_page(ui.page) && ui.sound_step) {
-        step_unlock();
     } else {
         int p;
         rec.state = 1;
+        ui.sound_step = 0;             /* (ALL: the knobs feed the recording) */
         rec.track = ui.track;
         rec.last_s16 = wz_st.s16;
         for (p = 0; p < WZ_NPAR; p++)
@@ -2869,16 +2870,21 @@ static void input(void)
         }
     }
     if (ui.rec_wait && (btn >> B_REC & 1u) && now - ui.btn_at[B_REC] >= 700u) {
-        wz_track_t *tr = sel_tr();     /* REC held: the selected track's locks gone */
-        int i;
-        ui.rec_wait = 0;
-        for (k = 0; k < WZ_NLOCK; k++) {
-            tr->lock_par[k] = WZ_NOLOCK;
-            for (i = 0; i < WZ_STEPS; i++)
-                tr->lock[k][i] = WZ_NOLOCK;
+        ui.rec_wait = 0;               /* REC held: a step chosen on a sound page, its locks of this page's values gone;
+                                        * else the selected track's locks */
+        if (sound_page(ui.page) && ui.sound_step)
+            step_unlock();
+        else {
+            wz_track_t *tr = sel_tr();
+            int i;
+            for (k = 0; k < WZ_NLOCK; k++) {
+                tr->lock_par[k] = WZ_NOLOCK;
+                for (i = 0; i < WZ_STEPS; i++)
+                    tr->lock[k][i] = WZ_NOLOCK;
+            }
+            app_say(wz_track_name(ui.track), "LOCKS CLEARED");
         }
         rec.state = 0;
-        app_say(wz_track_name(ui.track), "LOCKS CLEARED");
     }
     for (k = 0; k < 4u; k++)
         if ((e = plat_enc(EN_K1 + (int)k)) != 0) {
