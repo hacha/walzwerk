@@ -1894,6 +1894,36 @@ static void step_turn(int p, int e, int pace)
     wz_touched(ui.track);
 }
 
+/* REC tapped on a sound page, a step chosen: that step's locks of this page's values taken off; a lane emptied by it
+ * is freed */
+static void step_unlock(void)
+{
+    wz_track_t *tr = sel_tr();
+    const int s = ui.sound_step - 1;
+    int k, l, j, n = 0, any;
+    char t[16] = "STEP ";
+    dest_take();
+    for (k = 0; k < 4; k++) {
+        const int p = knob_par(ui.page, k);
+        if (p < 0)
+            continue;
+        for (l = 0; l < WZ_NLOCK; l++) {
+            if (tr->lock_par[l] != p || tr->lock[l][s] == WZ_NOLOCK)
+                continue;
+            tr->lock[l][s] = WZ_NOLOCK;
+            n++;
+            for (any = 0, j = 0; j < WZ_STEPS; j++)
+                any |= tr->lock[l][j] != WZ_NOLOCK;
+            if (!any)
+                tr->lock_par[l] = WZ_NOLOCK;
+        }
+    }
+    int_cat(t, ui.sound_step);
+    if (n)
+        wz_touched(ui.track);
+    app_say(t, n ? "LOCKS CLEARED" : "NO LOCKS");
+}
+
 static void knob_turn(int k, int e)
 {
     int page = ui.page, p = knob_par(page, k);
@@ -2745,6 +2775,8 @@ static void button_up(int b, uint32_t held_ms)
     if (rec.state) {
         rec.state = 0;
         app_say("REC", "OFF");
+    } else if (sound_page(ui.page) && ui.sound_step) {
+        step_unlock();
     } else {
         int p;
         rec.state = 1;

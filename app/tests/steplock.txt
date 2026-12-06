@@ -2,7 +2,8 @@
 # Copyright (C) 2026 hacha
 # The sound pages (EDIT, ENV, LFO, MIX): SELECT chooses a step (0: ALL, the track's own values) and the knobs lock
 # their values on it, from the track's value, on the lane that locks that value or the first free one (as REC's); the
-# track's values as they were. Four values locked: LOCKS FULL. ALL again on another page or track
+# track's values as they were. Four values locked: LOCKS FULL. ALL again on another page or track. REC tapped with a
+# step chosen takes off that step's locks of the page's values (REC off or not armed; REC waiting or taking: it stops)
 wait 2500
 tap EDIT
 expect page 5
@@ -92,3 +93,33 @@ turn SELECT 5
 turn K1 -10
 expect slock0 >=0
 expect sstep 5
+# REC tapped, a step chosen: back to KICK, EDIT 1, step 3's locks of this page's values off
+turn ALGO -9
+tap EDIT
+expect page 5
+turn SELECT 3
+expect slock0 44
+tap REC
+expect rec 0
+expect slock0 -1
+expect slock1 -1
+# lane 1 had only step 3: free; lane 0 still has step 4; EDIT 2's lanes untouched
+expect lock1 -1
+expect lock0 0
+expect lock2 4
+expect lock3 5
+# again: nothing to take, REC not armed
+tap REC
+expect rec 0
+# step 4's lock is still there
+turn SELECT 1
+expect slock0 30
+# ALL: REC arms as ever; a step chosen, the tap stops it, the locks stay
+turn SELECT -10
+tap REC
+expect rec 1
+turn SELECT 3
+tap REC
+expect rec 0
+turn SELECT 1
+expect slock0 30

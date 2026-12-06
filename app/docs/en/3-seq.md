@@ -98,7 +98,9 @@ a locked step, VALUE takes that step's value.
 Tap REC and, from the next bar, for one turn of the selected track's pattern, the values you turn on EDIT, ENV, LFO and
 MIX are written into that track's steps as locks. Each step keeps its own value. A value goes to the LOCK page that
 already locks it, or else to the first LOCK page that locks nothing. Tap REC again to stop. Tapped while the music is
-stopped, REC waits for PLAY. If the hands move that track over to the next song, REC stops.
+stopped, REC waits for PLAY. If the hands move that track over to the next song, REC stops. On a sound page with a step
+chosen, a tap on REC instead takes off that step's locks of the page's values (see [Shaping the sound](4-sound.md)),
+unless REC is already waiting or recording.
 
 On TRIG, while REC is recording, the white keys put hits on the step that is playing, with the strength you play them.
 Tracks that play notes take the note of the key.
