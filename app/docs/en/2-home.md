@@ -113,11 +113,11 @@ NEXT on HOME takes the next song of the set at once (see HOME and the modes abov
 
 ## AUTO ARC
 
-![The AUTO ARC page during a set: the header HYP-N4, AUTO and 132; the top line SONG 5 HYPNOTIC and 20:01 / 60:00; sixteen columns rising to a peak about two thirds along and then falling, the columns already played glowing orange and a line at now, the twelfth column chosen in orange, a line running through the tops; under them the strip of the set's songs, 41:15 - 45:00 and 0:00 and 60:00 at the ends; the knobs Shape ARC, Height 80 and Mode AUTO](../img/screen-arc.png "AUTO ARC")
+![The AUTO ARC page during a set: the header HYP-N4, AUTO and 132; the top line SONG 5 HYPNOTIC and 21:33 / 60:00; sixteen columns rising to a peak about two thirds along and then falling, the columns already played glowing orange and a line at now, the twelfth column chosen in orange, a line running through the tops; under them the strip of the set's songs, 41:15 - 45:00 and 0:00 and 60:00 at the ends; the knobs Shape ARC, Height 80 and Mode AUTO](../img/screen-arc.png "AUTO ARC")
 
 AUTO ARC is AUTO PLAY's arc, which you can draw: what this page draws only steers AUTO PLAY sets. Press HOME again on
 AUTO (or press OCT+) to reach it; one more press goes back to HOME. The top line is the same as on AUTO: the song's
-number in the set and its style, and on the right the set's clock, the time played and the length (20:01 / 60:00).
+number in the set and its style, and on the right the set's clock, the time played and the length (21:33 / 60:00).
 
 The arc has sixteen columns. Each column is a sixteenth of the set (with ENDLESS, a sixteenth of an hour, round and
 round), and its height is the set's energy at that point. A line runs through the columns: that is what the set
