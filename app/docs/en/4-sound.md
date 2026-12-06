@@ -2,22 +2,30 @@
 
 [Contents](../MANUAL.md) · Previous: [SEQ](3-seq.md) · Next: [FX](5-fx.md) · [日本語](../ja/4-sound.md)
 
-On EDIT, ENV, LFO and MIX, the knobs belong to the selected track. The white keys play the selected track, in its
-scale (see [ARP](6-arp.md)). The 8th white key is the root; on the drum tracks the keys tune the hit by the same steps. You
-can hear what you do, also while the music is stopped.
+On EDIT, ENV, LFO and MIX, the knobs belong to the selected track. On EDIT, ENV and LFO the white keys work as on TRIG:
+they switch the steps of the window on and off (see [SEQ](3-seq.md)), and they do not play the track. MIX is the
+exception: there the white keys play the selected track, in its scale (see [ARP](6-arp.md)). The 8th white key is the
+root; on the drum tracks the keys tune the hit by the same steps. On MIX you can hear what you do, also while the music
+is stopped.
 
 ## One step's value
 
 On EDIT, ENV, LFO and MIX, SELECT chooses a step of the selected track, so that the knobs can give that one step its own
 value (a lock).
 
-SELECT's leftmost place is ALL: no step shows, and the knobs change the track's own values, as they always have. Turn
-it right to choose step 1, 2, 3 and on, up to the track's last step; turned fast, it moves further with each notch. Turn
-it left past step 1 to go back to ALL. Opening another page, or choosing another track, puts SELECT back to ALL too.
+SELECT's leftmost place is ALL: no step is chosen, and the knobs change the track's own values, as they always have.
+Turn it right to choose a step: from ALL, the first notch goes to the first step of the window shown, and the next
+notches go on step by step, up to the track's last step; turned fast, it moves further with each notch. Turn it left
+past step 1 to go back to ALL. Opening another page, or choosing another track, puts SELECT back to ALL too.
 
-With a step chosen, the line above the knobs shows STEP and its number, such as STEP 5. On every page but MIX, the row
-of 16 steps it is in also shows, to the right of the track's name: the chosen step bright, the steps with a note
-glowing, a mark above each step where one of this page's values is locked, and a tick under the step that is playing.
+On every page but MIX, the 16 steps of the window show to the right of the track's name, whether a step is chosen or
+not: the steps with a note glowing, a mark above each step where one of this page's values is locked, a tick under the
+step that is playing, and the chosen step bright. It is TRIG's window: it does not move with the music, only when
+SELECT moves it, here or on TRIG. To its left is a small row for each window of 16 steps the track has (up to four):
+the one shown is white-hot, and a small tick marks the one playing, so you can see where you are in the whole pattern.
+Where the track's name is long, NEXT SONG shows as NEXT.
+
+With a step chosen, the line above the knobs shows STEP and its number, such as STEP 5.
 
 The knobs now set that step's value. It starts from the track's value, and the track's own value stays as it is. The
 pictures and the values show the step as it will play. A value that is not locked on that step is grey, since it is the
@@ -30,11 +38,13 @@ the locks of this page's values on that step go (with no step chosen, holding RE
 tap the white key of a locked step on the LOCK pages. Tapping REC, to record, puts SELECT back to ALL, so the knobs'
 turns are recorded.
 
-The white keys still play the track's sound, as before.
+On every page but MIX, the white keys switch the window's steps on and off, as on TRIG, and their lights show the
+steps. With a step chosen, a key switches its step and leaves the chosen step as it is. While REC is recording this
+track, a key puts a hit on the step that is playing (see [SEQ](3-seq.md)).
 
 ## EDIT
 
-![The EDIT 1 page: the track STAB, its sound as a swinging line at the top; under it, over each knob, a picture: the chord's four notes lit on two octaves of keys, the filter's curve over CUTOFF and RES with 1.2 KHZ and +3 DB under it and a faint curve where it is set, DETUNE's two oscillators swelling; below, the knobs Chord SUS, Cutoff 40, Res 34 and Detune 30](../img/screen-edit1.png "EDIT 1")
+![The EDIT 1 page: the track STAB, its sound as a swinging line at the top; under it, over each knob, a picture: the chord's four notes lit on two octaves of keys, the filter's curve over CUTOFF and RES with 1.1 KHZ and +3 DB under it and a faint curve where it is set, DETUNE's two oscillators swelling; below, the knobs Chord SUS, Cutoff 40, Res 34 and Detune 30; to the right of the track's name, the strip of the window's 16 steps with the window rows beside it](../img/screen-edit1.png "EDIT 1")
 
 EDIT has two pages of four knobs each, eight sound values for each track. At the top is the track's sound as it plays,
 a line that swings with it. Under it, over each knob, is a picture of what the knob does to the sound:
@@ -88,7 +98,7 @@ again: it swells on from where it is, so a chord changes under it without a gap.
 
 ## ENV
 
-![The ENV 2 page: the track LOW, the shape of its sound over an eighth, its cutoff's line rising and falling over it and a dashed line for its pitch; at the top right the keys LEVEL, CUTOFF and PITCH; above the knobs 19 MS and 0.2 16THS, 119 MS and 1.1 16THS, +2.6 OCT, and the three targets with the first lit; the knobs Attack 25, Decay 26, Amount 51 and Target CUTOFF](../img/screen-env.png "ENV 2")
+![The ENV 2 page: the track LOW, the shape of its sound over an eighth, its cutoff's line rising and falling over it and a dashed line for its pitch; at the top right the keys LEVEL, CUTOFF and PITCH; above the knobs 19 MS and 0.2 16THS, 119 MS and 1.0 16THS, +2.6 OCT, and the three targets with the first lit; the knobs Attack 25, Decay 26, Amount 51 and Target CUTOFF; to the right of the track's name, the strip of the window's 16 steps with the window rows beside it](../img/screen-env.png "ENV 2")
 
 ENV has three pages; press ENV again, or OCT- or OCT+, to go from one to the next. On all three, K1 is ATTACK and K2 is
 DECAY. Each page shows the shape of the sound as the track plays it, over a stretch of the music: from a sixteenth to
@@ -114,7 +124,7 @@ tone gets. TARGET shows the track's choices, the chosen one lit.
 
 ## LFO
 
-![The LFO 1 page: the track HAT, a wave above, and the knobs Rate 8 BARS, Shape TRI, Dest TONE and Depth 10](../img/screen-lfo.png "LFO 1")
+![The LFO 1 page: the track HAT, a wave above, and the knobs Rate 8 BARS, Shape TRI, Dest TONE and Depth 10; to the right of the track's name, the strip of the window's 16 steps with the window rows beside it](../img/screen-lfo.png "LFO 1")
 
 A slow movement for the selected track, in time with the music. The LFO button opens LFO 1; press LFO again, or OCT- or
 OCT+, for LFO 2.
@@ -128,7 +138,7 @@ OCT+, for LFO 2.
   doesn't have; on the gauge such a place is a short dash.
 - **K4 DEPTH.** How much.
 
-![The LFO 2 page: the track HAT, LFO 2's square wave above with LFO 1's wave dotted in grey, and the knobs Rate 1/2, Shape SQUARE, Dest LEVEL and Depth 40](../img/screen-lfo2.png "LFO 2")
+![The LFO 2 page: the track HAT, LFO 2's square wave above with LFO 1's wave dotted in grey, and the knobs Rate 1/2, Shape SQUARE, Dest LEVEL and Depth 40; to the right of the track's name, the strip of the window's 16 steps with the window rows beside it](../img/screen-lfo2.png "LFO 2")
 
 LFO 2 has the same four knobs, with the same choices, for the same selected track. A new song's LFO 2 is still, at
 DEPTH 0. When both LFOs go to the same DEST, their movements add up. Each page shows its own LFO's wave; when the other

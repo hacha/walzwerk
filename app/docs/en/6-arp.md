@@ -14,7 +14,8 @@ ATMOS again and you are back on ARP 2.
 On LOW, LOOP, STAB and ATMOS. At the top, the track whole, small, as on STEP and LOCK, with the window's row bright.
 Under it, the note of each of the window's 16 steps, right under its step, against a faint line for the root of each
 octave, named with the octave (A0, A1, A2). A step that plays is an orange mark, and one that
-does not is a short grey line. The window is the one SEQ's pages share: SELECT moves it here too.
+does not is a short grey line. The window is the one SEQ's pages share: SELECT moves it here too. The white keys
+switch the window's steps on and off, as on TRIG.
 
 - **K1 ROOT.** The key of the song. Changing it transposes LOW, LOOP, STAB and ATMOS. TOM and METAL keep their tuning.
 - **K2 SCALE.** MINOR, PHRYGIAN, DORIAN, HARMONIC or PENTA. Changing it moves the notes of LOW, LOOP, STAB and ATMOS
@@ -26,11 +27,14 @@ does not is a short grey line. The window is the one SEQ's pages share: SELECT m
 
 ## The rhythm
 
-![The ARP page on a drum: the track HAT, its four bars one under another, each step a bar as tall as it is loud, the last bar's number 4 in orange, the style HARD GROOVE under them, and the knobs New 1/11, Density 64/64, Accent +2 and Vary 3](../img/screen-arp-rhythm.png "ARP: the rhythm")
+![The ARP page on a drum: the track HAT, its four bars one under another, each step a bar as tall as it is loud, the last bar's number 4 in orange, the style HARD GROOVE under them with FROM ACID in grey beside it, the second bar on a lighter ground and 17-32 on the rule over the knobs, and the knobs New 1/8, Density 64/64, Accent +2 and Vary 3](../img/screen-arp-rhythm.png "ARP: the rhythm")
 
 On ARP for KICK, CLAP, HAT, OPEN, RIDE, TOM and METAL, and on ARP 2 for LOW, LOOP, STAB and ATMOS. The screen shows
 the track's bars one under another, each step as a bar as tall as it is loud. A roll has a notch across it. When
 there is more than one bar, the last one's number is orange. Under them, the style of the song.
+
+Here too SELECT moves the window, as on TRIG and on the notes' page: the window's bar row is drawn on a lighter ground,
+and the rule over the knobs shows its range (for example 17-32). The white keys switch the window's steps on and off.
 
 The four knobs start from the rhythm the track has when you first turn one of them, and each of them works from that
 rhythm: turn a knob back and you are back where you were. Each track keeps its own. If you change the rhythm on SEQ,
@@ -54,7 +58,8 @@ record into it, write new notes on ARP, or another song comes in, the knobs star
   beats; only the very last change leaves its fourth beat out. A part one bar long becomes four bars first. At 0 the
   part is as it was. On a part shorter than a bar, or one that does not end on a bar, the knob shows `-`.
 
-The white keys play the selected track.
+While REC is recording this track, the white keys put hits on the step that is playing, as on TRIG (see
+[SEQ](3-seq.md)).
 
 ---
 
