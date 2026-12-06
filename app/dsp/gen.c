@@ -122,6 +122,18 @@ static int key_tune(int want, int root, int fifth, float (*hz)(float))
     }
     return got;
 }
+/* the kick's note over the song's root, 0..11 (key_tune puts it on 0 or 7) */
+static int kick_pc(const wz_song_t *s)
+{
+    const float m = 12.0f * fm_log2f(WZ_KICK_HZ((float)s->tr[T_KICK].par[P_E0] * 0.01f)) - 36.3763f - (float)s->root;
+    return ((int)(m + 0.5f + 120.0f)) % 12;
+}
+/* a bass note (over the root) a semitone or a tritone from the kick's: the two rub in the low end */
+static int rubs(int note, int kpc)
+{
+    const int d = ((note - kpc) % 12 + 12) % 12;
+    return d == 1 || d == 6 || d == 11;
+}
 
 /* ------------------------------------------------------------------ parts --- */
 static void kick(wz_track_t *tr, int style, int root)
@@ -1007,8 +1019,8 @@ static void vary(wz_song_t *s, int style, const int8_t sc[7])
 /* the bass that moves, in some songs (the style's share): a four-bar riff, its notes in some bars on another chord's
  * root (the air's change of chord over bars 3 and 4, else the dub chord's in bars 2 and 4, else one of its own: the
  * sixth, the seventh, the fourth or the third, as the scale has it, over bars 3 and 4 or bar 4), a move more in each
- * bar (the octave or the fifth), a little louder and more open, to be heard. From a stream of its own: the rest of the
- * song as it was */
+ * bar (the octave or the fifth), a little louder and more open, to be heard; never onto a note that rubs against the
+ * kick's (a chord there: the bass stays). From a stream of its own: the rest of the song as it was */
 static void bass_moves(wz_song_t *s, int style, const int8_t sc[7])
 {
     static const uint8_t SHARE[WZ_NSTYLE] = {40, 45, 50, 35, 0, 40};   /* (%: HYPNOTIC, DEEP, HARD GROOVE,
@@ -1016,7 +1028,8 @@ static void bass_moves(wz_song_t *s, int style, const int8_t sc[7])
     static const int8_t MV[4] = {8, 10, 5, 3};
     wz_track_t *b = &s->tr[T_LOW], *a = &s->tr[T_ATMOS], *c = &s->tr[T_STAB];
     const uint32_t keep = g_rng;
-    const int base = 36 + s->root - (s->root > 5 ? 12 : 0);   /* (the bass's root: wz.c's base_note) */
+    const int base = 36 + s->root - (s->root > 5 ? 12 : 0),   /* (the bass's root: wz.c's base_note) */
+        kpc = kick_pc(s);
     int mv[4] = {0, 0, 0, 0}, i, k, n = 0;
     g_rng = keep * 0x2C1B3C6Du ^ 0x297A2D39u;
     if (!g_rng)
@@ -1029,17 +1042,17 @@ static void bass_moves(wz_song_t *s, int style, const int8_t sc[7])
         return;
     }
     if (a->len == 64 && on(a, 32) && a->step[32].note) {   /* the air's chord */
-        mv[2] = mv[3] = a->step[32].note;
+        mv[2] = mv[3] = rubs(a->step[32].note, kpc) ? 0 : a->step[32].note;
         if (on(a, 48))
-            mv[3] = a->step[48].note;
+            mv[3] = rubs(a->step[48].note, kpc) ? 0 : a->step[48].note;
     } else {
         for (i = 16; c->len == 32 && i < 32 && !mv[1]; i++)   /* the dub chord's, its second bar */
-            if (on(c, i))
+            if (on(c, i) && !rubs(c->step[i].note, kpc))
                 mv[1] = mv[3] = c->step[i].note;
         if (!mv[1]) {                  /* its own */
             int ok[4], m = 0;
             for (i = 0; i < 4; i++)
-                if (in_scale(sc, MV[i]))
+                if (in_scale(sc, MV[i]) && !rubs(MV[i], kpc))
                     ok[m++] = MV[i];
             if (m) {
                 mv[3] = ok[rn(0, m - 1)];
@@ -1060,13 +1073,13 @@ static void bass_moves(wz_song_t *s, int style, const int8_t sc[7])
             int x = b->step[i].note;   /* (a move of the riff's, from the new root, if the scale has it; else
                                         * its octave) */
             if (r)
-                b->step[i].note = (int8_t)(r + (in_scale(sc, r + x) ? x : x > 0 ? 12 : 0));
+                b->step[i].note = (int8_t)(r + (in_scale(sc, r + x) && !rubs(r + x, kpc) ? x : x > 0 ? 12 : 0));
             if (on(b, i) && i > k * 16 && b->step[i].note == r)
                 cand[nc++] = i;
         }
         if (nc && pc(70)) {            /* a move more: the octave, or the fifth if the scale has it */
             j = cand[rn(0, nc - 1)];
-            b->step[j].note = (int8_t)(r + (pc(50) && in_scale(sc, r + 7) ? 7 : 12));
+            b->step[j].note = (int8_t)(r + (pc(50) && in_scale(sc, r + 7) && !rubs(r + 7, kpc) ? 7 : 12));
         }
     }
     set(b, P_LEVEL, b->par[P_LEVEL] * 109 / 100);   /* (+0.75 dB of level, +1.5 of gain) */
@@ -1125,6 +1138,14 @@ void wz_gen(wz_song_t *s, int style, int root, int bpm10, uint32_t seed)
     atmos(&s->tr[T_ATMOS], style, sc);
     vary(s, style, sc);
     bass_moves(s, style, sc);
+    {                                  /* the bass off the kick's note: a note that rubs against it (HARMONIC's
+                                        * leading tone under a kick on the root, say) the fifth below, or the octave */
+        wz_track_t *b = &s->tr[T_LOW];
+        const int kpc = kick_pc(s);
+        for (i = 0; i < WZ_STEPS; i++)
+            if (rubs(b->step[i].note, kpc))
+                b->step[i].note = (int8_t)(b->step[i].note < 0 ? -5 : 12);
+    }
     {                                  /* the bass off the kick's ghosts (one low hit at a time) */
         wz_track_t *k = &s->tr[T_KICK], *b = &s->tr[T_LOW];
         int kl = k->len ? k->len : 16;

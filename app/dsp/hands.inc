@@ -774,6 +774,7 @@ static void hand_fx(void)
     int brk_start = H.in_break && !H.cue_break && H.brk_at >= 0 && H.song_bar == (uint32_t)H.brk_at * 8u;
     int deep = SG(T_KICK)->style == ST_DEEP || SG(T_KICK)->style == ST_MINIMAL;   /* (their throws: dub) */
     int calm = deep || SG(T_KICK)->style == ST_HYPNOTIC;   /* (no gate, few repeats: a throw or a sweep instead) */
+    int coin;
     if (H.fx_hold_until && H.fx_hold_until <= (int)s16 + 1)   /* (one to its bar's end: off now, as hands_step would) */
         hand_fx_off();
     if (H.fx_hold_until)
@@ -801,8 +802,13 @@ static void hand_fx(void)
         H.fx_hold_until = (int)(s16 + 16u);
         return;
     }
-    if ((int)(rnd() % 100u) >= often)
-        return;
+    {
+        const uint32_t r0 = rnd();     /* (its high bits: the long wash's coin, below; one draw, the hands' chances
+                                        * kept) */
+        if ((int)(r0 % 100u) >= often)
+            return;
+        coin = (int)(r0 >> 24 & 1u);
+    }
     H.fx_from = (int)s16;
     if (inbar == 14u && !(H.moving && H.swap_at[T_KICK] == (int16_t)(H.mv_bar + 1u)) && rnd() % 3u == 0u) {   /* now and then two bars: a throw or a sweep into the phrase */
         uint32_t k = rnd() % 3u;
@@ -828,7 +834,7 @@ static void hand_fx(void)
             H.fx_from = (int)s16 + (len == 2u ? 9 : 1);   /* (+1: hands_step sets it a sixteenth ahead) */
             H.fx_hold_until = (int)s16 + (len == 0u ? 5 : len == 1u ? 9 : 17);
         }
-    } else if ((inbar & 7u) == 6u && H.same_n >= 2 && !H.moving && !H.in_break && rnd() % 2u == 0u) {
+    } else if ((inbar & 7u) == 6u && H.same_n >= 2 && !H.moving && !H.in_break && coin) {
         H.fx_bits = 1u << FX_WASH;     /* the same parts for a while (two phrases and more): the room washed over
                                         * the phrase's last two bars, a longer while of it (then two phrases more
                                         * before another) */
