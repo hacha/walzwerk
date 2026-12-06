@@ -100,8 +100,8 @@ Tap REC and, from the next bar, for one turn of the selected track's pattern, th
 MIX are written into that track's steps as locks. Each step keeps its own value. Only that track is written: choose
 another track meanwhile and its knobs change it as usual. A value goes to the LOCK page that already locks it, or else
 to the first LOCK page that locks nothing; when all four lock other values, the screen says LOCKS FULL (4) and that
-value is not written. Tapped while the music is stopped, REC waits for PLAY. On a sound page, arming REC puts SELECT
-back to ALL, so the knobs' turns are recorded.
+value is not written into the steps (the knob still changes the track's own value). Tapped while the music is stopped,
+REC waits for PLAY. On a sound page, arming REC puts SELECT back to ALL, so the knobs' turns are recorded.
 
 REC stops when the turn is done, when you tap REC again, when the music stops, or when the hands move that track over to
 the next song.

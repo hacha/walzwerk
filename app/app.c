@@ -5783,6 +5783,8 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         int t;
         song_gen[0]++;
         wz_gen(&wz_song[0], atoi(a), 9, 1300, (uint32_t)atoi(b));
+        song_title(wz_song[0].name, wz_song[0].style, atoi(b) % 100, 1);   /* (named as a song NEXT made: the
+                                                                            * manual's pictures) */
         for (t = 0; t < WZ_NTRACK; t++)
             wz_src[t] = 0;
         return 1;
