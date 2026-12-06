@@ -2,16 +2,13 @@
 
 [Contents](../MANUAL.md) · Previous: [SEQ](3-seq.md) · Next: [FX](5-fx.md) · [日本語](../ja/4-sound.md)
 
-On EDIT, ENV, LFO and MIX, the knobs belong to the selected track. On EDIT, ENV and LFO the white keys work as on TRIG:
-they switch the steps of the window on and off (see [SEQ](3-seq.md)), and they do not play the track. MIX is the
-exception: there the white keys play the selected track, in its scale (see [ARP](6-arp.md)). The 8th white key is the
-root; on the drum tracks the keys tune the hit by the same steps. On MIX you can hear what you do, also while the music
-is stopped.
+On EDIT, ENV, LFO and MIX, the knobs belong to the selected track. On all four the white keys work as on TRIG: they
+switch the steps of the window on and off (see [SEQ](3-seq.md)).
 
 ## One step's value
 
-On EDIT, ENV and LFO, SELECT chooses a step of the selected track, so that the knobs can give that one step its own
-value (a lock). On MIX SELECT does nothing: its knobs always change the track's own values.
+On EDIT, ENV, LFO and MIX, SELECT chooses a step of the selected track, so that the knobs can give that one step its own
+value (a lock).
 
 SELECT's leftmost place is ALL: no step is chosen, and the knobs change the track's own values, as they always have.
 Turn it right to choose a step: from ALL, the first notch goes to the first step of the window shown, and the next
@@ -147,9 +144,9 @@ LFO is moving (its DEPTH above 0), its wave is shown too, dotted in grey. LFO 2'
 
 ## MIX
 
-![The MIX page: the eleven channels side by side with their levels and meters, the track HAT selected, and the knobs Level 50, Pan R15, Delay 5 and Reverb 10](../img/screen-mix.png "MIX")
+![The MIX page: the track name HAT at the top with the strip of the window's 16 steps, the eleven channels side by side below it with their levels and meters, and the knobs Level 50, Pan R15, Delay 5 and Reverb 10](../img/screen-mix.png "MIX")
 
-Press SEL for MIX: the eleven channels side by side, each with its meter. Above its level a channel is darker, so the levels read as heights. The knobs are for the selected track. A black key picks the track; press the selected track's key again to mute or unmute it. Its light blinks with the beat, and the other tracks' keys are lit unless they are muted. A channel you muted goes dark, one the hands are keeping out is dim, and the selected one keeps its orange mark on top.
+Press SEL for MIX. At the top are the selected track's name and the strip of the window's 16 steps, as on EDIT, ENV and LFO (see One step's value above); below them are the eleven channels side by side, each with its meter. Above its level a channel is darker, so the levels read as heights. The knobs are for the selected track. The white keys switch the window's steps on and off, as on TRIG. With a step chosen, the selected track's channel shows its level as that step will play it; the other channels show their tracks' own levels. A black key picks the track; press the selected track's key again to mute or unmute it. Its light blinks with the beat, and the other tracks' keys are lit unless they are muted. A channel you muted goes dark, one the hands are keeping out is dim, and the selected one keeps its orange mark on top.
 
 - **K1 LEVEL.** How loud it is.
 - **K2 PAN.** Where it stands, L, C or R.

@@ -17,9 +17,9 @@ bar as tall as it is loud (a roll is notched). Steps the track does not have are
 fills them in place, and an orange line marks the end. The window, the row the white keys work on, is bright, with a
 long orange line beside it; the track's other rows are dim, with a short line.
 
-The white keys switch the steps of the window on and off. They do the same on EDIT, ENV and LFO and on ARP's pages
-(MIX is the exception: there they play the track). SELECT moves the window to the next 16 steps when the track
-is longer than 16. A short white line under a step of the window marks the chosen step.
+The white keys switch the steps of the window on and off. They do the same on EDIT, ENV, LFO and MIX and on ARP's
+pages. SELECT moves the window to the next 16 steps when the track is longer than 16. A short white line under a step
+of the window marks the chosen step.
 
 - **K1 LENGTH.** How many steps the track has, 1 to 64.
 - **K2 ROTATE.** Turn it either way to shift the pattern by a step.
@@ -102,8 +102,9 @@ already locks it, or else to the first LOCK page that locks nothing. Tap REC aga
 stopped, REC waits for PLAY. If the hands move that track over to the next song, REC stops. On a sound page, arming REC
 puts SELECT back to ALL, so the knobs' turns are recorded.
 
-On TRIG, and on EDIT, ENV, LFO and ARP's pages, while REC is recording, the white keys put hits on the step that is
-playing, with the strength you play them. Tracks that play notes take the note of the key.
+On TRIG, and on EDIT, ENV, LFO, MIX and ARP's pages, while REC is recording, the white keys put hits on the step that is
+playing, with the strength you play them. Tracks that play notes take the note of the key, in the track's scale (see
+[ARP](6-arp.md)); the 8th white key is the root.
 
 Hold REC for a moment (under a second) to clear the selected track's locks. The LOCK pages show them. On a sound page
 with a step chosen, the hold takes off only that step's locks of that page's values (see [Shaping the
