@@ -64,10 +64,10 @@
  * selected track, the knobs turned are written as locks at each step (the keys on TRIG as steps; SELECT back to ALL);
  * held, the track's locks gone (a sound page, a step chosen: that step's locks of the page's values). PLAY: play or
  * stop.
- * On EDIT, ENV, LFO and MIX SELECT chooses a step for the knobs to lock (left of step 1, ALL: the track's own values;
+ * On EDIT, ENV and LFO SELECT chooses a step for the knobs to lock (left of step 1, ALL: the track's own values;
  * from ALL, the window's first step). On EDIT, ENV, LFO, ARP and ARP 2 the white keys work as on TRIG, SEQ's window's
- * steps on and off (EDIT, ENV, LFO show the window beside the track's name, its windows left of it); on MIX they play
- * the selected track (stopped too). */
+ * steps on and off (EDIT, ENV, LFO show the window beside the track's name, its windows left of it); on MIX SELECT does
+ * nothing (the knobs are the track's own) and the white keys play the selected track (stopped too). */
 #include <stddef.h>
 #include "fastmath.h"
 #include "wz.h"
@@ -527,7 +527,7 @@ static struct {
     int fx_wait, fx_keyed;               /* FX pressed on FX or MASTER: the other page on its release, unless a white
                                           * key went down meanwhile (the effect kept: FX held, a key) */
     int arc_col;                         /* ARC: the column chosen (a white key) */
-    int sound_step;                      /* the sound pages: the step SELECT chose for the knobs to lock, + 1 (0: ALL,
+    int sound_step;                      /* EDIT, ENV, LFO: the step SELECT chose for the knobs to lock, + 1 (0: ALL,
                                           * the track's own values); ALL again on another page or track */
     int home_pic;                        /* HOME: SPACE or DRIVE turned last (1, 2; 0 none), when: home_pic_at */
     uint32_t home_pic_at;
@@ -731,7 +731,7 @@ static int knob_par(int page, int k)
     default: return -1;
     }
 }
-/* a page of a track's values (EDIT, ENV, LFO, MIX): SELECT the step its knobs lock */
+/* a page of a track's values (EDIT, ENV, LFO, MIX); but MIX's knobs lock no step (strip_page) */
 static int sound_page(int p) { return knob_par(p, 0) >= 0; }
 /* the sound pages but MIX: the window's steps beside the track's name */
 static int strip_page(int p) { return sound_page(p) && p != PG_MIX; }
@@ -2931,8 +2931,8 @@ static void input(void)
                                         * a locked one's value VALUE's: lock_value) */
         } else if (ui.page == PG_TRIG || ui.page == PG_ARP || ui.page == PG_ARP2)   /* (the step along) */
             win_step((int)e);
-        else if (sound_page(ui.page)) {   /* the step the knobs lock, the window with it (0: ALL, the track; from it,
-                                           * the window's first step) */
+        else if (strip_page(ui.page)) {   /* the step the knobs lock, the window with it (0: ALL, the track; from it,
+                                           * the window's first step; MIX: nothing) */
             const int d = spun((int)e, spin_pace(SPIN_SELECT, (int)e, 0), 4);
             ui.sound_step = clampi((ui.sound_step ? ui.sound_step : d > 0 ? ui.win[ui.track] * 16 : 0) + d, 0,
                                    part_len(sel_tr()));

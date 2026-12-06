@@ -10,20 +10,20 @@ is stopped.
 
 ## One step's value
 
-On EDIT, ENV, LFO and MIX, SELECT chooses a step of the selected track, so that the knobs can give that one step its own
-value (a lock).
+On EDIT, ENV and LFO, SELECT chooses a step of the selected track, so that the knobs can give that one step its own
+value (a lock). On MIX SELECT does nothing: its knobs always change the track's own values.
 
 SELECT's leftmost place is ALL: no step is chosen, and the knobs change the track's own values, as they always have.
 Turn it right to choose a step: from ALL, the first notch goes to the first step of the window shown, and the next
 notches go on step by step, up to the track's last step; turned fast, it moves further with each notch. Turn it left
 past step 1 to go back to ALL. Opening another page, or choosing another track, puts SELECT back to ALL too.
 
-On every page but MIX, the 16 steps of the window show to the right of the track's name, whether a step is chosen or
-not: the steps with a note glowing, a mark above each step where one of this page's values is locked, a tick under the
-step that is playing, and the chosen step bright. It is TRIG's window: it does not move with the music, only when
-SELECT moves it, here or on TRIG. To its left is a small row for each window of 16 steps the track has (up to four):
-the one shown is white-hot, and a small tick marks the one playing, so you can see where you are in the whole pattern.
-Where the track's name is long, NEXT SONG shows as NEXT.
+The 16 steps of the window show to the right of the track's name, whether a step is chosen or not: the steps with a note
+glowing, a mark above each step where one of this page's values is locked, a tick under the step that is playing, and
+the chosen step bright. It is TRIG's window: it does not move with the music, only when SELECT moves it, here or on
+TRIG. To its left is a small row for each window of 16 steps the track has (up to four): the one shown is white-hot, and
+a small tick marks the one playing, so you can see where you are in the whole pattern. Where the track's name is long,
+NEXT SONG shows as NEXT.
 
 With a step chosen, the line above the knobs shows STEP and its number, such as STEP 5.
 
@@ -38,9 +38,9 @@ the locks of this page's values on that step go (with no step chosen, holding RE
 tap the white key of a locked step on the LOCK pages. Tapping REC, to record, puts SELECT back to ALL, so the knobs'
 turns are recorded.
 
-On every page but MIX, the white keys switch the window's steps on and off, as on TRIG, and their lights show the
-steps. With a step chosen, a key switches its step and leaves the chosen step as it is. While REC is recording this
-track, a key puts a hit on the step that is playing (see [SEQ](3-seq.md)).
+The white keys switch the window's steps on and off, as on TRIG, and their lights show the steps. With a step chosen, a
+key switches its step and leaves the chosen step as it is. While REC is recording this track, a key puts a hit on the
+step that is playing (see [SEQ](3-seq.md)).
 
 ## EDIT
 
