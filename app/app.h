@@ -18,6 +18,19 @@ enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_SONG0, OBJ_NOBJ = OBJ_SONG0 + 16 };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u, 0x97000u, 0x99000u, 0x9B000u, 0x9D000u, 0x9F000u, 0xA1000u, 0xA3000u, \
                        0xA5000u, 0xA7000u, 0xA9000u, 0xAB000u, 0xAD000u, 0xAF000u, 0xB1000u, 0xB3000u, 0xB5000u}
 
+/* backup and restore over USB (fm1.toml backup = true: tools/wz_backup.py, fm1-base's backup page): the settings and
+ * the eight songs, all or nothing; never the panel's calibration. The magic stays (the backups taken keep restoring) */
+#define APP_BACKUP_OBJS {OBJ_SETTINGS, OBJ_SONG0, OBJ_SONG0 + 1, OBJ_SONG0 + 2, OBJ_SONG0 + 3, OBJ_SONG0 + 4, \
+                         OBJ_SONG0 + 5, OBJ_SONG0 + 6, OBJ_SONG0 + 7, OBJ_SONG0 + 8, OBJ_SONG0 + 9, OBJ_SONG0 + 10, \
+                         OBJ_SONG0 + 11, OBJ_SONG0 + 12, OBJ_SONG0 + 13, OBJ_SONG0 + 14, OBJ_SONG0 + 15}
+#define APP_BACKUP_MAGIC 0x4B425A57u     /* "WZBK" */
+#define APP_BACKUP_VERSION 1u
+#define APP_BACKUP_WHAT "replaces all songs and settings"
+int app_backup_playing(void);
+void app_backup_flush(void);
+void app_backup_hold(int on);
+void app_backup_restored(void);
+
 /* the contract: the platform calls these */
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);

@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# The device's LOAD and PEAK with many locks: two songs saved and backed up into app/build/host/stress.wzb, for
+# tools/wz_backup.py copy to put into a backup of the FM-1's own (not in the quick run: ./test.sh stressslot).
+#   USER-7  an INDUSTRIAL song, every track's four lanes locked on every step at random: TONE, DRIVE, ECHO, REVERB
+#   USER-8  every value, step and lock at random (wild 11: the heaviest of the first twelve on the host)
+wait 2500
+expect users 0
+gen 3 1
+lockall 0 -1 1
+lockall 1 -2 2
+lockall 2 18 3
+lockall 3 19 4
+tap SEQ
+tap SEQ
+tap SEQ
+expect page 4
+expect lanelocks 64
+tap SAVE
+turn PRESET 6
+expect saveslot 6
+tap SAVE
+wait 300
+expect users 64
+wild 11
+tap SAVE
+expect saveslot 6
+turn PRESET 1
+expect saveslot 7
+tap SAVE
+wait 300
+expect users 192
+backup out:stress.wzb

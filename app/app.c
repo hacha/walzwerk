@@ -447,6 +447,15 @@ static int user_load(int u, wz_song_t *s)
     }
     return 0;
 }
+/* a backup streaming over USB (device/backup.c, app_backup_hold): nothing saved meanwhile, SAVE says so. 1 busy */
+static uint8_t backup_on;
+static int backup_busy(void)
+{
+    if (backup_on)
+        app_say("USB BACKUP", "SAVE AGAIN SOON");
+    return backup_on;
+}
+_Static_assert(sizeof(wz_song_t) - sizeof(wz_song_t) / 2u <= 3840u, "a song's half fits a backup's object");
 static int user_save(int u, const wz_song_t *s)
 {
     const uint8_t *p = (const uint8_t *)s;
@@ -2404,6 +2413,8 @@ static void save_song(int u)
 {
     int i;
     char t[12];
+    if (backup_busy())
+        return;
     song_io = *cur_song();
     for (i = 0; i < WZ_NTRACK; i++)    /* (the parts mid-move: each from where it plays) */
         song_io.tr[i] = trk(i)[0];
@@ -2427,6 +2438,8 @@ static void save_song(int u)
 static void user_clear(int u)
 {
     char t[12];
+    if (backup_busy())
+        return;
     user_title(u, t);
     if (!user_has[u]) {
         app_say(t, "EMPTY");
@@ -2445,6 +2458,8 @@ static void settings_reset(void)
 {
     const int was = wz.mode;
     int i;
+    if (backup_busy())
+        return;
     wz_settings_defaults();
     for (i = 0; i < 16; i++)
         arc_drawn[i] = 0;
@@ -2777,7 +2792,7 @@ static void button_up(int b)
         else if (ui.save_open) {       /* SAVE's list: the song saved in the slot chosen */
             ui.save_open = 0;
             save_song(ui.save_slot);
-        } else if (ui.page == PG_GLO) {   /* GLO: the settings kept */
+        } else if (ui.page == PG_GLO && !backup_busy()) {   /* GLO: the settings kept */
             settings_take();
             set.preset = (uint8_t)(ui.preset >= 0 ? ui.preset : NUSER);
             app_say("SETTINGS", plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0 ? "SAVED" : "FAILED");
@@ -5435,6 +5450,23 @@ void app_init(void)
     (void)cpu2_ok;
 }
 
+/* backup and restore over USB (device/backup.c; app.h APP_BACKUP_*). Nothing waits to be saved (SAVE saves at once):
+ * no flush. A restore only while stopped; then the settings and the USER slots as at power-on, the song playing
+ * kept as it is (saved or not), a list open closed */
+int app_backup_playing(void) { return wz.playing != 0; }
+void app_backup_flush(void) {}
+void app_backup_hold(int on) { backup_on = (uint8_t)(on != 0); }
+void app_backup_restored(void)
+{
+    const int was = wz.mode;
+    lists_close();
+    settings_load();
+    settings_apply();
+    if (wz.mode != was)
+        stop_held_off();
+    user_scan();
+}
+
 /* the hands asked for a song: made into the slot no track plays */
 static void songs_frame(void)
 {
@@ -5729,6 +5761,22 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         arc_take();
 #undef WILD
 #undef RND
+        return 1;
+    }
+    if (!strcmp(cmd, "lockall")) {     /* lockall LANE PAR SEED: every track's lane LANE on value PAR (-1: the track's
+                                        * TONE, -2: its DRIVE, its TONE for ATMOS), every step locked at random (as
+                                        * LOCK's SHAPE RANDOM, DEPTH all the way): the slot playing (tools/wz_backup.py's
+                                        * test songs) */
+        const int l = atoi(a) & (WZ_NLOCK - 1), pa = atoi(b);
+        uint32_t r = (uint32_t)atoi(c) * 2654435761u + 7u;
+        int t, i;
+        for (t = 0; t < WZ_NTRACK; t++) {
+            wz_track_t *tr = &wz_song[wz_src[t] & 1u].tr[t];
+            const int d = wz_drive_par(t);
+            tr->lock_par[l] = (uint8_t)(pa >= 0 ? pa % WZ_NPAR : pa == -2 && d >= 0 ? d : wz_tone_par(t));
+            for (i = 0; i < WZ_STEPS; i++)
+                r = r * 1664525u + 1013904223u, tr->lock[l][i] = (uint8_t)((r >> 8) % 101u);
+        }
         return 1;
     }
     if (!strcmp(cmd, "gen")) {         /* gen STYLE SEED: into the slot playing (stopped) */

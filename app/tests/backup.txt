@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# Backup and restore over USB (fm1.toml backup = true; device/backup.c as the host simulates it): the settings and
+# the eight USER slots, all or nothing. A restore only while stopped (STOP FIRST: nothing changed); then the slots and
+# the settings as backed up, the song playing as it was
+wait 2500
+expect users 0
+# MIN-01 into USER-1 and USER-8, MANUAL kept on GLO: backed up
+tap SAVE
+tap SAVE
+wait 300
+tap SAVE
+turn PRESET 20
+tap SAVE
+wait 300
+expect users 129
+tap HOME
+turn K4 -1
+expect mode 0
+tap GLO
+tap SAVE
+wait 300
+backup out:backup_all.wzb
+# USER-1 cleared, FLOW kept on GLO
+tap HOME
+tap SAVE
+turn PRESET -20
+expect saveslot 0
+press SAVE
+wait 800
+release SAVE
+expect users 128
+tap HOME
+turn K4 1
+expect mode 1
+tap GLO
+tap SAVE
+wait 300
+# playing: refused, nothing changed
+tap PLAY
+wait 1000
+restore out:backup_all.wzb
+expect restore_rc 10
+expect users 128
+expect mode 1
+expect playing 1
+tap PLAY
+wait 3000
+expect playing 0
+# stopped: both slots and MANUAL back, the song as it was (USER-8's)
+restore out:backup_all.wzb
+expect restore_rc 0
+expect users 129
+expect mode 0
+expect named 108
+# the slot restored plays as saved
+turn PRESET -20
+wait 2000
+tapkey w0 100
+wait 200
+expect named 101
