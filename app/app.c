@@ -52,7 +52,8 @@
  *                     (hits out or in where the groove leans least or most), K3 Accent, K4 Vary (the last bar
  *                     answering the first): each from the part the track had when one was first turned, so turned
  *                     back it is as it was
- *            2 ARP 2  LOW, LOOP, STAB, ATMOS only: their rhythm, as the drums' on ARP
+ *            2 ARP 2  LOW, LOOP, STAB, ATMOS only: their rhythm, as the drums' on ARP. On both pages SELECT moves
+ *                     SEQ's window (a rhythm's bars: its row on a lighter ground)
  *   GLO               K1 Tempo (in tenths), K2 BPM, K3 Lights, K4 Swing; the render's load. SAVE here keeps the
  *                     settings
  * PRESETS: its list (USER-1..USER-8 the saved ones, then each style's); a key takes the song, from the next phrase, a
@@ -63,7 +64,10 @@
  * selected track, the knobs turned are written as locks at each step (the keys on TRIG as steps; SELECT back to ALL);
  * held, the track's locks gone (a sound page, a step chosen: that step's locks of the page's values). PLAY: play or
  * stop.
- * On EDIT, ENV, LFO, MIX, ARP and ARP 2 the white keys play the selected track (stopped too). */
+ * On EDIT, ENV, LFO and MIX SELECT chooses a step for the knobs to lock (left of step 1, ALL: the track's own values;
+ * from ALL, the window's first step). On EDIT, ENV, LFO, ARP and ARP 2 the white keys work as on TRIG, SEQ's window's
+ * steps on and off (EDIT, ENV, LFO show the window beside the track's name, its windows left of it); on MIX they play
+ * the selected track (stopped too). */
 #include <stddef.h>
 #include "fastmath.h"
 #include "wz.h"
@@ -729,6 +733,10 @@ static int knob_par(int page, int k)
 }
 /* a page of a track's values (EDIT, ENV, LFO, MIX): SELECT the step its knobs lock */
 static int sound_page(int p) { return knob_par(p, 0) >= 0; }
+/* the sound pages but MIX: the window's steps beside the track's name */
+static int strip_page(int p) { return sound_page(p) && p != PG_MIX; }
+/* the white keys as on TRIG, the window's steps on and off: there, and ARP's pages (MIX's: heard, as ever) */
+static int trig_keys(int p) { return strip_page(p) || p == PG_ARP || p == PG_ARP2; }
 /* the lock on step s of track tr's value p (-1: none) */
 static int step_lock(const wz_track_t *tr, int p, int s)
 {
@@ -2498,6 +2506,32 @@ static void audition(int white, int vel)
     wz.audition = (int8_t)(1 + 12 + sc[d] + o);
 }
 
+/* TRIG's white key w (and the sound pages' but MIX's, ARP's): the window's step on or off, as loud as it was struck,
+ * and SEQ's step with it (choose: not on a sound page with a step chosen, the knobs' step kept); REC writing this
+ * track: a hit on the step playing */
+static void trig_key(int w, int vel, int choose)
+{
+    wz_track_t *tr = sel_tr();
+    int idx = ui.win[ui.track] * 16 + w;
+    if (rec.state == 2 && wz.playing && rec.track == ui.track) {
+        idx = wz_st.pos[ui.track];
+        tr->step[idx].v = (uint8_t)(WZ_ON | clampi(vel, 20, 127));
+        if (noted(ui.track)) {         /* (a pitched one: the key's note, as the keys play it) */
+            audition(w, vel);
+            tr->step[idx].note = (int8_t)(wz.audition - 1 - 12);
+        } else
+            audition(7, vel);
+        wz_touched(ui.track);
+    } else if (idx < tr->len) {
+        tr->step[idx].v ^= WZ_ON;
+        if (tr->step[idx].v & WZ_ON)
+            tr->step[idx].v = (uint8_t)(WZ_ON | clampi(vel, 20, 127));
+        if (choose)
+            ui.step = idx;
+        wz_touched(ui.track);
+    }
+}
+
 static void key_down(uint32_t key, int vel)
 {
     int w = -1, b = -1, i;
@@ -2532,27 +2566,11 @@ static void key_down(uint32_t key, int vel)
         }
         break;
     }
-    case PG_TRIG: {
-        wz_track_t *tr = sel_tr();
-        int idx = ui.win[ui.track] * 16 + w;
-        if (rec.state == 2 && wz.playing && rec.track == ui.track) {   /* REC: a hit on the step playing */
-            idx = wz_st.pos[ui.track];
-            tr->step[idx].v = (uint8_t)(WZ_ON | clampi(vel, 20, 127));
-            if (noted(ui.track)) {     /* (a pitched one: the key's note, as the keys play it) */
-                audition(w, vel);
-                tr->step[idx].note = (int8_t)(wz.audition - 1 - 12);
-            } else
-                audition(7, vel);
-            wz_touched(ui.track);
-        } else if (idx < tr->len) {
-            tr->step[idx].v ^= WZ_ON;
-            if (tr->step[idx].v & WZ_ON)
-                tr->step[idx].v = (uint8_t)(WZ_ON | clampi(vel, 20, 127));
-            ui.step = idx;
-            wz_touched(ui.track);
-        }
+    case PG_TRIG:
+    case PG_EDIT1: case PG_EDIT2: case PG_ENV: case PG_ENV2: case PG_ENV3: case PG_LFO: case PG_LFO2:
+    case PG_ARP: case PG_ARP2:
+        trig_key(w, vel, !(sound_page(ui.page) && ui.sound_step));
         break;
-    }
     case PG_LOCK: case PG_LOCK2: case PG_LOCK3: case PG_LOCK4:
         lock_key(lock_lane(ui.page), ui.win[ui.track] * 16 + w);
         break;
@@ -2590,8 +2608,7 @@ static void key_down(uint32_t key, int vel)
             wz.fx_held |= 1u << w;
         }
         break;
-    case PG_EDIT1: case PG_EDIT2: case PG_ENV: case PG_ENV2: case PG_ENV3: case PG_LFO: case PG_LFO2: case PG_MIX:
-    case PG_ARP: case PG_ARP2:
+    case PG_MIX:                       /* (heard: the one page of a track's values with no steps shown) */
         audition(w, vel);
         break;
     default: break;
@@ -2665,14 +2682,14 @@ static void goto_button(int b)
     }
 }
 
-/* a page about SEQ's window: SEQ's three, and ARP's notes */
+/* a page about SEQ's window: SEQ's three, and ARP's (the notes, a rhythm's bars) */
 static int windowed(void)
 {
-    return ui.page == PG_TRIG || ui.page == PG_STEP || lock_lane(ui.page) >= 0 ||
-           (ui.page == PG_ARP && pitched(ui.track));
+    return ui.page == PG_TRIG || ui.page == PG_STEP || lock_lane(ui.page) >= 0 || ui.page == PG_ARP ||
+           ui.page == PG_ARP2;
 }
 
-static void win_step(int d)            /* SELECT on TRIG and ARP's notes: the window of sixteen steps */
+static void win_step(int d)            /* SELECT on TRIG and ARP's pages: the window of sixteen steps */
 {
     int n = (part_len(sel_tr()) + 15) / 16;
     ui.win[ui.track] = clampi(ui.win[ui.track] + d, 0, n - 1);
@@ -2912,10 +2929,12 @@ static void input(void)
             ui.win[ui.track] = ui.step / 16;
             ui.step_keyed = 0;         /* (a step SELECT chose: its key chooses it first, then switches it; on LOCK
                                         * a locked one's value VALUE's: lock_value) */
-        } else if (ui.page == PG_TRIG || (ui.page == PG_ARP && pitched(ui.track)))   /* (the step along) */
+        } else if (ui.page == PG_TRIG || ui.page == PG_ARP || ui.page == PG_ARP2)   /* (the step along) */
             win_step((int)e);
-        else if (sound_page(ui.page)) {   /* the step the knobs lock, the window with it (0: ALL, the track) */
-            ui.sound_step = clampi(ui.sound_step + spun((int)e, spin_pace(SPIN_SELECT, (int)e, 0), 4), 0,
+        else if (sound_page(ui.page)) {   /* the step the knobs lock, the window with it (0: ALL, the track; from it,
+                                           * the window's first step) */
+            const int d = spun((int)e, spin_pace(SPIN_SELECT, (int)e, 0), 4);
+            ui.sound_step = clampi((ui.sound_step ? ui.sound_step : d > 0 ? ui.win[ui.track] * 16 : 0) + d, 0,
                                    part_len(sel_tr()));
             if (ui.sound_step) {
                 ui.step = ui.sound_step - 1;
@@ -3320,15 +3339,21 @@ static void draw_bar(int32_t x, int32_t y, int32_t w, int32_t h, int v, int max,
     cv_rect(x, y, w * clampi(v, 0, max) / (max ? max : 1), h, c);
 }
 
-/* a sound page with a step chosen: the window's sixteen steps at the title's right, the chosen one white-hot, one
- * with a note an ember as loud as it is, one with a lock of the page's knobs a mark over it, the step playing a tick
- * under it */
-enum { SS_X = 150 };
+/* a sound page but MIX: the window's sixteen steps at the title's right (TRIG's window, the white keys': it moves only
+ * as SELECT or TRIG move it), the step chosen white-hot, one with a note an ember as loud as it is, one with a lock of
+ * the page's knobs a mark over it, the step playing a tick under it; left of them the track's windows, a row each, the
+ * one shown white-hot, the one playing a tick at its left */
+enum { SS_X = 150, SS_PX = SS_X - 9 };
 static void draw_step_strip(void)
 {
     const wz_track_t *tr = sel_tr();
-    const int s = ui.sound_step - 1, w = s / 16, len = part_len(tr);
+    const int s = ui.sound_step - 1, w = ui.win[ui.track], len = part_len(tr), n = (len + 15) / 16;
     int i, k;
+    for (i = 0; i < n; i++) {
+        cv_rect(SS_PX, 7 + i * 3, 6, 2, i == w ? C_HOT : C_STEEL);
+        if (wz.playing && wz_st.pos[ui.track] / 16 == i)
+            cv_rect(SS_PX - 3, 7 + i * 3, 2, 2, C_LABEL);
+    }
     for (i = 0; i < 16 && w * 16 + i < len; i++) {
         const int idx = w * 16 + i, x = SS_X + i * 5 + (i >> 2) * 2, v = tr->step[idx].v;
         int locked = 0;
@@ -3350,11 +3375,12 @@ static void draw_step_strip(void)
 static void draw_track_title(void)
 {
     const char *n = wz_track_name(ui.track);
-    const int strip = sound_page(ui.page) && ui.sound_step;
+    const int strip = strip_page(ui.page);
     int32_t x = cv_text(8, 2, &FONT_M, n, C_HOT);
     cv_rect(x + 8, 13, 20, 3, mix565(C_LANE, TEMPER[GROUP[ui.track]], 110));
-    if (track_next(ui.track) && (!strip || x + 40 + text_w(&FONT_T, "NEXT SONG") < SS_X - 4))
-        cv_text(x + 40, 8, &FONT_T, "NEXT SONG", C_LABEL);
+    if (track_next(ui.track))          /* (beside the strip, NEXT where NEXT SONG would not fit) */
+        cv_text(x + 40, 8, &FONT_T, !strip || x + 40 + text_w(&FONT_T, "NEXT SONG") < SS_PX - 6 ? "NEXT SONG" : "NEXT",
+                C_LABEL);
     if (strip)
         draw_step_strip();
 }
@@ -4489,7 +4515,8 @@ static void draw_arc(void)
     cv_text(AR_X0 + (AR_W - text_w(&FONT_T, t)) / 2, AR_Y1 + 10, &FONT_T, t, C_ORANGE);
 }
 
-/* ARP on a drum, ARP 2: its bars, one row each (the last, VARY's, in orange), each step's height its velocity */
+/* ARP on a drum, ARP 2: its bars, one row each (the last, VARY's, in orange), each step's height its velocity; the
+ * window's row (the white keys', SELECT's) on a lighter ground */
 static void draw_part(void)
 {
     const wz_track_t *tr = sel_tr();
@@ -4498,13 +4525,16 @@ static void draw_part(void)
     draw_track_title();
     for (r = 0; r < rows; r++) {
         int y = 38 + r * rh;
+        const int win = rows > 1 && r == ui.win[ui.track];
+        if (win)
+            cv_rect(20, y, 200, rh - 1, C_LANE);
         t[0] = 0;
         int_cat(t, r + 1);
-        cv_text(6, y + rh - 15, &FONT_T, t, r == rows - 1 && rows > 1 ? C_ORANGE : C_STEEL);
+        cv_text(6, y + rh - 15, &FONT_T, t, r == rows - 1 && rows > 1 ? C_ORANGE : win ? C_LABEL : C_STEEL);
         for (q = 0; q < 16 && r * 16 + q < len; q++) {
             const wz_step_t *st = &tr->step[r * 16 + q];
             int x = 22 + q * 12 + (q >> 2) * 3, i = r * 16 + q;
-            cv_rect(x, y + rh - 3, 10, 1, (q & 3) == 0 ? C_STEEL : C_LANE);
+            cv_rect(x, y + rh - 3, 10, 1, (q & 3) == 0 ? C_STEEL : win ? C_FAINT : C_LANE);
             if (st->v & WZ_ON) {
                 int v = st->v & 127, h = 2 + (rh - 7) * v / 127;
                 cv_rect(x, y + rh - 4 - h, 10, h, i == wz_st.pos[ui.track] && wz.playing ? C_HOT : heat(80 + v));
@@ -5321,7 +5351,7 @@ static void lights(uint32_t now)
         for (i = 0; i < WZ_NTRACK; i++)
             if (i != ui.track)
                 dimk |= 1u << BK[i];
-        if (ui.page == PG_TRIG || ui.page == PG_STEP || lock_lane(ui.page) >= 0) {
+        if (ui.page == PG_TRIG || ui.page == PG_STEP || lock_lane(ui.page) >= 0 || trig_keys(ui.page)) {
             const wz_track_t *tr = sel_tr();
             const int l = lock_lane(ui.page), lk = l >= 0 && tr->lock_par[l] < WZ_NPAR;
             for (i = 0; i < 16; i++) {
@@ -5837,7 +5867,9 @@ int app_expect(const char *what, int *got)
             if (sel_tr()->step[i].v & WZ_ON)
                 m |= 1 << i;
         *got = m;
-    } else if (!strncmp(what, "par", 3) && what[3] >= '0' && what[3] <= '3' && !what[4])   /* K1..K4's value */
+    } else if (!strncmp(what, "on", 2) && what[2] >= '0' && what[2] <= '9')   /* the selected track's step n on */
+        *got = (sel_tr()->step[atoi(what + 2) & (WZ_STEPS - 1)].v & WZ_ON) != 0;
+    else if (!strncmp(what, "par", 3) && what[3] >= '0' && what[3] <= '3' && !what[4])   /* K1..K4's value */
         *got = knob_par(ui.page, what[3] - '0') >= 0 ? sel_tr()->par[knob_par(ui.page, what[3] - '0')] : -1;
     else if (!strncmp(what, "place", 5) && what[5] >= '0' && what[5] <= '3' && !what[6]) {   /* its place, a choice */
         const int p = knob_par(ui.page, what[5] - '0'), n = p >= 0 ? par_places(ui.track, p) : 0;

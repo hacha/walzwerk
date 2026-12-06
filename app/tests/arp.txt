@@ -109,8 +109,8 @@ tapkey b6
 turn K2 1
 turn K2 -1
 expect patsum 275328
-# ARP's notes move SEQ's window as SEQ's pages do (SELECT); OCT turns no window anywhere: the button's pages (on a
-# pitched track ARP and ARP 2, where SELECT leaves the window); on a drum SELECT leaves the window
+# ARP's pages move SEQ's window as SEQ's pages do (SELECT: the notes, ARP 2's bars, a drum's); OCT turns no window
+# anywhere: the button's pages (on a pitched track ARP and ARP 2)
 gen 0 7
 tapkey b1
 tap HOME
@@ -125,13 +125,13 @@ tap OCT+
 expect win 1
 expect page 19
 turn SELECT 2
-expect win 1
-tap OCT-
-expect win 1
-expect page 11
-turn SELECT 2
 expect win 3
-turn SELECT -1
+tap OCT-
+expect win 3
+expect page 11
+turn SELECT -2
+expect win 1
+turn SELECT 1
 expect win 2
 tap HOME
 tapkey b0
@@ -142,7 +142,7 @@ turn SELECT -3
 expect win 0
 tap ARP
 turn SELECT 1
-expect win 0
+expect win 1
 # a pitched track has two pages: ARP its notes, ARP 2 its rhythm (ARP pressed again, OCT round), as a drum's ARP: each
 # knob turned back gives the part as it was. A drum has ARP alone. A drum chosen on ARP 2: its ARP (the rhythm), and
 # the next pitched track ARP 2 again (a page chosen meanwhile: not)

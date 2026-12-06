@@ -3,7 +3,8 @@
 # The sound pages (EDIT, ENV, LFO, MIX): SELECT chooses a step (0: ALL, the track's own values) and the knobs lock
 # their values on it, from the track's value, on the lane that locks that value or the first free one (as REC's); the
 # track's values as they were. Four values locked: LOCKS FULL. ALL again on another page or track. REC held with a
-# step chosen takes off that step's locks of the page's values; REC tapped arms it as ever (SELECT back to ALL)
+# step chosen takes off that step's locks of the page's values; REC tapped arms it as ever (SELECT back to ALL). The
+# white keys as on TRIG (MIX's heard); SELECT from ALL to the window's first step; ARP 2's and a drum's ARP the window
 wait 2500
 tap EDIT
 expect page 5
@@ -133,3 +134,65 @@ expect rec 0
 release REC
 wait 100
 expect rec 0
+# the white keys as on TRIG (KICK, EDIT 1, ALL): the window's step on and off, SEQ's step with it
+expect page 5
+expect sstep 0
+expect on1 0
+tapkey w1
+expect on1 1
+expect step 1
+tapkey w1
+expect on1 0
+# a step chosen: a key turns its step on, the step chosen kept (and SEQ's)
+turn SELECT 3
+expect sstep 3
+tapkey w5
+expect on5 1
+expect sstep 3
+expect step 2
+tapkey w5
+expect on5 0
+turn SELECT -5
+expect sstep 0
+# MIX: the keys heard, as ever
+tap SEL
+expect page 9
+tapkey w1
+expect on1 0
+# LOW (four windows): TRIG's third window; EDIT's strip that window, SELECT's first notch from ALL its first step
+turn ALGO 1
+tap SEQ
+expect page 2
+turn SELECT 2
+expect win 2
+tap EDIT
+expect page 5
+expect sstep 0
+expect win 2
+turn SELECT 1
+expect sstep 33
+expect step 32
+turn SELECT -1
+expect sstep 32
+expect win 1
+turn SELECT -40
+expect sstep 0
+# ARP 2: SELECT the window, the keys its steps
+tap ARP
+tap ARP
+expect page 19
+expect win 0
+turn SELECT 1
+expect win 1
+expect on16 0
+tapkey w0
+expect on16 1
+tapkey w0
+expect on16 0
+# a drum's ARP: the keys its steps too
+turn ALGO -1
+expect page 11
+tapkey w1
+expect on1 1
+tapkey w1
+expect on1 0
