@@ -62,7 +62,11 @@ shot rec_lock.png
 # REC held: the locks gone
 press REC
 wait 900
+expect lock0 -1
+expect rec 0
 release REC
+wait 100
+expect rec 0
 expect lock0 -1
 # EDIT: the selected track's first value
 tap EDIT
@@ -99,3 +103,8 @@ tapkey w11
 wait 8000
 expect rec 0
 shot rec_trig.png
+# REC tapped again: armed, and off
+tap REC
+expect rec 1
+tap REC
+expect rec 0

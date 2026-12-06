@@ -515,6 +515,7 @@ static struct {
     uint32_t load_avg, load_peak, load_max, shown_at, part[WZ_NTRACK + 2];   /* (MAX: PEAK's highest since PLAY) */
     int play_wait;                       /* PLAY pressed while it plays: tapped (on its release) or held (STOP at the
                                           * phrase's end) */
+    int rec_wait;                        /* REC pressed: tapped (on its release) unless held (the locks gone at once) */
     int fx_wait, fx_keyed;               /* FX pressed on FX or MASTER: the other page on its release, unless a white
                                           * key went down meanwhile (the effect kept: FX held, a key) */
     int arc_col;                         /* ARC: the column chosen (a white key) */
@@ -2681,7 +2682,9 @@ static void button_down(int b)
         break;
     case B_OCTDN: page_step(-1); break;
     case B_OCTUP: page_step(1); break;
-    case B_REC: break;                 /* (on its release: tapped or held) */
+    case B_REC:                        /* (tapped: on its release; held: the frame, once held a moment) */
+        ui.rec_wait = 1;
+        break;
     case B_SAVE:                       /* (GLO's, and SAVE's list's: on its release, tapped or held) */
         if (ui.page != PG_GLO && !ui.save_open)
             save_open();
@@ -2736,19 +2739,10 @@ static void button_up(int b, uint32_t held_ms)
         }
         return;
     }
-    if (b != B_REC)
+    if (b != B_REC || !ui.rec_wait)    /* (held: the locks already gone, nothing on its release) */
         return;
-    if (held_ms >= 700u) {             /* held: the selected track's locks gone */
-        wz_track_t *tr = sel_tr();
-        int k, i;
-        for (k = 0; k < WZ_NLOCK; k++) {
-            tr->lock_par[k] = WZ_NOLOCK;
-            for (i = 0; i < WZ_STEPS; i++)
-                tr->lock[k][i] = WZ_NOLOCK;
-        }
-        rec.state = 0;
-        app_say(wz_track_name(ui.track), "LOCKS CLEARED");
-    } else if (rec.state) {
+    ui.rec_wait = 0;
+    if (rec.state) {
         rec.state = 0;
         app_say("REC", "OFF");
     } else {
@@ -2841,6 +2835,18 @@ static void input(void)
             wz.stop_phrase = 1, wz.stop_beat = 0;
             app_say("STOP", "AT THE PHRASE'S END");
         }
+    }
+    if (ui.rec_wait && (btn >> B_REC & 1u) && now - ui.btn_at[B_REC] >= 700u) {
+        wz_track_t *tr = sel_tr();     /* REC held: the selected track's locks gone */
+        int i;
+        ui.rec_wait = 0;
+        for (k = 0; k < WZ_NLOCK; k++) {
+            tr->lock_par[k] = WZ_NOLOCK;
+            for (i = 0; i < WZ_STEPS; i++)
+                tr->lock[k][i] = WZ_NOLOCK;
+        }
+        rec.state = 0;
+        app_say(wz_track_name(ui.track), "LOCKS CLEARED");
     }
     for (k = 0; k < 4u; k++)
         if ((e = plat_enc(EN_K1 + (int)k)) != 0) {
