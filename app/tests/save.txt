@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
 # SAVE: its list of the USER slots, on the song's own slot or the first empty one (a song NEXT made: not the slot
-# PRESETS last showed); PRESETS chooses the slot, nothing taken; SAVE again saves there, held clears it; anything else
+# PRESETS last showed); PRESETS chooses the slot, nothing taken; SAVE again saves there, held clears it (while held); anything else
 # (a button, HOME too, a key, a knob: its whole turn) or 5 s of nothing closes it, nothing saved and nothing else done.
-# GLO's SAVE: tapped keeps the settings, held makes them new
+# GLO's SAVE: tapped keeps the settings, held makes them new (while held)
 wait 2500
 expect users 0
 # MIN-01 into the first empty slot: USER-1
@@ -74,12 +74,18 @@ expect saveslot 7
 tap SAVE
 wait 300
 expect users 129
-# held: USER-1 cleared (the song playing goes on)
+# held: USER-1 cleared while still down (the song playing goes on), nothing more on the release
 tap SAVE
 turn PRESET -20
 expect saveslot 0
 press SAVE
-wait 800
+wait 600
+expect saveopen 1
+expect users 129
+wait 200
+expect saveopen 0
+expect users 128
+expect named 108
 release SAVE
 wait 100
 expect saveopen 0
@@ -90,8 +96,21 @@ tap SAVE
 turn PRESET -20
 press SAVE
 wait 800
+expect saveopen 0
 release SAVE
 expect users 128
+# the press that opens the list, held long: nothing cleared, the list still open on the release (USER-8: the song's slot)
+press SAVE
+wait 1000
+expect saveopen 1
+expect saveslot 7
+expect users 128
+release SAVE
+wait 100
+expect saveopen 1
+expect users 128
+tap HOME
+expect saveopen 0
 # a song chosen with PRESETS, waiting for a move to end: SAVE's list and HOME leave it waiting (then STOP)
 turn PRESET 11
 wait 2000
@@ -125,7 +144,10 @@ wait 2500
 expect mode 0
 tap GLO
 press SAVE
-wait 800
+wait 600
+expect mode 0
+wait 200
+expect mode 1
 release SAVE
 wait 300
 expect mode 1

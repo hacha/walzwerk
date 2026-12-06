@@ -58,7 +58,7 @@ and the slot when it holds a song, and under the list a line says what SAVE does
 SAVE: CLEAR.
 
 Press SAVE again and the song as it plays is saved in that slot, written over what was there, and is then called by it
-(USER-1 to USER-8). Hold SAVE for a moment and let go while the list shows, and that slot is cleared. The song playing
+(USER-1 to USER-8). Keep SAVE held for a moment while the list shows, and that slot is cleared. The song playing
 goes on; save it again to keep it. Anything else only closes the list and saves nothing: another button (HOME too), a
 key, or any knob but PRESETS. It does nothing else. Leave the list alone for about five seconds and it closes too,
 saving nothing.
@@ -99,7 +99,7 @@ SAVE on this page keeps the settings: the mode, the AUTO settings, the arc (see 
 (SPACE and DRIVE) and the FX pages (DELAY, REVERB and MASTER), the lights, and the song to start with: the one PRESETS shows when you press SAVE. ENERGY is not kept: it is
 back at 0 at every start.
 
-Hold SAVE on this page for a moment and let go, and the settings go back to how a new FM-1 has them, now and at the
+Keep SAVE held on this page for a moment, and the settings go back to how a new FM-1 has them, now and at the
 next start: the mode FLOW, the AUTO settings, the arc (a drawn arc is forgotten), SPACE and DRIVE, the knobs of DELAY,
 REVERB and MASTER, LIGHTS LOW, and the song to start with MIN-01. The song playing and your saved songs stay as they
 are. ENERGY is not touched.

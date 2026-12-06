@@ -518,6 +518,8 @@ static struct {
                                           * phrase's end) */
     int rec_wait;                        /* REC pressed: tapped (on its release) unless held (the locks gone at once: the
                                           * chosen step's, or the track's) */
+    int save_wait;                       /* SAVE pressed on GLO or on its list (not the press that opened it): tapped
+                                          * (on its release) unless held (the slot cleared, or the settings as new) */
     int fx_wait, fx_keyed;               /* FX pressed on FX or MASTER: the other page on its release, unless a white
                                           * key went down meanwhile (the effect kept: FX held, a key) */
     int arc_col;                         /* ARC: the column chosen (a white key) */
@@ -2717,9 +2719,11 @@ static void button_down(int b)
     case B_REC:                        /* (tapped: REC, on its release; held: locks off, the frame, once held a moment) */
         ui.rec_wait = 1;
         break;
-    case B_SAVE:                       /* (GLO's, and SAVE's list's: on its release, tapped or held) */
+    case B_SAVE:                       /* (GLO's, SAVE's list's: tapped, on its release; held, the frame) */
         if (ui.page != PG_GLO && !ui.save_open)
             save_open();
+        else
+            ui.save_wait = 1;
         break;
     default:
         if (b == B_FX && PAGE_BTN[ui.page] == B_FX)   /* (on FX or MASTER: the other on its release, unless a key
@@ -2731,7 +2735,7 @@ static void button_down(int b)
     }
 }
 
-static void button_up(int b, uint32_t held_ms)
+static void button_up(int b)
 {
     if (b == B_FX) {
         if (ui.fx_wait && !ui.fx_keyed && PAGE_BTN[ui.page] == B_FX)
@@ -2752,22 +2756,19 @@ static void button_up(int b, uint32_t held_ms)
         return;
     }
     if (b == B_SAVE) {
+        int wait = ui.save_wait;       /* (held: already done, nothing on its release) */
+        ui.save_wait = 0;
         if (ui.save_fresh)             /* (the press that opened SAVE's list) */
             ui.save_fresh = 0;
-        else if (ui.save_open) {       /* SAVE's list: tapped, the song saved in the slot chosen; held, the slot cleared */
+        else if (!wait)
+            ;
+        else if (ui.save_open) {       /* SAVE's list: the song saved in the slot chosen */
             ui.save_open = 0;
-            if (held_ms >= 700u)
-                user_clear(ui.save_slot);
-            else
-                save_song(ui.save_slot);
-        } else if (ui.page == PG_GLO) {   /* GLO: tapped, the settings kept; held, the settings as new */
-            if (held_ms >= 700u)
-                settings_reset();
-            else {
-                settings_take();
-                set.preset = (uint8_t)(ui.preset >= 0 ? ui.preset : NUSER);
-                app_say("SETTINGS", plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0 ? "SAVED" : "FAILED");
-            }
+            save_song(ui.save_slot);
+        } else if (ui.page == PG_GLO) {   /* GLO: the settings kept */
+            settings_take();
+            set.preset = (uint8_t)(ui.preset >= 0 ? ui.preset : NUSER);
+            app_say("SETTINGS", plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0 ? "SAVED" : "FAILED");
         }
         return;
     }
@@ -2855,7 +2856,7 @@ static void input(void)
             if (in_eaten_b & bit)
                 in_eaten_b &= ~bit;
             else
-                button_up((int)k, now - ui.btn_at[k]);
+                button_up((int)k);
         }
     }
     ui.btn = btn;
@@ -2868,6 +2869,15 @@ static void input(void)
             wz.stop_phrase = 1, wz.stop_beat = 0;
             app_say("STOP", "AT THE PHRASE'S END");
         }
+    }
+    if (ui.save_wait && (btn >> B_SAVE & 1u) && now - ui.btn_at[B_SAVE] >= 700u) {
+        ui.save_wait = 0;              /* SAVE held: its list closed and the slot cleared; on GLO, the settings as new
+                                        * (the list closed meanwhile, off GLO: nothing) */
+        if (ui.save_open) {
+            ui.save_open = 0;
+            user_clear(ui.save_slot);
+        } else if (ui.page == PG_GLO)
+            settings_reset();
     }
     if (ui.rec_wait && (btn >> B_REC & 1u) && now - ui.btn_at[B_REC] >= 700u) {
         ui.rec_wait = 0;               /* REC held: a step chosen on a sound page, its locks of this page's values gone;
