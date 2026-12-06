@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# The sound pages (EDIT, ENV, LFO; on MIX SELECT does nothing): SELECT chooses a step (0: ALL, the track's own values)
-# and the knobs lock their values on it, from the track's value, on the lane that locks that value or the first free one (as REC's); the
+# The sound pages (EDIT, ENV, LFO, MIX): SELECT chooses a step (0: ALL, the track's own values) and the knobs lock
+# their values on it, from the track's value, on the lane that locks that value or the first free one (as REC's); the
 # track's values as they were. Four values locked: LOCKS FULL. ALL again on another page or track. REC held with a
 # step chosen takes off that step's locks of the page's values; REC tapped arms it as ever (SELECT back to ALL). The
-# white keys as on TRIG (MIX's heard); SELECT from ALL to the window's first step; ARP 2's and a drum's ARP the window
+# white keys as on TRIG (MIX's too); SELECT from ALL to the window's first step; ARP 2's and a drum's ARP the window
 wait 2500
 tap EDIT
 expect page 5
@@ -87,18 +87,13 @@ turn SELECT 2
 turn K1 1
 expect slock0 >0
 expect place0 0
-# MIX: SELECT does nothing, the knobs are the track's own (no lock)
+# MIX: LEVEL on a step
 tap SEL
 expect page 9
 turn SELECT 5
-expect sstep 0
-expect par0 40
 turn K1 -10
-expect par0 30
-expect sstep 0
-expect slock0 -1
-expect lock0 0
-expect lock1 -1
+expect slock0 >=0
+expect sstep 5
 # REC held, a step chosen: back to KICK, EDIT 1, step 3's locks of this page's values off
 turn ALGO -9
 tap EDIT
@@ -159,9 +154,11 @@ tapkey w5
 expect on5 0
 turn SELECT -5
 expect sstep 0
-# MIX: the keys heard, as ever
+# MIX: the keys as on TRIG too
 tap SEL
 expect page 9
+tapkey w1
+expect on1 1
 tapkey w1
 expect on1 0
 # LOW (four windows): TRIG's third window; EDIT's strip that window, SELECT's first notch from ALL its first step
