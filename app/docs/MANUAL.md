@@ -33,4 +33,4 @@ blended into the next. Six styles, from sparse minimal and deep hypnotic to acid
 - [Shaping the sound](en/4-sound.md) — EDIT, ENV, LFO 1 and 2, and MIX.
 - [FX](en/5-fx.md) — The effects, the delay, the reverb and MASTER.
 - [ARP](en/6-arp.md) — The notes and the rhythm of a track.
-- [Songs and GLO](en/7-songs-glo.md) — Saving and choosing songs, the GLO page, backup, and the licence.
+- [Songs and GLO](en/7-songs-glo.md) — Saving and choosing songs, the GLO page, backup, the screen on a computer, and the licence.

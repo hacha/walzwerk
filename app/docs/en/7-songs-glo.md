@@ -123,6 +123,19 @@ into another backup (run the tool without arguments to see how).
 
 ---
 
+## The screen on a computer
+
+Walzwerk can show the FM-1's screen on a computer, for showing it to others, such as in a demo. Connect the FM-1 by USB
+and, in Walzwerk's folder, run `./mirror.sh`. It opens a page in Chrome or Edge (Safari can't be used). Press Connect on
+the page. The screen and the panel then show live: the buttons and keys light up as they do on the FM-1.
+
+The music plays as usual. The screen is sent after the music, so when the screen is very busy, the picture can lag a
+moment behind. Refresh on the page asks for the whole screen again. Save PNG saves the screen as a picture.
+
+To end, close the page and press Ctrl-C where you ran `./mirror.sh`.
+
+---
+
 ## Licence
 
 Walzwerk is GPL-3.0-only. It is built on fm1-base and felucca-bsp, which come from Felucca by Leo Kuroshita, Hügelton

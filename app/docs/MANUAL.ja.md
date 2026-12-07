@@ -30,4 +30,4 @@ Walzwerk は、M-VAVE FM-1 のためのテクノのグルーヴボックスで�
 - [音を作る](ja/4-sound.md) — EDIT、ENV、LFO 1 と 2、MIX。
 - [FX](ja/5-fx.md) — エフェクト、ディレイ、リバーブ、MASTER。
 - [ARP](ja/6-arp.md) — トラックのノートとリズム。
-- [曲と GLO](ja/7-songs-glo.md) — 曲の保存と選択、GLO ページ、バックアップ、ライセンス。
+- [曲と GLO](ja/7-songs-glo.md) — 曲の保存と選択、GLO ページ、バックアップ、画面をコンピューターに映す、ライセンス。
