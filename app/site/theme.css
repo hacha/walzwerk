@@ -1,0 +1,100 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 hacha
+ * Walzwerk's site, as its screen: black, steel grey, and the heat (ember, orange, white-hot where a thing sounds), pale
+ * type. Put last in every page's <head> by app/site/theme.py, over fm1-base's paper (whatever the system's light or
+ * dark). */
+:root, :root:not([data-theme="light"]), :root[data-theme="dark"], :root[data-theme="light"] {
+  --wz-ground: #060607; --wz-sheet: #121417; --wz-rule: #2e3238; --wz-ink: #ece8e2; --wz-muted: #a7adb5;
+  --wz-steel: #464c54; --wz-ember: #b0371a; --wz-orange: #ff6e1a; --wz-hot: #fff0be;
+  --wz-orange-t: rgba(255, 110, 26, .14); --wz-on-orange: #170700;
+  --wz-heat: linear-gradient(90deg, var(--wz-ember), var(--wz-orange) 55%, var(--wz-hot));
+  /* the manual and the front page */
+  --paper: var(--wz-ground) !important; --sheet: var(--wz-sheet) !important; --rule: var(--wz-rule) !important;
+  --ink: var(--wz-ink) !important; --muted: var(--wz-muted) !important;
+  --hot: var(--wz-orange) !important; --hot-t: var(--wz-orange-t) !important; --hot-ink: var(--wz-orange) !important;
+  --cool: var(--wz-hot) !important; --cool-t: var(--wz-sheet) !important;
+  /* the installer */
+  --bg: var(--wz-ground) !important; --fg: var(--wz-ink) !important; --dim: var(--wz-muted) !important;
+  --accent: var(--wz-orange) !important; --on-accent: var(--wz-on-orange) !important; --focus: var(--wz-hot) !important;
+  --bad: #ff7d6b !important;
+  /* the emulator */
+  --ground: var(--wz-ground) !important; --card: var(--wz-sheet) !important; --teal: var(--wz-orange) !important;
+  color-scheme: dark !important;
+}
+html { background: var(--wz-ground); }
+body { font-family: "IBM Plex Sans", "Noto Sans JP", "Helvetica Neue", Arial, sans-serif; }
+:lang(ja) body, body:lang(ja) { font-family: "IBM Plex Sans", "Noto Sans JP", "Hiragino Sans", sans-serif; line-height: 1.8; }
+h1, h2, h3, .site .home, th { font-family: "Barlow Semi Condensed", "Noto Sans JP", "Helvetica Neue", Arial, sans-serif; }
+h2 .num { font-family: "Barlow Semi Condensed", ui-monospace, monospace; }
+
+/* the width follows the window; the contents beside the text when there is room */
+main, .page > .site { max-width: 60rem; }
+p, li { max-width: none; }
+.page { max-width: 80rem; margin: 0 auto; }
+
+/* the heat: the title, the rules, the header's line; the first words larger */
+main > p.lede { font-size: 1.16rem; line-height: 1.7; color: #fff; max-width: 52rem; }
+:lang(ja) main > p.lede { font-size: 1.08rem; line-height: 1.9; }
+h1 { background: var(--wz-heat); -webkit-background-clip: text; background-clip: text; color: transparent;
+     font-size: clamp(2.2rem, 5vw, 3.2rem); letter-spacing: .04em; }
+.site { border-bottom: 2px solid transparent !important; border-image: var(--wz-heat) 1; }
+.site .home { letter-spacing: .1em; text-transform: uppercase; }
+h2 { border-top: 1px solid var(--wz-rule) !important; position: relative; letter-spacing: .03em; }
+h2::before { content: ""; position: absolute; left: 0; top: -1px; width: 4.5rem; height: 2px; background: var(--wz-heat); }
+h2 .num { color: var(--wz-orange); margin-right: .55em; }
+main > h2 { font-size: clamp(1.5rem, 2.6vw, 1.9rem); margin-top: 3.2rem; padding-top: 1.1rem; }
+main > h3 { font-size: 1.2rem; margin-top: 2.2rem; }
+h3 { color: var(--wz-orange); letter-spacing: .03em; }
+h4 { color: var(--wz-hot); letter-spacing: .03em; margin: 1.6rem 0 .4rem; }
+li::marker { color: var(--wz-ember); }
+strong { color: #fff; }
+em { color: var(--wz-hot); font-style: normal; font-weight: 600; }
+a { color: var(--wz-ink); text-decoration-color: var(--wz-orange); }
+main a, header nav a { color: var(--wz-orange); }
+a:hover { background: var(--wz-orange-t); }
+.site nav a[aria-current] { color: var(--wz-hot); }
+.site nav a[hreflang] { border: 1px solid var(--wz-rule); border-radius: 3px; padding: 0 .45em; text-decoration: none; }
+.site nav a[hreflang]:hover { border-color: var(--wz-orange); }
+code { color: var(--wz-hot); background: var(--wz-sheet); }
+th { color: var(--wz-muted); border-bottom: 1px solid var(--wz-orange) !important; letter-spacing: .08em; }
+td:first-child { color: #fff; font-weight: 600; }
+tbody tr:hover td { background: rgba(255, 255, 255, .03); }
+
+/* the screen as it shows on the FM-1: its pixels, a thin frame */
+figure.shot img { width: 480px; image-rendering: pixelated; border-radius: 2px;
+                  box-shadow: 0 0 0 1px var(--wz-rule), 0 0 28px rgba(255, 110, 26, .10); }
+figcaption { max-width: 480px; color: var(--wz-muted); }
+figure.shot img[src$="screen-parts.png"] { width: 534px; box-shadow: none; }
+.figs { gap: 24px; }
+img { max-width: 100%; height: auto; }
+
+/* the contents: in the text on a narrow window, beside it on a wide one */
+nav.contents { background: var(--wz-sheet); border-radius: 6px; padding: .2rem 1.2rem .4rem; margin: 1rem 0 0; }
+nav.contents h2 { border: 0 !important; margin-top: .8rem; padding-top: 0; font-size: 1rem; color: var(--wz-muted); }
+nav.contents h2::before { display: none; }
+nav.contents li::marker { color: var(--wz-hot); }
+nav.contents a { text-decoration: none; color: var(--wz-ink); }
+nav.contents a:hover { color: var(--wz-orange); }
+aside.toc { display: none; }
+@media (min-width: 1180px) {
+  .page.has-toc { display: grid; grid-template-columns: 14rem minmax(0, 1fr); column-gap: 3rem; }
+  .page.has-toc > .site { grid-column: 1 / -1; max-width: none; width: 100%; }
+  .page.has-toc > main { grid-column: 2; margin: 0; }
+  .page.has-toc main nav.contents { display: none; }
+  aside.toc { display: block; grid-column: 1; grid-row: 2; position: sticky; top: 1.5rem; align-self: start;
+              max-height: calc(100vh - 3rem); overflow-y: auto; font-size: .9rem; }
+  aside.toc h2 { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--wz-muted); margin: 0 0 .6rem; }
+  aside.toc ol { list-style: none; padding: 0; margin: 0; border-left: 1px solid var(--wz-rule); }
+  aside.toc li { margin: 0; }
+  aside.toc a { display: block; padding: .28rem 0 .28rem .9rem; margin-left: -1px; border-left: 2px solid transparent;
+                color: var(--wz-muted); text-decoration: none; line-height: 1.35; }
+  aside.toc a:hover { color: var(--wz-ink); background: none; }
+  aside.toc a.here { color: var(--wz-ink); border-left-color: var(--wz-orange); }
+  aside.toc .n { color: var(--wz-hot); font-family: "Barlow Semi Condensed", monospace; margin-right: .5em; }
+}
+
+/* the emulator's own colours */
+.start button { background: var(--wz-orange) !important; color: var(--wz-on-orange) !important; }
+.held .btnface, .held .keyface { stroke: var(--wz-orange) !important; }
+.latched .btnface, .latched .keyface { stroke: var(--wz-ember) !important; }
+.hit:focus-visible { outline-color: var(--wz-hot) !important; box-shadow: 0 0 0 6px var(--wz-ground) !important; }

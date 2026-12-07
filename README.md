@@ -2,13 +2,14 @@
 
 ![Walzwerk](app/docs/img/screen-home.png)
 
-A techno groovebox and a generative techno player for the M-VAVE FM-1.
+A techno groovebox for the M-VAVE FM-1 that plays along with you.
 
-Eleven tracks play on a grid of sixteenth steps: a kick, a bass, percussion, a hypnotic line, chords and a held
-atmosphere. You can write every step yourself, let "the hands" arrange the song as it plays, or start AUTO PLAY and let a
-whole set of songs play out, one blended into the next. Six styles, from sparse minimal and deep hypnotic to acid, hard
-and industrial, set what the songs sound like. The manual: [app/docs/MANUAL.md](app/docs/MANUAL.md) (日本語:
-[app/docs/MANUAL.ja.md](app/docs/MANUAL.ja.md)).
+You write the parts and shape their sound, down to a single step; Walzwerk keeps the music moving: it brings parts in
+and takes them out, marks the phrases, throws effects and, if you let it, blends one song into the next for a whole
+set. How much it does is up to you, and you can step in at any moment. Eleven tracks (a kick, a bass, percussion, a
+hypnotic line, chords and a held atmosphere) and six styles, from sparse minimal and deep hypnotic to acid, hard groove
+and industrial. The manual: [app/docs/MANUAL.md](app/docs/MANUAL.md) (日本語:
+[app/docs/MANUAL.ja.md](app/docs/MANUAL.ja.md)); as a web page: `./site.sh --preview`.
 
 **Status: a first version, in development.** It is not on any firmware hub yet. It runs on the FM-1 and is tried on it
 as it grows, but expect rough edges. It reads nothing another firmware saved (projects, presets, samples), and that may
