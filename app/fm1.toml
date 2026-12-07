@@ -13,6 +13,7 @@ licence = "GPL-3.0-only"
 author = "hacha"
 usb_audio_in = true            # the music recordable over USB (as RhinoTiger)
 usb_audio_out = false
+mirror = true                  # the screen and the panel on a computer over USB, for demos (base/web/mirror)
 backup = true                  # the settings and the songs backed up and restored over USB (tools/wz_backup.py)
 backup_ext = "wzb"
 backup_holds = "the saved songs (USER-1 to USER-8) and the settings"
