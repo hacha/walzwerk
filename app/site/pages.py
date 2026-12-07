@@ -69,9 +69,10 @@ ITEM = re.compile(r"^(\s*)(\d+\.|-) (.*)$")
 
 
 def nested_lists(md):
-    """a list with a list inside (an item, then lines indented under it starting - or 1.; blank lines between items
-    allowed, as GitHub reads them): taken out of the Markdown, which base reads only flat, and made here; a mark
-    (WZLIST0..) holds its place. -> the Markdown, the lists' HTML"""
+    """a list base reads only flat, made here instead: one with a list inside (lines indented under an item, starting
+    - or 1.), or with blank lines in it (items apart, or an item of several paragraphs: a blank line, then the next
+    paragraph indented to the item's text), as GitHub reads them. A mark (WZLIST0..) holds its place in the Markdown.
+    -> the Markdown, the lists' HTML"""
     from manual_html import inline
     lines, out, made, i = md.splitlines(), [], [], 0
 
@@ -99,37 +100,55 @@ def nested_lists(md):
                 n = ITEM.match(nxt)
                 if not (nxt.startswith(" ") or (n and not n.group(1) and n.group(2)[0].isdigit() == ordered)):
                     break
+                if block and block[-1]:
+                    block.append("")
             else:
                 break
             i += 1
-        if not any(ITEM.match(b) and ITEM.match(b).group(1) for b in block):
-            out.extend(block)                       # flat: base's own
+        if "" not in block and not any(ITEM.match(b) and ITEM.match(b).group(1) for b in block):
+            out.extend(block)                       # flat and tight: base's own
             continue
         root = {"items": [], "ordered": ordered, "indent": 0, "start": None}
-        stack, last = [root], None
+        stack, live, owner, gap = [root], [], None, False    # live: (text column, item) of the items still open
         for b in block:
-            mm = ITEM.match(b)
-            if not mm:                              # a wrapped line: the item it belongs to
-                last["text"] += " " + b.strip()
+            if not b:
+                gap = True
                 continue
+            mm = ITEM.match(b)
+            if not mm:
+                col = len(b) - len(b.lstrip())
+                if gap:                             # a new paragraph: of the open item whose text starts at or before it
+                    owner = max((x for x in live if x[0] <= col), key=lambda x: x[0], default=live[-1])[1]
+                    owner["body"].append(["p", b.strip()])
+                else:                               # a wrapped line
+                    owner["body"][-1][1] += " " + b.strip()
+                gap = False
+                continue
+            gap = False
             d = len(mm.group(1))
+            live = [x for x in live if x[0] <= d]
             while len(stack) > 1 and stack[-1]["indent"] > d:
                 stack.pop()
-            if d > stack[-1]["indent"] and last is not None:
+            if d > stack[-1]["indent"] and owner is not None:
                 sub = {"items": [], "ordered": mm.group(2)[0].isdigit(), "indent": d, "start": None}
-                last["sub"] = sub
+                live[-1][1]["body"].append(["list", sub])
                 stack.append(sub)
             lst = stack[-1]
             if lst["start"] is None and lst["ordered"]:
                 lst["start"] = int(mm.group(2)[:-1])
-            last = {"text": mm.group(3), "sub": None}
-            lst["items"].append(last)
+            owner = {"body": [["p", mm.group(3)]]}
+            lst["items"].append(owner)
+            live.append((d + len(mm.group(2)) + 1, owner))
 
         def html_of(lst):
             tag = "ol" if lst["ordered"] else "ul"
             start = f' start="{lst["start"]}"' if lst["ordered"] and lst["start"] not in (None, 1) else ""
-            return f"<{tag}{start}>" + "".join(f"<li>{inline(it['text'])}" + (html_of(it["sub"]) if it["sub"] else "")
-                                               + "</li>" for it in lst["items"]) + f"</{tag}>"
+            return f"<{tag}{start}>" + "".join(f"<li>{item_html(it)}</li>" for it in lst["items"]) + f"</{tag}>"
+
+        def item_html(it):
+            paras = sum(1 for k, _ in it["body"] if k == "p")
+            return "".join((inline(v) if paras == 1 else f"<p>{inline(v)}</p>") if k == "p" else html_of(v)
+                           for k, v in it["body"])
         out += ["", f"WZLIST{len(made)}", ""]
         made.append(html_of(root))
     return "\n".join(out) + "\n", made

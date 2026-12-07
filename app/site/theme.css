@@ -29,12 +29,22 @@ h2 .num { font-family: "Barlow Semi Condensed", ui-monospace, monospace; }
 
 /* the width follows the window; the contents beside the text when there is room */
 main, .page > .site { max-width: 60rem; }
-p, li { max-width: none; }
-.page { max-width: 80rem; margin: 0 auto; }
+/* the text: a little larger on a wider window, but a line no longer than the eye takes in one sweep (about 80
+   letters, 38 Japanese characters); pictures and tables keep the column's whole width. Short paragraphs, air
+   between them. */
+main { font-size: clamp(1rem, .86rem + .32vw, 1.18rem); }
+p, li { max-width: 40em; }
+:lang(ja) p, :lang(ja) li { max-width: 38em; }
+main p { margin: 0 0 1.15em; }
+main li { margin: .55em 0; }
+main li > p { margin: 0 0 .55em; }
+main li > p:last-child { margin-bottom: 0; }
+main li > ul, main li > ol { margin: .4em 0 .2em; }
+.page { max-width: 72rem; margin: 0 auto; }
 
 /* the heat: the title, the rules, the header's line; the first words larger */
-main > p.lede { font-size: 1.16rem; line-height: 1.7; color: #fff; max-width: 52rem; }
-:lang(ja) main > p.lede { font-size: 1.08rem; line-height: 1.9; }
+main > p.lede { font-size: 1.14em; line-height: 1.7; color: #fff; max-width: 38em; }
+:lang(ja) main > p.lede { font-size: 1.07em; line-height: 1.9; max-width: 36em; }
 h1 { background: var(--wz-heat); -webkit-background-clip: text; background-clip: text; color: transparent;
      font-size: clamp(2.2rem, 5vw, 3.2rem); letter-spacing: .04em; }
 .site { border-bottom: 2px solid transparent !important; border-image: var(--wz-heat) 1; }
