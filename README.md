@@ -24,6 +24,7 @@ not be there when you go back to it: back it up first.
 ./build.sh                            # device firmware: app/build/walzwerk.fwsc
 ./install.sh                          # write it to an FM-1 connected by USB
 python3 tools/wz_backup.py backup F   # the FM-1's USER slots and settings into a file (also restore, info, copy)
+./mirror.sh [port]                    # the FM-1's screen live in Chrome or Edge over USB (port 8123 if none)
 ```
 
 The tests write WAVs into `app/build/host`. `tools/` has scripts that analyse them: `levels.py`, `balance.py`,
