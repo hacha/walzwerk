@@ -63,6 +63,24 @@ or turn any knob, to go straight on: that touch only ends it.
 The first song is the first MINIMAL song, the quietest of them all (see [Tracks and styles](#5-tracks-and-styles)), or
 the one you saved as the song to start with (see [GLO](#14-glo)).
 
+### A few things to know
+
+Walzwerk has many pages, but its controls keep a few habits everywhere. Knowing them, you can find your way on any page.
+
+- **Each button opens what its print says.** Press the same button again for its next page. OCT+ does the same, and OCT-
+  goes back a page.
+- **K1 to K4, the four knobs on the right, always turn the four values shown along the bottom of the screen.** Their
+  names change from page to page.
+- **ALGORITHM picks the track, on every page.** The black keys pick it too, KICK to ATMOS from left to right. On the FX
+  pages they mute and unmute the tracks instead, and on MIX the selected track's own key mutes and unmutes it.
+- **SELECT moves along the selected track:** to a step, or to the next sixteen steps.
+- **PRESETS always chooses a song.** Press any key to take it. (After SAVE, it chooses the USER slot to save into.)
+- **The white keys do the page's own job.** They switch steps on and off on the pages with steps, give the cues (FILL,
+  BREAK, DROP, NEXT) on HOME, and play the effects on FX.
+- **No button needs to be held with another,** except to keep an effect on (see [FX](#11-fx)).
+
+Everything else is in [Controls](#4-controls).
+
 ### Your first ten minutes
 
 1. Switch the FM-1 on and press PLAY/STOP. It starts in FLOW, where Walzwerk arranges the song as it plays (on
