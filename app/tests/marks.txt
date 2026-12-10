@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# The hands' phrase marks (FLOW, on the eighth bar of sixteen): with HANDS at 0 none; at 100 a HARD GROOVE song marks
+# The hands' phrase marks (FLOW, on the eighth bar of sixteen): with MOVES at 0 none; at 100 a HARD GROOVE song marks
 # most of them (a fill, or the low end out a beat); MANUAL plays the song as it is (none more); at 50 a HYPNOTIC song
 # marks few (small: the hats or the tops out a beat, the swept part opened). (5: GRV-03's count at 100, as it is)
 wait 2500

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 hacha
-# The hands' turns of 32 bars (FLOW, over a section's last two bars, now and then): with HANDS at 0 none; at 100 a
+# The hands' turns of 32 bars (FLOW, over a section's last two bars, now and then): with MOVES at 0 none; at 100 a
 # HARD GROOVE song turns most of its sections (the low end out a bar and the riser, all but the kick and the bass out,
 # ...) and trades two parts after; MANUAL plays the song as it is (none more); at 50 a MINIMAL song turns few. (4:
 # GRV-03's count at 100, as it is)

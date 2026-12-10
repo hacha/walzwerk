@@ -13,7 +13,7 @@
  *                     return), K3 Drive, K4 Mode (MANUAL, FLOW, AUTO). White keys 1..4: FILL, BREAK, DROP, NEXT (the
  *                     next song)
  *            2 AUTO   AUTO PLAY's set: K1 Length (30, 45, 60, 90, 120 min, endless; turned in a set, from the next
- *                     bar), K2 Seed (0: a new one each time), K3 Hands (how often the hands play the effects, in FLOW
+ *                     bar), K2 Seed (0: a new one each time), K3 Moves (how often the hands play the effects, in FLOW
  *                     too), K4 Mode. The set's song and style, its time (m:ss / its length; endless h:mm:ss), its arc
  *                     hot where it has gone, and its songs so far (endless: the hour now in)
  *            3 AUTO ARC  AUTO PLAY's arc in sixteen columns (each a sixteenth of the set; endless, of an hour),
@@ -865,7 +865,7 @@ static const char *knob_label(int page, int k)
 {
     static const char *const DRUM[4] = {"NEW", "DENSITY", "ACCENT", "VARY"};
     static const char *const L[NPAGE][4] = {
-        {"ENERGY", "SPACE", "DRIVE", "MODE"}, {"LENGTH", "SEED", "HANDS", "MODE"},
+        {"ENERGY", "SPACE", "DRIVE", "MODE"}, {"LENGTH", "SEED", "MOVES", "MODE"},
         {"LENGTH", "ROTATE", "LATE", "SWING"}, {"VELOCITY", "CHANCE", "RATCHET", "NOTE"},
         {0}, {0}, {0}, {"ATTACK", "DECAY", "", "TARGET"}, {0}, {0},
         {"TIME", "FEEDBACK", "TONE", "WIDTH"}, {"ROOT", "SCALE", "NEW", "RANGE"}, {"TEMPO", "BPM", "LIGHTS", "SWING"},
@@ -2559,7 +2559,7 @@ static void key_down(uint32_t key, int vel)
                                                                             * the tracks muted and back; MIX: the
                                                                             * selected one's (a key selects) */
             wz.mute ^= 1u << b;
-            app_say(wz_track_name(b), wz.mute >> b & 1u ? "MUTED" : wz_st.amute >> b & 1u ? "ON, HANDS HAVE IT OUT" : "ON");
+            app_say(wz_track_name(b), wz.mute >> b & 1u ? "MUTED" : wz_st.amute >> b & 1u ? "ON, WALZWERK HAS IT OUT" : "ON");
         } else {
             select_track(b);
             app_say("TRACK", wz_track_name(b));
@@ -6041,7 +6041,7 @@ int app_expect(const char *what, int *got)
         *got = wz_turns(0);
     else if (!strcmp(what, "trades"))     /* the parts traded at them */
         *got = wz_turns(1);
-    else if (!strcmp(what, "hands"))      /* AUTO's HANDS */
+    else if (!strcmp(what, "hands"))      /* AUTO's MOVES */
         *got = wz.auto_fx;
     else if (!strcmp(what, "bpm10"))      /* the tempo asked for, x10 */
         *got = (int)(wz.bpm * 10.0f + 0.5f);

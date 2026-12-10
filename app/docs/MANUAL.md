@@ -343,7 +343,7 @@ set begins at that point.
 Turn MODE to anything else and the set ends; the music keeps playing in that mode. PLAY/STOP stops the set too, and the
 next PLAY/STOP starts a new one.
 
-![The AUTO page during a set: the header GRV-N4, AUTO and 133; the top line SONG 5 HARD GROOVE and 24:00 / 60:00; sixteen columns rising to a peak about two thirds along and then falling, those already played glowing orange and a line at now; under them a strip with a mark where each of the five songs began, the fifth in orange, and 0:00 and 60:00 at the ends; the knobs Length 60 MIN, Seed NEW 585, Hands 50 and Mode AUTO](img/screen-auto.png "AUTO")
+![The AUTO page during a set: the header GRV-N4, AUTO and 133; the top line SONG 5 HARD GROOVE and 24:00 / 60:00; sixteen columns rising to a peak about two thirds along and then falling, those already played glowing orange and a line at now; under them a strip with a mark where each of the five songs began, the fifth in orange, and 0:00 and 60:00 at the ends; the knobs Length 60 MIN, Seed NEW 585, Moves 50 and Mode AUTO](img/screen-auto.png "AUTO")
 
 The top line is the same as on AUTO ARC: the song's number in the set and its style (while it blends into the next, SONG
 1 > 2 and the next one's style), and on the right the time played and the length of the set (12:34 / 60:00, say; with
@@ -363,7 +363,7 @@ screen](#3-the-screen)).
   ENDLESS, the set simply goes on.
 - **K2 SEED.** NEW plays a different set each time; while it plays, the knob shows its number (NEW 27, say). A number
   plays the same set again, if it starts from the same song. It counts from the next set you start.
-- **K3 HANDS.** How much Walzwerk does by itself in FLOW and AUTO: how often it plays effects, marks phrases and makes
+- **K3 MOVES.** How much Walzwerk does by itself in FLOW and AUTO: how often it plays effects, marks phrases and makes
   the bigger change every 32 bars (see [HOME and the modes](#6-home-and-the-modes)), 0 to 100 (default 50; at 0 none of
   them). See [FX](#11-fx).
 - **K4 MODE.** As on HOME.
@@ -828,7 +828,7 @@ and how many (FX 2). Stopping the music takes them all off.
 On the FX pages the black keys mute and unmute the tracks. The strip under the effects shows them: a track you muted is
 dark, and a track Walzwerk keeps out for now is grey.
 
-In FLOW and AUTO Walzwerk sometimes plays some of the effects itself, as often as HANDS on the AUTO page says (see
+In FLOW and AUTO Walzwerk sometimes plays some of the effects itself, as often as MOVES on the AUTO page says (see
 [AUTO PLAY](#7-auto-play)), and their keys light:
 
 | Effect | When Walzwerk plays it |

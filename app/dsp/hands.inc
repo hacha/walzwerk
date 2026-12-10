@@ -569,9 +569,9 @@ static void hand_fx_off(void);
 
 /* the phrases marked: on the eighth bar of sixteen (the sixteenth has its fill and the hands' effects), now and then a
  * small mark on the last beat, so that the eight bars are heard; how often and which by the style (the quiet ones
- * seldom and small), times HANDS (50 as here, 0 none); none in a move (its parts change at each phrase already) */
+ * seldom and small), times MOVES (50 as here, 0 none); none in a move (its parts change at each phrase already) */
 enum { MK_NONE, MK_FILL, MK_KICK, MK_HATS, MK_TOPS, MK_LIFT, MK_THROW };
-static const uint8_t MARK_P[WZ_NSTYLE] = {25, 40, 70, 60, 50, 30};   /* (HYP DEEP GRV IND ACID MIN, at HANDS 50) */
+static const uint8_t MARK_P[WZ_NSTYLE] = {25, 40, 70, 60, 50, 30};   /* (HYP DEEP GRV IND ACID MIN, at MOVES 50) */
 static const uint8_t MARK_K[WZ_NSTYLE][4] = {   /* (one of four) */
     {MK_HATS, MK_HATS, MK_LIFT, MK_TOPS},   /* HYPNOTIC: the hats or the tops out a beat, the swept part opened */
     {MK_HATS, MK_THROW, MK_HATS, MK_THROW},   /* DEEP: the hats out a beat, the chord thrown into the echo */
@@ -634,7 +634,7 @@ static int mark_part(int a, int b)
 
 /* the sections turned: at the end of thirty-two bars, now and then, something bigger than a phrase's fill or mark,
  * over its last two bars (the hands' own effects silent under it), and the next section a little other: two parts
- * traded, the one out comes in and one playing goes, for its 32 bars. How often and which by the style, times HANDS;
+ * traded, the one out comes in and one playing goes, for its 32 bars. How often and which by the style, times MOVES;
  * none in a move, the intro, the outro, by a break or the set's end. Its draws its own (not rnd(): no turn drawn, the
  * song as it was) */
 enum { TN_NONE, TN_DROP, TN_STRIP, TN_WASH, TN_OPEN };
@@ -642,7 +642,7 @@ enum { TN_NONE, TN_DROP, TN_STRIP, TN_WASH, TN_OPEN };
  *   STRIP  all but the kick and the bass (and the air) out over both bars
  *   WASH   the low end out over the last bar in the reverb's wash, the chord thrown into the echo on its last beat
  *   OPEN   the swept part (ACID: the line) opened over both bars, the riser with it; shut at once at the turn */
-static const uint8_t TURN_P[WZ_NSTYLE] = {35, 35, 55, 55, 50, 30};   /* (HYP DEEP GRV IND ACID MIN, at HANDS 50) */
+static const uint8_t TURN_P[WZ_NSTYLE] = {35, 35, 55, 55, 50, 30};   /* (HYP DEEP GRV IND ACID MIN, at MOVES 50) */
 static const uint8_t TURN_K[WZ_NSTYLE][4] = {   /* (one of four) */
     {TN_STRIP, TN_STRIP, TN_OPEN, TN_DROP},   /* HYPNOTIC */
     {TN_WASH, TN_WASH, TN_STRIP, TN_OPEN},   /* DEEP */
@@ -764,7 +764,7 @@ static void turn_end(void)
 #endif
 }
 
-/* the effects the hands play now and then (AUTO's HANDS, auto_fx: how often, in FLOW too) */
+/* the effects the hands play now and then (AUTO's MOVES, auto_fx: how often, in FLOW too) */
 static void hand_fx(void)
 {
     int often = wz.auto_fx;

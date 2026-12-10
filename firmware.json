@@ -4,8 +4,8 @@
   "name": "Walzwerk",
   "author": "hacha",
   "license": "GPL-3.0-only",
-  "tagline": "A techno groovebox and a generative techno player for the FM-1",
-  "description": "Walzwerk is a techno groovebox for the M-VAVE FM-1: eleven tracks of synthesized drums, bass, a hypnotic line, chords and air on a step sequencer with per-step locks, in six styles from sparse minimal and deep hypnotic to acid, hard groove and industrial. Write every step yourself, let the hands arrange the song as it plays, or start AUTO PLAY for a DJ-like set of songs blended one into the next.",
+  "tagline": "A techno groovebox for the FM-1 that plays along with you",
+  "description": "Walzwerk is a techno groovebox for the M-VAVE FM-1 that plays along with you: eleven tracks of synthesized drums, bass, a hypnotic line, chords and air on a step sequencer with per-step locks, in six styles from sparse minimal and deep hypnotic to acid, hard groove and industrial. You write the parts and shape their sound; Walzwerk keeps the music moving, bringing parts in and out, marking the phrases and throwing effects, and can carry on into a DJ-like set of songs blended one into the next. How much it does is up to you, and you can step in at any moment.",
   "tags": ["groovebox", "sequencer", "drum-machine", "generative"],
   "screenshot": "app/docs/img/screen-home.png",
   "hardware": {
