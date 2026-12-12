@@ -356,8 +356,8 @@ On every page, a thin line along the very top of the screen shows how far the se
 screen](#3-the-screen)).
 
 - **K1 LENGTH.** The set lasts 30 MIN, 45 MIN, 60 MIN, 90 MIN or 120 MIN, or goes on without end (ENDLESS). It works
-  while a set plays, too: the change takes effect at once, and the arc is stretched or squeezed from where the set is to
-  the new end.
+  while a set plays, too: the change takes effect from the next bar, and the arc is stretched or squeezed from where
+  the set is to the new end.
 
   If you turn it shorter than the time already played, the song playing becomes the last one and plays out. Turned to
   ENDLESS, the set simply goes on.
@@ -816,7 +816,7 @@ and how many (FX 2). Stopping the music takes them all off.
 | FILTER | LP, HP | Filter the whole mix over a bar: LP darkens it, HP thins it. |
 | | FLANGER | A jet-like whoosh over the whole mix, up and back down over two bars. |
 | | LOW CUT | Takes the lows away. |
-| SPACE | THROW | Sends everything into the delay, which rings on for a bar after you let go. |
+| SPACE | THROW | Sends everything but the kick and the bass into the delay, which rings on for a bar after you let go. |
 | | WASH | Sends everything but the kick and the bass into a longer reverb, swelling in over a beat. |
 | | DUB | Sends the parts (not the kick, the bass or the closed hat) into the delay, which spirals, darker and swaying, as loud as THROW's, and rings on for a bar after you let go. |
 | | FREEZE | Catches the mix in the reverb and holds it. |
@@ -1117,7 +1117,7 @@ AGAIN SOON; save again a moment later.
 
 To put a backup back, stop the music and run `python3 tools/wz_backup.py restore FILE`. The FM-1 asks RESTORE FROM USB?
 on its screen: press SEL, and all eight USER slots and the settings become the backup's (a slot that was empty in the
-backup is emptied); press HOME, and nothing changes.
+backup is emptied); press HOME, or neither for a minute, and nothing changes.
 
 The song playing stays as it is. If the music is playing, the FM-1 says STOP FIRST and nothing changes.
 

@@ -7,10 +7,14 @@
   "tagline": "A techno groovebox for the FM-1 that plays along with you",
   "description": "Walzwerk is a techno groovebox for the M-VAVE FM-1 that plays along with you: eleven tracks of synthesized drums, bass, a hypnotic line, chords and air on a step sequencer with per-step locks, in six styles from sparse minimal and deep hypnotic to acid, hard groove and industrial. You write the parts and shape their sound; Walzwerk keeps the music moving, bringing parts in and out, marking the phrases and throwing effects, and can carry on into a DJ-like set of songs blended one into the next. How much it does is up to you, and you can step in at any moment.",
   "tags": ["groovebox", "sequencer", "drum-machine", "generative"],
+  "install": "https://hacha.github.io/walzwerk/install/",
+  "site": "https://hacha.github.io/walzwerk/",
+  "source": "https://github.com/hacha/walzwerk",
   "screenshot": "app/docs/img/screen-home.png",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
     "features": ["usb-audio-in", "second-core", "velocity", "pressure", "screen-reader", "screen-mirror", "backup"]
-  }
+  },
+  "credits": "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Started from fm1-base's template by Charles Vestal."
 }

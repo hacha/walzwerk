@@ -11,9 +11,17 @@ hypnotic line, chords and a held atmosphere) and six styles, from sparse minimal
 and industrial. The manual: [app/docs/MANUAL.md](app/docs/MANUAL.md) (日本語:
 [app/docs/MANUAL.ja.md](app/docs/MANUAL.ja.md)); as a web page: `./site.sh --preview`.
 
-**Status: a first version, in development.** It is not on any firmware hub yet. It runs on the FM-1 and is tried on it
-as it grows, but expect rough edges. It reads nothing another firmware saved (projects, presets, samples), and that may
-not be there when you go back to it: back it up first.
+**Version 1.0.** It reads nothing another firmware saved (projects, presets, samples), and that may not be there
+when you go back to it: back it up first.
+
+## Get it
+
+- Download: the package (`walzwerk-X.Y.fwsc`) is on [GitHub Releases](https://github.com/hacha/walzwerk/releases).
+  It is built there from this source, and signed so that you can check it.
+- The web page, with the manual and an emulator to try it in the browser: https://hacha.github.io/walzwerk/
+- Install: connect the FM-1 by USB and open the install page, https://hacha.github.io/walzwerk/install/, in Chrome or
+  Edge. It writes the package for you. From a clone, `./install.sh` does the same.
+- Back up your songs and settings before you install (`tools/wz_backup.py`, below).
 
 ## Build
 
@@ -35,8 +43,8 @@ The host's own commands (`dump`, `gen`, `wild`, `lockall`, `cpu`, `splash`) and 
 
 ## Licence
 
-GPL-3.0-only (see LICENSE). Built on [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal
-(MPL-2.0; the app started from its template app) and felucca-bsp, from
-[Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita, Hügelton Instruments. See `base/LICENSING.md` and
-`base/CREDITS.md`. "M-VAVE" and "FM-1" are trademarks of their owners; Walzwerk is independent firmware, not affiliated
-with or endorsed by them.
+GPL-3.0-only (see LICENSE; LICENSING.md says what is under which licence). Built on
+[fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal (MPL-2.0; the app started from its template
+app) and felucca-bsp, from [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita, Hügelton Instruments. See
+`base/LICENSING.md` and `base/CREDITS.md`. "M-VAVE" and "FM-1" are trademarks of their owners; Walzwerk is independent
+firmware, not affiliated with or endorsed by them.

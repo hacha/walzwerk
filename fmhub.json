@@ -1,0 +1,9 @@
+{
+  "what": "A techno groovebox with eleven tracks: drums, bass, a hypnotic line, chords and air, on a step sequencer in six styles. You write the parts and shape their sound. It keeps the music moving, and can blend songs into a whole set. You can step in at any moment.",
+  "author": "hacha",
+  "kinds": ["synth"],
+  "play": "https://hacha.github.io/walzwerk/emu/",
+  "cheat": "https://hacha.github.io/walzwerk/manual/",
+  "image": "app/docs/img/screen-home.png",
+  "color": "#ff6e1a"
+}
