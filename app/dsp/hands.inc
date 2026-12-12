@@ -935,6 +935,13 @@ static void hands_bar(void)
 {
     int mode = wz.mode, t;
     float tto = 0.0f;                  /* where the hands carry the tempo this bar (0: they don't) */
+    if (mode == MODE_AUTO && H.set_on &&
+        ((H.ending && H.song_bar >= H.song_len) || (H.len_s && H.set_s >= (float)H.len_s + 300.0f))) {
+        set_ended = 1;
+        wz.playing = 0;                /* the set's end, where the next bar would begin: the last one played whole (the
+                                        * echo and the reverb ring on) */
+        return;
+    }
     if (H.bar == 0u)                   /* PLAY: the song from its start */
         song_plan(wz_src[T_KICK] & 1, 0);
     if (wz.cue) {
@@ -1080,10 +1087,6 @@ static void hands_bar(void)
             H.set_s += 16.0f * sp16 * (1.0f / WZ_SR);
             wz_st.set_sec = (uint32_t)H.set_s;
             wz_st.set_pos = set_place();
-        }
-        if (H.set_on && ((H.ending && H.song_bar >= H.song_len) || (H.len_s && H.set_s >= (float)H.len_s + 300.0f))) {
-            set_ended = 1;
-            wz.playing = 0;            /* the set's end (the echo and the reverb ring on) */
         }
     }
     if (mode == MODE_HAND && song_ready && !H.moving && (H.bar % 4u) == 0u) {

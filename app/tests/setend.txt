@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 hacha
+# AUTO PLAY's set ending by itself: its last bar plays whole (the last sixteenth played is the bar's last, e16b 15)
+# and nothing of the bar after it sounds (before: the last bar cut to its first step, a lone kick)
+wait 2500
+turn K4 1
+expect mode 2
+tap HOME
+turn K1 -2
+expect autolen 0
+tap PLAY
+wait 1700000
+expect playing 1
+wait 460000
+expect playing 0
+expect e16b 15
+expect nonfinite 0

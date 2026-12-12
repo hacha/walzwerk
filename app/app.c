@@ -6035,6 +6035,8 @@ int app_expect(const char *what, int *got)
         *got = wz_st.section;
     else if (!strcmp(what, "e16q"))       /* the sixteenth the steps play, in its beat (0..3; REPEAT 3/16: never 3) */
         *got = (int)(wz_st.e16 & 3u);
+    else if (!strcmp(what, "e16b"))       /* the sixteenth the steps play, in its bar (0..15) */
+        *got = (int)(wz_st.e16 & 15u);
     else if (!strcmp(what, "marks"))      /* the hands' phrase marks so far */
         *got = wz_marks();
     else if (!strcmp(what, "turns"))      /* the hands' turns of 32 bars so far */

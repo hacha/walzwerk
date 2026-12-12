@@ -549,6 +549,8 @@ static void sequence(uint32_t n)
                 pos16 -= sp16;
                 if ((s16 & 15u) == 0u)
                     hands_bar();
+                if (!wz.playing)       /* the set's end: before the bar's first sixteenth sounds, as STOP's */
+                    break;
                 step(s * CR);
                 s16++;
             }
