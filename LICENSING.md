@@ -5,7 +5,7 @@ Walzwerk as a whole is distributed under **GPL-3.0-only** (LICENSE). Its parts k
 | Part | From | Licence |
 | --- | --- | --- |
 | `app/app.c`, `app/app.h`, `app/dsp/` (`wz.c`, `wz.h`, `gen.c`, `hands.inc`, `voices.inc`), `app/words.tsv`, `app/tests/`, `tools/`, `mirror.sh`, `serve.sh`, `site.sh`, `install.sh`, `test.sh` | Walzwerk, by hacha | GPL-3.0-only |
-| `app/docs/` (the manuals and their screenshots), `app/site/` (the site's colours `theme.css` and `theme.py`, `pages.py`), `app/fm1.toml`, `fmhub.json`, `firmware.json`, `PROGRESS.md`, `README.md` | Walzwerk, by hacha | GPL-3.0-only |
+| `app/docs/` (the manuals and their screenshots), `app/site/` (the site's colours `theme.css` and `theme.py`, `pages.py`), `app/fm1.toml`, `fmhub.json`, `firmware.json`, `README.md` | Walzwerk, by hacha | GPL-3.0-only |
 | `build.sh` | [AMB-1](https://github.com/charlesvestal/fm1-amb)'s by Charles Vestal, its name changed | MPL-2.0 |
 | `.github/workflows/release.yml` | [fm1-base](https://github.com/charlesvestal/fm1-base)'s template by Charles Vestal (after X0X's and Melodee's), filled in | MPL-2.0 |
 | `base/` (submodule) | [a fork of fm1-base](https://github.com/hacha/fm1-base) (branch `rhinotiger`): fm1-base by Charles Vestal plus one change ("MASTER read before the audio starts"), on felucca-bsp from [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita | MPL-2.0 |

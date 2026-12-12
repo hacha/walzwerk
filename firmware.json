@@ -10,7 +10,7 @@
   "install": "https://hacha.github.io/walzwerk/install/",
   "site": "https://hacha.github.io/walzwerk/",
   "source": "https://github.com/hacha/walzwerk",
-  "screenshot": "app/docs/img/screen-home.png",
+  "screenshot": "app/docs/img/screen-start.png",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],

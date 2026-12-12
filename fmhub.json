@@ -4,6 +4,6 @@
   "kinds": ["synth"],
   "play": "https://hacha.github.io/walzwerk/emu/",
   "cheat": "https://hacha.github.io/walzwerk/manual/",
-  "image": "app/docs/img/screen-home.png",
+  "image": "app/docs/img/screen-start.png",
   "color": "#ff6e1a"
 }

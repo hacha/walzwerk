@@ -24,4 +24,4 @@ description = "Walzwerk is a techno groovebox for the M-VAVE FM-1 that plays alo
 tags = ["groovebox", "sequencer", "drum-machine", "generative"]
 install = "https://hacha.github.io/walzwerk/install/"
 site = "https://hacha.github.io/walzwerk/"
-screenshot = "app/docs/img/screen-home.png"
+screenshot = "app/docs/img/screen-start.png"

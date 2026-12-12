@@ -1,6 +1,6 @@
 # Walzwerk
 
-![Walzwerk](app/docs/img/screen-home.png)
+![Walzwerk](app/docs/img/screen-start.png)
 
 A techno groovebox for the M-VAVE FM-1 that plays along with you.
 
