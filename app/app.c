@@ -1137,8 +1137,12 @@ static void arp_new(void)
     int i, n = tr->len ? tr->len : 16, nn = 2 + (int)(arp_rnd() % 3u), pool[4];
     wz_scale_notes(sel_song()->scale, sc);
     pool[0] = 0;
-    for (i = 1; i < nn; i++)
-        pool[i] = sc[arp_rnd() % 7u] + 12 * (int)(arp_rnd() % (uint32_t)(ui.arp_range + 1)) - (ui.arp_range ? 12 : 0);
+    for (i = 1; i < nn; i++) {
+        /* the draws are taken in order, left to right, so every compiler makes the same songs */
+        const int8_t note = sc[arp_rnd() % 7u];
+        const uint32_t oct = arp_rnd() % (uint32_t)(ui.arp_range + 1);
+        pool[i] = note + 12 * (int)oct - (ui.arp_range ? 12 : 0);
+    }
     for (i = 0; i < n; i++)
         tr->step[i].note = (int8_t)pool[arp_rnd() % 100u < 55u ? 0 : arp_rnd() % (uint32_t)nn];
     wz_touched(ui.track);

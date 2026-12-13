@@ -155,8 +155,12 @@ static void kick(wz_track_t *tr, int style, int root)
         jit(tr, P_E0, 42, 55), jit(tr, P_E1, 30, 45), jit(tr, P_E2, 38, 55), jit(tr, P_E3, 15, 28);
         jit(tr, P_E4, 5, 15), jit(tr, P_E5, 20, 40), jit(tr, P_E6, 45, 60), set(tr, P_E7, 0);
         jit(tr, P_DEC, 32, 44), jit(tr, P_MOD, 55, 68), jit(tr, P_MTIME, 20, 30);
-        if (pc(45))
-            hit(tr, pc(50) ? 3 : 11, rn(40, 60));   /* a ghost before the backbeat */
+        if (pc(45)) {
+            /* the draws are taken in order, left to right, so every compiler makes the same songs */
+            const int hs = pc(50) ? 3 : 11;
+            const int hv = rn(40, 60);
+            hit(tr, hs, hv);   /* a ghost before the backbeat */
+        }
         break;
     case ST_ACID:                      /* (punchy and dry: the line over it) */
         jit(tr, P_E0, 36, 48), jit(tr, P_E1, 25, 40), jit(tr, P_E2, 35, 50), jit(tr, P_E3, 12, 25);
@@ -228,7 +232,11 @@ static void low(wz_track_t *tr, int style, const int8_t sc[7])
     case ST_MINIMAL: {                 /* a short bounce between the kicks: three to five notes off the beat (the odd
                                         * sixteenths rather), one a pickup into a beat; a ghost or two left to chance */
         int n = rn(3, 5), got = 1, tries, g = rn(1, 2);
-        hit(tr, 3 + 4 * rn(0, 3), rn(90, 112));
+        {
+            const int hs = 3 + 4 * rn(0, 3);
+            const int hv = rn(90, 112);
+            hit(tr, hs, hv);
+        }
         for (tries = 0; got < n && tries < 100; tries++) {
             int j = rn(1, 15);
             if ((j & 3) == 0 || on(tr, j) || (!(j & 1) && pc(50)))
@@ -435,7 +443,12 @@ static void hats(wz_track_t *hat, wz_track_t *open, wz_track_t *ride, int style)
             for (i = 0; i < 16; i++)
                 hat->lock[k][i] = (style == ST_DEEP || style == ST_MINIMAL ? (i & 3) == 2 : (i & 3) == 3) && pc(35) ?   /* (DEEP's and MINIMAL's hats: the offbeats) */ (uint8_t)(hat->par[P_DEC] + rn(12, 25)) : WZ_NOLOCK;
     }
-    lfo(hat, rn(5, 7), pc(50) ? LS_SINE : LS_TRI, LD_TONE, rn(10, 25));
+    {
+        const int a = rn(5, 7);
+        const int sh = pc(50) ? LS_SINE : LS_TRI;
+        const int d = rn(10, 25);
+        lfo(hat, a, sh, LD_TONE, d);
+    }
 }
 
 static void tom(wz_track_t *tr, int style, const int8_t sc[7], int root)
@@ -447,7 +460,9 @@ static void tom(wz_track_t *tr, int style, const int8_t sc[7], int root)
     case ST_GROOVE: {                  /* the hard groove's: a rolling euclid off the kick, its accents rising and
                                         * falling (never loud on the open hat's offbeat), low-passed, a few notes */
         static const uint8_t CONTOUR[4] = {100, 80, 84, 62};
-        uint64_t m = euclid(pc(50) ? 7 : 9, 16, rn(0, 3));
+        const int ek = pc(50) ? 7 : 9;
+        const int er = rn(0, 3);
+        uint64_t m = euclid(ek, 16, er);
         int n = 0;
         for (i = 0; i < 16; i++)
             if ((m >> (uint32_t)i & 1u) && (i & 3)) {
@@ -460,7 +475,11 @@ static void tom(wz_track_t *tr, int style, const int8_t sc[7], int root)
         break;
     }
     case ST_INDUSTRIAL:
-        mask(tr, euclid(pc(50) ? 3 : 5, 16, rn(1, 3)), 16, 100);
+        {
+            const int ek = pc(50) ? 3 : 5;
+            const int er = rn(1, 3);
+            mask(tr, euclid(ek, 16, er), 16, 100);
+        }
         for (i = 0; i < 16; i++)
             tr->step[i].note = (int8_t)(pc(50) ? 0 : 5);
         jit(tr, P_E0, 30, 50), jit(tr, P_E3, 40, 70), jit(tr, P_E7, 10, 35), jit(tr, P_E4, 50, 75);
@@ -481,7 +500,11 @@ static void tom(wz_track_t *tr, int style, const int8_t sc[7], int root)
                                         * notes, some left to chance */
         static const uint8_t TL[4] = {12, 14, 10, 16};
         tr->len = TL[rn(0, 3)];
-        mask(tr, euclid(rn(3, 5), tr->len, rn(1, 3)), tr->len, 90);
+        {
+            const int ek = rn(3, 5);
+            const int er = rn(1, 3);
+            mask(tr, euclid(ek, tr->len, er), tr->len, 90);
+        }
         for (i = 0; i < tr->len; i++) {
             tr->step[i].note = (int8_t)(pc(60) ? 0 : pc(50) ? degree(sc, 4) : degree(sc, 2));
             if (on(tr, i) && pc(30))
@@ -542,7 +565,11 @@ static void metal(wz_track_t *tr, int style, const int8_t sc[7])
     case ST_MINIMAL: {                 /* ticks: a loop of an odd length, very short, high and quiet */
         static const uint8_t TL[4] = {7, 11, 13, 9};
         tr->len = TL[rn(0, 3)];
-        mask(tr, euclid(rn(2, 3), tr->len, rn(1, 3)), tr->len, 85);
+        {
+            const int ek = rn(2, 3);
+            const int er = rn(1, 3);
+            mask(tr, euclid(ek, tr->len, er), tr->len, 85);
+        }
         for (i = 0; i < tr->len; i++) {
             if (on(tr, i) && pc(25))
                 tr->step[i].chance = (uint8_t)rn(50, 80);
@@ -641,7 +668,10 @@ static void acid_line(wz_track_t *tr, const int8_t sc[7])
             tr->lock[k][i] = on(tr, i) && tr->step[i].v >= (WZ_ON | 100) ? (uint8_t)rn(70, 90) : WZ_NOLOCK;
     jit(tr, P_ECHO, 10, 25), jit(tr, P_REVERB, 5, 15), set(tr, P_LEVEL, 40);   /* (long notes: as loud as the
                                                                                   * short ones were) */
-    lfo(tr, 8, pc(50) ? LS_SINE : LS_TRI, LD_TONE, rn(25, 40));
+    {
+        const int sh = pc(50) ? LS_SINE : LS_TRI;
+        lfo(tr, 8, sh, LD_TONE, rn(25, 40));
+    }
 }
 
 /* MINIMAL's line: a few short high notes far apart, into the echo, a length of its own against the bar (or none) */
@@ -665,7 +695,10 @@ static void blips(wz_track_t *tr, const int8_t sc[7])
     jit(tr, P_E4, 10, 30), jit(tr, P_E5, 55, 70), jit(tr, P_E6, 20, 40), set(tr, P_E7, 0);
     jit(tr, P_DEC, 8, 18), jit(tr, P_MOD, 20, 40), jit(tr, P_MTIME, 8, 18);
     jit(tr, P_ECHO, 40, 60), jit(tr, P_REVERB, 15, 30), set(tr, P_LEVEL, 75);   /* (few and short: louder) */
-    lfo(tr, rn(6, 8), LS_SINE, LD_TONE, rn(15, 30));
+    {
+        const int a = rn(6, 8);
+        lfo(tr, a, LS_SINE, LD_TONE, rn(15, 30));
+    }
 }
 
 /* the hypnotic line: a few notes of the scale, sixteenths with holes, a length that turns against the bar */
@@ -709,18 +742,29 @@ static void loop(wz_track_t *tr, int style, const int8_t sc[7])
         jit(tr, P_E0, 0, 40), jit(tr, P_E1, 22, 40), jit(tr, P_E2, 40, 60), jit(tr, P_E3, 15, 40);
         jit(tr, P_E6, 40, 70), jit(tr, P_DEC, 18, 35), jit(tr, P_MOD, 35, 60), jit(tr, P_MTIME, 20, 40);
         jit(tr, P_ECHO, 30, 55), jit(tr, P_REVERB, 15, 35);
-        lfo(tr, rn(6, 8), pc(50) ? LS_SINE : LS_TRI, LD_TONE, rn(25, 45));
+        {
+            const int a = rn(6, 8);
+            const int sh = pc(50) ? LS_SINE : LS_TRI;
+            const int d = rn(25, 45);
+            lfo(tr, a, sh, LD_TONE, d);
+        }
         break;
     case ST_INDUSTRIAL:
         jit(tr, P_E0, 0, 30), jit(tr, P_E1, 25, 40), jit(tr, P_E2, 40, 65), jit(tr, P_E3, 50, 80);
         jit(tr, P_E5, 26, 30), jit(tr, P_DEC, 15, 28), jit(tr, P_MOD, 40, 65);   /* (OCTAVE: not down
                                                                                   * into the bass's) */
-        lfo(tr, rn(5, 7), LS_SINE, LD_TONE, rn(20, 35));
+        {
+            const int a = rn(5, 7);
+            lfo(tr, a, LS_SINE, LD_TONE, rn(20, 35));
+        }
         break;
     default:
         jit(tr, P_E0, 40, 80), jit(tr, P_E1, 25, 40), jit(tr, P_E2, 30, 50), jit(tr, P_DEC, 15, 30);
         jit(tr, P_ECHO, 30, 50);
-        lfo(tr, rn(6, 8), LS_SINE, LD_TONE, rn(20, 35));
+        {
+            const int a = rn(6, 8);
+            lfo(tr, a, LS_SINE, LD_TONE, rn(20, 35));
+        }
         break;
     }
     if (pc(50)) {                      /* the steps that open further */
@@ -741,7 +785,11 @@ static void stab(wz_track_t *tr, int style, const int8_t sc[7])
                                         * (the same chord on the fourth, the third or the seventh below) */
         if (pc(65))
             tr->len = 32;
-        mask(tr, DUB[rn(0, 4)] | (tr->len == 32 ? (uint64_t)DUB[rn(0, 4)] << 16 : 0u), tr->len, 100);
+        {
+            const uint64_t lo = DUB[rn(0, 4)];
+            const uint64_t hi = tr->len == 32 ? (uint64_t)DUB[rn(0, 4)] << 16 : 0u;
+            mask(tr, lo | hi, tr->len, 100);
+        }
         if (tr->len == 32 && pc(70)) {
             int r = rn(0, 2), mv = r == 0 ? degree(sc, 3) : r == 1 ? degree(sc, 2) : degree(sc, 6) - 12, i;
             for (i = 16; i < 32; i++)
@@ -749,7 +797,10 @@ static void stab(wz_track_t *tr, int style, const int8_t sc[7])
         }
         jit(tr, P_E0, 0, 40), jit(tr, P_E1, 25, 42), jit(tr, P_E2, 20, 45), jit(tr, P_DEC, 25, 45);
         jit(tr, P_MOD, 30, 50), jit(tr, P_ECHO, 50, 70), jit(tr, P_REVERB, 40, 60);
-        lfo(tr, rn(6, 8), LS_SINE, LD_TONE, rn(20, 40));
+        {
+            const int a = rn(6, 8);
+            lfo(tr, a, LS_SINE, LD_TONE, rn(20, 40));
+        }
         set(tr, P_LEVEL, 52);          /* (the chord leads in DEEP: over the clap) */
         break;
     case ST_HYPNOTIC:
@@ -913,7 +964,10 @@ static void atmos_kind(wz_track_t *tr, int style, const int8_t sc[7])
         if (kind >= 2) {               /* a sounding kind: its sway in time with the bars (the LFO on COLOR, over two,
                                         * four or eight; MOTION's own drift slow), and in some songs a change of chord */
             jit(tr, P_E1, kind == 4 ? 10 : 0, kind == 4 ? 25 : 12);
-            lfo(tr, rn(5, 7), LS_SINE, LD_TONE, rn(20, 40));
+            {
+                const int a = rn(5, 7);
+                lfo(tr, a, LS_SINE, LD_TONE, rn(20, 40));
+            }
             if (kind == 6 || rn(0, 99) < PROG[style])
                 atmos_prog(tr, sc, IV[ii]);
         }
