@@ -23,6 +23,7 @@ PKG="${2:?usage: ./site.sh --preview | VERSION PACKAGE [--push]}"
 [ -f "$PKG" ] || { echo "site.sh: no package $PKG" >&2; exit 1; }
 "$PY" base/tools/build.py app --web --release "$V"
 "$PY" base/tools/make_site.py app "$PKG" "$V" "$OUT"
+rm -rf "$OUT/emu/o2" "$OUT/emu/.claude"   # (the emulator build's own objects and notes: not the site's)
 "$PY" app/site/pages.py "$OUT" "$V" "$(ls "$OUT"/firmware/walzwerk-[0-9]*.fwsc | head -1 | xargs basename)"
 "$PY" app/site/theme.py "$OUT"
 [ "${3:-}" = "--push" ] || { echo "site in $OUT (./site.sh $V $PKG --push to publish it)"; exit 0; }
