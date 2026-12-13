@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>マニュアル · Walzwerk</title>
+<meta name="description" content="The manual for Walzwerk, a firmware for the M-VAVE FM-1.">
+<style>
+/* paper and ink: warm white paper, ink-blue type, vermilion for what is played, mustard for asides; a shade of the
+   paper for code and callouts (CTL-1's; a firmware may restyle its site) */
+:root {
+  --paper: #fbf8f1; --sheet: #efe9dc; --rule: #ddd4c2; --ink: #1e2b5a; --muted: #5d6585;
+  --hot: #e5482e; --hot-t: #f8d3c9; --cool: #d9a21b; --cool-t: #f5e4b8;
+  --hot-ink: #c23a22;                                 /* the vermilion as text: 4.5:1 on the paper */
+  color-scheme: light;
+}
+body {
+  background: var(--paper); color: var(--ink); margin: 0;
+  font: 400 17px/1.6 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  padding-inline: 16px; padding-block: 32px 64px;
+}
+main { max-width: 46rem; margin: 0 auto; }
+.page > .site { max-width: 46rem; margin-inline: auto; }
+main:focus { outline: none; }
+h1, h2, h3 { font-family: inherit; text-wrap: balance; line-height: 1.2; }
+h1 { font-size: 2.2rem; font-weight: 700; margin: 0 0 .4rem; letter-spacing: .02em; }
+h2 { font-size: 1.3rem; font-weight: 700; margin: 3rem 0 .8rem; padding-top: .8rem; border-top: 2px solid var(--ink); }
+h2 .num { color: var(--hot); margin-right: .5em; font-variant-numeric: tabular-nums; }
+h3 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 .5rem; }
+p, li { max-width: 65ch; }
+p { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+li { margin: .2rem 0; }
+li::marker { color: var(--hot); }
+strong { font-weight: 700; }
+a { color: var(--ink); text-decoration-color: var(--hot); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { background: var(--hot-t); }
+:focus-visible { outline: 3px solid var(--hot-ink); outline-offset: 2px; }
+.skip { position: absolute; left: 16px; top: -100px; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 0 0 6px 6px; z-index: 1; }
+.skip:focus { top: 0; }
+code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; }
+code { background: var(--sheet); padding: .08em .35em; border-radius: 3px; }
+pre { background: var(--sheet); border-radius: 6px; padding: 14px 16px; overflow-x: auto; line-height: 1.45; margin: 0 0 1.2rem; }
+pre code { background: none; padding: 0; font-size: inherit; }
+hr { display: none; }
+.table { overflow-x: auto; margin: 0 0 1.3rem; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: .45rem .7rem .45rem 0; border-bottom: 1px solid var(--rule); }
+th { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; color: var(--muted); border-bottom: 2px solid var(--ink); }
+td:first-child { white-space: nowrap; }
+.lede { margin-bottom: 1.6rem; }
+.status { background: var(--sheet); border-radius: 6px; padding: 12px 16px; }
+.status p { margin: 0; }
+.site { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.2rem; margin: 0 0 1.6rem; padding-bottom: .5rem; border-bottom: 2px solid var(--ink); }
+.site .home { font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; color: var(--ink); text-decoration: none; }
+.site .home:hover { color: var(--hot-ink); background: none; }
+.site nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-size: .92rem; }
+.site nav a { color: var(--ink); text-underline-offset: 3px; }
+.site nav a[aria-current] { text-decoration: none; color: var(--hot-ink); }
+a.home { color: inherit; text-decoration: none; }
+a.home:hover { background: none; color: var(--hot-ink); }
+main > a.home { display: inline-block; font-size: .9rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 .4rem; }
+.callout { border-left: 4px solid var(--cool); background: var(--cool-t); padding: 10px 16px; margin: 0 0 1.2rem; max-width: 65ch; border-radius: 0 6px 6px 0; }
+.callout p { margin: 0; }
+details { background: var(--sheet); border-radius: 6px; padding: 0 16px; margin: 0 0 1.2rem; }
+details > summary { cursor: pointer; padding: 10px 0; }
+details[open] > summary { margin-bottom: .4rem; }
+details > :last-child { margin-bottom: 1rem; }
+.swatch { display: inline-block; width: .7em; height: .7em; margin-right: .4em; vertical-align: .02em; }
+nav.contents ol { columns: 2 14rem; column-gap: 2rem; padding-left: 1.3rem; }
+.figs { display: flex; flex-wrap: wrap; gap: 20px; margin: .4rem 0 1.6rem; }
+figure { margin: 0; flex: 0 1 auto; }
+figure img { display: block; max-width: 100%; height: auto; }
+figure.shot img { width: 300px; image-rendering: pixelated; border-radius: 4px; box-shadow: 0 0 0 1px var(--rule); }
+figure.wide { flex-basis: 100%; }
+figure.wide img { width: 100%; }
+figcaption { color: var(--muted); font-size: .88rem; margin-top: .4rem; max-width: 300px; }
+figure.wide figcaption { max-width: none; }
+nav.contents li { break-inside: avoid; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+<!-- walzwerk theme -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;600&family=Noto+Sans+JP:wght@400;700&display=swap">
+<style>
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 hacha
+ * Walzwerk's site, as its screen: black, steel grey, and the heat (ember, orange, white-hot where a thing sounds), pale
+ * type. Put last in every page's <head> by app/site/theme.py, over fm1-base's paper (whatever the system's light or
+ * dark). */
+:root, :root:not([data-theme="light"]), :root[data-theme="dark"], :root[data-theme="light"] {
+  --wz-ground: #060607; --wz-sheet: #121417; --wz-rule: #2e3238; --wz-ink: #ece8e2; --wz-muted: #a7adb5;
+  --wz-steel: #464c54; --wz-ember: #b0371a; --wz-orange: #ff6e1a; --wz-hot: #fff0be;
+  --wz-orange-t: rgba(255, 110, 26, .14); --wz-on-orange: #170700;
+  --wz-heat: linear-gradient(90deg, var(--wz-ember), var(--wz-orange) 55%, var(--wz-hot));
+  /* the manual and the front page */
+  --paper: var(--wz-ground) !important; --sheet: var(--wz-sheet) !important; --rule: var(--wz-rule) !important;
+  --ink: var(--wz-ink) !important; --muted: var(--wz-muted) !important;
+  --hot: var(--wz-orange) !important; --hot-t: var(--wz-orange-t) !important; --hot-ink: var(--wz-orange) !important;
+  --cool: var(--wz-hot) !important; --cool-t: var(--wz-sheet) !important;
+  /* the installer */
+  --bg: var(--wz-ground) !important; --fg: var(--wz-ink) !important; --dim: var(--wz-muted) !important;
+  --accent: var(--wz-orange) !important; --on-accent: var(--wz-on-orange) !important; --focus: var(--wz-hot) !important;
+  --bad: #ff7d6b !important;
+  /* the emulator */
+  --ground: var(--wz-ground) !important; --card: var(--wz-sheet) !important; --teal: var(--wz-orange) !important;
+  color-scheme: dark !important;
+}
+html { background: var(--wz-ground); }
+body { font-family: "IBM Plex Sans", "Noto Sans JP", "Helvetica Neue", Arial, sans-serif; }
+:lang(ja) body, body:lang(ja) { font-family: "IBM Plex Sans", "Noto Sans JP", "Hiragino Sans", sans-serif; line-height: 1.8; }
+h1, h2, h3, .site .home, th { font-family: "Barlow Semi Condensed", "Noto Sans JP", "Helvetica Neue", Arial, sans-serif; }
+h2 .num { font-family: "Barlow Semi Condensed", ui-monospace, monospace; }
+
+/* the width follows the window; the contents beside the text when there is room */
+main, .page > .site { max-width: 60rem; }
+/* the text: a little larger on a wider window, but a line no longer than the eye takes in one sweep (about 80
+   letters, 38 Japanese characters); pictures and tables keep the column's whole width. Short paragraphs, air
+   between them. */
+main { font-size: clamp(1rem, .86rem + .32vw, 1.18rem); }
+p, li { max-width: 40em; }
+:lang(ja) p, :lang(ja) li { max-width: 38em; }
+main p { margin: 0 0 1.15em; }
+main li { margin: .55em 0; }
+main li > p { margin: 0 0 .55em; }
+main li > p:last-child { margin-bottom: 0; }
+main li > ul, main li > ol { margin: .4em 0 .2em; }
+.page { max-width: 72rem; margin: 0 auto; }
+
+/* the heat: the title, the rules, the header's line; the first words larger */
+main > p.lede { font-size: 1.14em; line-height: 1.7; color: #fff; max-width: 38em; }
+:lang(ja) main > p.lede { font-size: 1.07em; line-height: 1.9; max-width: 36em; }
+h1 { background: var(--wz-heat); -webkit-background-clip: text; background-clip: text; color: transparent;
+     font-size: clamp(2.2rem, 5vw, 3.2rem); letter-spacing: .04em; }
+.site { border-bottom: 2px solid transparent !important; border-image: var(--wz-heat) 1; }
+.site .home { letter-spacing: .1em; text-transform: uppercase; }
+h2 { border-top: 1px solid var(--wz-rule) !important; position: relative; letter-spacing: .03em; }
+h2::before { content: ""; position: absolute; left: 0; top: -1px; width: 4.5rem; height: 2px; background: var(--wz-heat); }
+h2 .num { color: var(--wz-orange); margin-right: .55em; }
+main > h2 { font-size: clamp(1.5rem, 2.6vw, 1.9rem); margin-top: 3.2rem; padding-top: 1.1rem; }
+main > h3 { font-size: 1.2rem; margin-top: 2.2rem; }
+h3 { color: var(--wz-orange); letter-spacing: .03em; }
+h4 { color: var(--wz-hot); letter-spacing: .03em; margin: 1.6rem 0 .4rem; }
+li::marker { color: var(--wz-ember); }
+strong { color: #fff; }
+em { color: var(--wz-hot); font-style: normal; font-weight: 600; }
+a { color: var(--wz-ink); text-decoration-color: var(--wz-orange); }
+main a, header nav a { color: var(--wz-orange); }
+a:hover { background: var(--wz-orange-t); }
+.site nav a[aria-current] { color: var(--wz-hot); }
+.site nav a[hreflang] { border: 1px solid var(--wz-rule); border-radius: 3px; padding: 0 .45em; text-decoration: none; }
+.site nav a[hreflang]:hover { border-color: var(--wz-orange); }
+code { color: var(--wz-hot); background: var(--wz-sheet); }
+th { color: var(--wz-muted); border-bottom: 1px solid var(--wz-orange) !important; letter-spacing: .08em; }
+td:first-child { color: #fff; font-weight: 600; }
+tbody tr:hover td { background: rgba(255, 255, 255, .03); }
+
+/* the screen as it shows on the FM-1: its pixels, a thin frame */
+figure.shot img { width: 480px; image-rendering: pixelated; border-radius: 2px;
+                  box-shadow: 0 0 0 1px var(--wz-rule), 0 0 28px rgba(255, 110, 26, .10); }
+figcaption { max-width: 480px; color: var(--wz-muted); }
+figure.shot img[src$="screen-parts.png"] { width: 534px; box-shadow: none; }
+.figs { gap: 24px; }
+img { max-width: 100%; height: auto; }
+
+/* the contents: in the text on a narrow window, beside it on a wide one */
+nav.contents { background: var(--wz-sheet); border-radius: 6px; padding: .2rem 1.2rem .4rem; margin: 1rem 0 0; }
+nav.contents h2 { border: 0 !important; margin-top: .8rem; padding-top: 0; font-size: 1rem; color: var(--wz-muted); }
+nav.contents h2::before { display: none; }
+nav.contents li::marker { color: var(--wz-hot); }
+nav.contents a { text-decoration: none; color: var(--wz-ink); }
+nav.contents a:hover { color: var(--wz-orange); }
+aside.toc { display: none; }
+@media (min-width: 1180px) {
+  .page.has-toc { display: grid; grid-template-columns: 14rem minmax(0, 1fr); column-gap: 3rem; }
+  .page.has-toc > .site { grid-column: 1 / -1; max-width: none; width: 100%; }
+  .page.has-toc > main { grid-column: 2; margin: 0; }
+  .page.has-toc main nav.contents { display: none; }
+  aside.toc { display: block; grid-column: 1; grid-row: 2; position: sticky; top: 1.5rem; align-self: start;
+              max-height: calc(100vh - 3rem); overflow-y: auto; font-size: .9rem; }
+  aside.toc h2 { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--wz-muted); margin: 0 0 .6rem; }
+  aside.toc ol { list-style: none; padding: 0; margin: 0; border-left: 1px solid var(--wz-rule); }
+  aside.toc li { margin: 0; }
+  aside.toc a { display: block; padding: .28rem 0 .28rem .9rem; margin-left: -1px; border-left: 2px solid transparent;
+                color: var(--wz-muted); text-decoration: none; line-height: 1.35; }
+  aside.toc a:hover { color: var(--wz-ink); background: none; }
+  aside.toc a.here { color: var(--wz-ink); border-left-color: var(--wz-orange); }
+  aside.toc .n { color: var(--wz-hot); font-family: "Barlow Semi Condensed", monospace; margin-right: .5em; }
+}
+
+/* the emulator's own colours */
+.start button { background: var(--wz-orange) !important; color: var(--wz-on-orange) !important; }
+.held .btnface, .held .keyface { stroke: var(--wz-orange) !important; }
+.latched .btnface, .latched .keyface { stroke: var(--wz-ember) !important; }
+.hit:focus-visible { outline-color: var(--wz-hot) !important; box-shadow: 0 0 0 6px var(--wz-ground) !important; }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">本文へ</a>
+<div class="page has-toc">
+<header class="site"><a class="home" href="../../ja/">Walzwerk</a><nav><a href="../../emu/">エミュレーター</a><a href="../../install/">インストール</a><a href="./" aria-current="page">マニュアル</a><a href="https://github.com/hacha/walzwerk">ソース</a><a href="../" lang="en" hreflang="en">English</a></nav></header>
+<aside class="toc" aria-label="目次"><h2>目次</h2>
+<ol><li><a href="#s1"><span class="n">1</span>インストール</a></li><li><a href="#s2"><span class="n">2</span>起動</a></li><li><a href="#s3"><span class="n">3</span>画面</a></li><li><a href="#s4"><span class="n">4</span>操作</a></li><li><a href="#s5"><span class="n">5</span>トラックとスタイル</a></li><li><a href="#s6"><span class="n">6</span>HOME とモード</a></li><li><a href="#s7"><span class="n">7</span>AUTO PLAY</a></li><li><a href="#s8"><span class="n">8</span>AUTO ARC</a></li><li><a href="#s9"><span class="n">9</span>SEQ</a></li><li><a href="#s10"><span class="n">10</span>音を作る</a></li><li><a href="#s11"><span class="n">11</span>FX</a></li><li><a href="#s12"><span class="n">12</span>ARP</a></li><li><a href="#s13"><span class="n">13</span>曲</a></li><li><a href="#s14"><span class="n">14</span>GLO</a></li><li><a href="#s15"><span class="n">15</span>バックアップ</a></li><li><a href="#s16"><span class="n">16</span>画面をコンピューターに映す</a></li><li><a href="#s17"><span class="n">17</span>ライセンス</a></li></ol>
+</aside>
+<main id="content" tabindex="-1"><h1>マニュアル</h1>
+<p class="lede">Walzwerk は、M-VAVE FM-1 のためのテクノのグルーヴボックスです。あなたと一緒に演奏します。パートを書き、音をステップ単位まで作り込むのはあなた。音楽を動かし続けるのは Walzwerk です。パートを入れたり抜いたりし、フレーズの区切りを付け、エフェクトをかけ、任せれば曲から曲へつないでセットまるごとを流します。狙ってする操作と、任せておける自動の演奏の、いいとこ取りです。どこまで任せるかはモードで選べて、いつでも割って入れます。MANUAL は書いたとおりにだけ鳴らし、FLOW は鳴らしながら曲を展開させ、AUTO は DJ のように曲をつないだセットを流します。</p>
+<p>11のトラックが16分音符のステップの格子の上で鳴ります。キック、ベース、パーカッション、催眠的なライン、コード、持続するアトモスです。曲の響きは、まばらなミニマルや深く催眠的なものから、アシッド、ハードグルーヴ、インダストリアルまで、6つのスタイルが決めます。</p>
+<div class="figs"><figure class="shot"><img src="../img/screen-home.png" alt="鳴っている HOME ページ。ヘッダーに曲名 GRV-03、モード MANUAL、テンポ 133。KICK から ATMOS までの11本のレーンで KICK が選ばれ、いくつかのステップがオレンジに光り、下に Energy 0、Space 50、Drive 30、Mode MANUAL の4つのノブ" loading="lazy"><figcaption>再生中の HOME</figcaption></figure></div>
+<nav class="contents" aria-label="目次"><h2 id="contents">目次</h2>
+<ol><li><a href="#s1">インストール</a></li><li><a href="#s2">起動</a></li><li><a href="#s3">画面</a></li><li><a href="#s4">操作</a></li><li><a href="#s5">トラックとスタイル</a></li><li><a href="#s6">HOME とモード</a></li><li><a href="#s7">AUTO PLAY</a></li><li><a href="#s8">AUTO ARC</a></li><li><a href="#s9">SEQ</a></li><li><a href="#s10">音を作る</a></li><li><a href="#s11">FX</a></li><li><a href="#s12">ARP</a></li><li><a href="#s13">曲</a></li><li><a href="#s14">GLO</a></li><li><a href="#s15">バックアップ</a></li><li><a href="#s16">画面をコンピューターに映す</a></li><li><a href="#s17">ライセンス</a></li></ol>
+</nav>
+<hr>
+<h2 id="s1"><span class="num">1</span>インストール</h2>
+<p>これは開発版です。ソースからビルドして FM-1 に書き込みます。FM-1 を USB でつなぎ、<code>./build.sh</code> を実行してから <code>./install.sh</code> を実行してください。</p>
+<p>Walzwerk が保存するのは自分の設定と曲だけです。純正ファームウェアが保存したものは読みません。純正に戻ったときに残っているとも限らないので、先にバックアップしてください。</p>
+<p>自分の曲と設定をパソコンに残したり、別の FM-1 へ移したりするには、<a href="#s15">バックアップ</a> を参照してください。</p>
+<p>インストールは自己責任です。純正のファームウェアに戻すには、M-VAVE のファームウェアファイルを fm1-base のインストーラーで書き込みます。</p>
+<hr>
+<h2 id="s2"><span class="num">2</span>起動</h2>
+<p>FM-1 を起動し、PLAY/STOP を押すと音楽が始まります。もう一度押すと止まります。</p>
+<div class="figs"><figure class="shot"><img src="../img/screen-start.png" alt="起動画面。上にオレンジの文字で WALZWERK、2本の鋼のロールとその間から出てくる光る帯、火花、下に TECHNO" loading="lazy"><figcaption>起動</figcaption></figure></div>
+<p>起動すると、Walzwerk はしばらく名前を見せます。2本の鋼のロールが、光る帯を押しているところです。どれかのキーやボタンを押すか、ノブを回すと、すぐ先へ進みます（その操作は、先へ進むだけです）。</p>
+<p>最初の曲は、MINIMAL（下の「<a href="#s5">トラックとスタイル</a>」を参照）の最初の曲で、いちばんおとなしい曲です。開始曲として保存した曲があれば、その曲から始まります（<a href="#s14">GLO</a> を参照）。</p>
+<h3 id="h1">覚えておくと楽なこと</h3>
+<p>Walzwerk にはたくさんのページがありますが、操作の決まりはどこでもほとんど同じです。これを知っておけば、どのページでも迷いません。</p>
+<ul><li><strong>ボタンはどれも、印字されたものを開きます。</strong> 同じボタンをもう一度押すと次のページです。OCT+ でも同じで、OCT- では前のページに戻ります。</li><li><strong>右の4つのノブ（K1〜K4）は、いつも画面の下に出ている4つの値を動かします。</strong> 名前はページごとに変わります。</li><li><strong>ALGORITHM は、どのページでもトラックを選びます。</strong> 黒鍵でも選べて、左から右へ KICK〜ATMOS です。FX のページでは代わりにトラックをミュート、解除し、MIX では選んでいるトラックの黒鍵でそのトラックをミュート、解除します。</li><li><strong>SELECT は、選んでいるトラックの中を動きます。</strong> ページによって、1ステップずつ、または16ステップずつ動きます。</li><li><strong>PRESETS は、いつも曲を選びます。</strong> どれかの鍵を押すと取り込まれます。（SAVE を押したあとは、保存先の USER スロットを選びます。）</li><li><strong>白鍵の働きは、ページごとに決まっています。</strong> ステップのあるページではステップの入り切り、HOME ではキュー（FILL、BREAK、DROP、NEXT）、FX ではエフェクトです。</li><li><strong>ボタンを押しながら別のボタンを操作する必要はありません。</strong> エフェクトを続けるときだけは別です（<a href="#s11">FX</a> を参照）。</li></ul>
+<p>くわしくは <a href="#s4">操作</a> にあります。</p>
+<h3 id="10">はじめての10分</h3>
+<ol><li>FM-1 を起動して PLAY/STOP を押します。起動したときのモードは FLOW で、Walzwerk が鳴っている曲を展開させます（起動したときのモードは <a href="#s14">GLO</a> で別のものにもできます）。止めるにはもう一度 PLAY/STOP を押します（<a href="#s6">HOME とモード</a> を参照）。</li><li>PRESETS を回して鍵を押すと、6つのスタイルのどれかで、別の曲が鳴ります（<a href="#s13">曲</a> を参照）。</li><li>HOME で白鍵の2（BREAK）を押すとキックとベースが抜け、白鍵の3（DROP）を押すとすべてが戻ります。白鍵の4（NEXT）は、いまの曲に似た新しい曲に移ります（<a href="#s6">HOME とモード</a> を参照）。</li><li>FX を押して白鍵を押さえます。押している間、エフェクトが働きます（<a href="#s11">FX</a> を参照）。</li><li>音楽を鳴らしながら EDIT を押し、黒鍵でトラックを選んでノブを回すと、そのトラックの音が変わります。SELECT を回すとステップをひとつ選び、そのステップだけの値を決められます（<a href="#s10">音を作る</a> を参照）。</li><li>HOME で K4（MODE）を AUTO に回し、止まっているときは PLAY/STOP を押すと、セットが終わるまで曲が次々に溶け合いながら続きます。AUTO 以外に回すとセットは終わります（<a href="#s7">AUTO PLAY</a> を参照）。</li><li>PRESETS を空の USER スロット（NEW SONG）まで回して鍵を押すと、キックだけが鳴ります。黒鍵でトラックを選び、SEQ を押して、TRIG で白鍵を使ってステップを入れていきます（<a href="#s9">SEQ</a> を参照）。</li><li>書いたとおりにだけ鳴らしたいときは、HOME の K4 を MANUAL にします（<a href="#s6">HOME とモード</a> を参照）。</li><li>SAVE を押し、PRESETS で USER スロットを選んで、もう一度 SAVE を押すと、そのスロットに曲が保存されます（<a href="#s13">曲</a> を参照）。</li></ol>
+<hr>
+<h2 id="s3"><span class="num">3</span>画面</h2>
+<div class="figs"><figure class="shot"><img src="../img/screen-parts.png" alt="4つの部分に番号を付けた HOME ページ。1 上のヘッダー、2 ページそのもの（ここでは HOME のレーン）、3 ページの名前が出るページの帯、4 下のノブ" loading="lazy"><figcaption>画面の部分</figcaption></figure></div>
+<ol><li><strong>ヘッダー。</strong> 画面の上に、次のものが出ます。<ul><li><p>曲の名前です。スタイルの頭文字（HYP-、DEEP-、GRV-、IND-、ACID-、MIN-）と、PRESETS のそのスタイルの中での番号が出ます（HYP-09 は HYPNOTIC の9曲目）。</p><p>NEXT や AUTO PLAY が作った曲は、N と、電源を入れてから何曲目に作られたかが出ます（HYP-N3 は3曲目）。自分の曲は USER-1〜USER-8 です。</p></li><li>次の曲が控えている間は、<code>&gt;</code> とその名前が小さな字で並びます。フレーズの終わりを待っている間は暗く、溶け合い始めると明るくなり、拍に合わせて点滅します（<a href="#s7">AUTO PLAY</a> と <a href="#s13">曲</a> を参照）。</li><li><p>右側にはモード（<a href="#s6">HOME とモード</a> を参照）とテンポ（1分あたりの拍数）が出ます。GLO の BPM が HOLD のときは、テンポのすぐ左に小さな鍵が出ます（<a href="#s13">曲</a> を参照）。</p><p>テンポが別のテンポへ移っている間は、テンポのすぐ右に、小さなオレンジの矢印（上がるときは上向き、下がるときは下向き）と、向かっているテンポが小さなオレンジの数字で出ます（127 ▲137 のように）。そのテンポに着くと消えます。</p></li><li>いちばん右には小さな電池が出て、残りを4段階で示します（セルが3つ、2つ、オレンジで1つ、オレンジの空の枠）。FM-1 が USB から給電されているときは、電池の先がオレンジに光ります。</li><li>REC が書き込んでいる間は、モードの代わりに REC と出ます（<a href="#s9">REC</a> を参照）。</li><li>何かをした直後は、短いメッセージがしばらくヘッダーに代わって出ます。</li><li>鳴っている間、ヘッダーの下の線はフレーズ（<a href="#s6">HOME とモード</a> を参照）を小節ごとに区切って示します。過ぎた小節は熾火の色、鳴っている小節はオレンジです。次の曲がこのフレーズの終わりから入ってくるときは、線の右端に印が出ます。PLAY/STOP を長押しして、そこで止まるようにしたときは、小さな四角が出ます。</li><li>AUTO PLAY のセット中は、どのページでも画面のいちばん上に細い線が通り、セットがどこまで進んだかを示します。いままでがオレンジ、残りは暗く、各曲が入ってきたところに小さな切れ目があります（LENGTH が ENDLESS のときは、その1時間のどこまで進んだか）。</li></ul></li><li><strong>ページ。</strong> 各ページに何が出るかは、それぞれの章で説明します。</li><li><p><strong>ページの帯。</strong> ページの名前と、そのボタンのページを示す小さな四角が並び、開いているページが光ります。SEQ と ARP のページでは、窓に出ているステップの範囲（1-16）も出ます。</p><p>EDIT、ENV、LFO、MIX で SELECT がステップを選んでいるときは、STEP とその番号が出ます（<a href="#s10">音を作る</a> を参照）。</p><p>REC が待っている間は点滅し、書き込んでいる間は光り続ける四角が出ます（<a href="#s9">REC</a> を参照）。右端は選んでいるトラックです（AUTO、AUTO ARC、FX のページ、GLO では出ません）。</p></li><li><strong>ノブ。</strong> K1〜K4 の名前と値です。回している間、値は白くなります。</li></ol>
+<p>HOME のレーンは画面の中心です。</p>
+<ul><li>11のトラックにひとつずつレーンがあり、それぞれのステップが1ステップ目から16ずつ並びます。16ステップより長いトラックは、いま鳴っている16ステップが出ます。短いトラックは、自分の長さの分だけ枠が並び、その先には何も出ません。そこで頭に戻って回ります。</li><li>各ステップには暗い枠があり、拍の頭の枠は少し明るく、いま鳴っている位置の枠はさらに明るくなります。鳴らないステップの枠は、もう少し暗くなります。</li><li>鳴るステップはその上の四角いタイルで、強いほど明るく光ります。</li><li>鳴っている間はオレンジの輪の中で白く光り、ひとつ前のステップは熾火の色に冷めていきます。</li><li>16ステップより長いトラックは、名前とステップの間に、16ステップごとに1本ずつ短い線があります。いま出ている16ステップの線だけが長くなります。</li><li>選んでいるトラックには細い枠がつきます。</li><li>名前が暗く、タイルが薄くなっているトラックは、いま鳴っていません。自分でミュートしたか、Walzwerk がアレンジから外したかです。</li><li><p>レーンの下端に赤みのある灰色の細い線が出ているときは、そのトラックが低い音を削られて、細く鳴っています。線が長いほど細く、音が開いていくにつれて縮みます。Walzwerk がパートをアレンジに戻すときと、次の曲が溶け合っている間に出ます。</p><p>溶け合っている間は、出ていくパートは細くなってから替わり、新しいパートは細い状態から開いていきます。キックとベースはそのまま入れ替わるので、このときは出ません。</p></li></ul>
+<div class="figs"><figure class="shot"><img src="../img/screen-home_break.png" alt="ブレイク中（HOME とモード を参照）の HOME。KICK と LOW の名前が暗くなってタイルも薄くなり、LOW が選ばれ、ほかのレーンは続いている" loading="lazy"><figcaption>ブレイク中の HOME</figcaption></figure></div>
+<hr>
+<h2 id="s4"><span class="num">4</span>操作</h2>
+<p><strong>ボタンはどれも、印字されたものを開きます。</strong> もう一度押すか、OCT+ を押すと、そのボタンの次のページになります。OCT- では前のページに戻ります。そのボタンのページが開いている間、ボタンは光ります。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: 操作 (ボタン, ページ)"><table><thead><tr><th>ボタン</th><th>ページ</th></tr></thead><tbody><tr><td>HOME</td><td>HOME、AUTO、AUTO ARC</td></tr><tr><td>SEQ</td><td>TRIG、STEP、LOCK 1〜LOCK 4</td></tr><tr><td>EDIT</td><td>EDIT 1、EDIT 2</td></tr><tr><td>ENV</td><td>ENV 1、ENV 2、ENV 3</td></tr><tr><td>LFO</td><td>LFO 1、LFO 2</td></tr><tr><td>SEL</td><td>MIX</td></tr><tr><td>FX</td><td>DELAY、REVERB、MASTER</td></tr><tr><td>ARP</td><td>ARP、ARP 2（ARP 2 は LOW、LOOP、STAB、ATMOS のとき）</td></tr><tr><td>GLO</td><td>GLOBAL</td></tr></tbody></table></div>
+<div class="table" tabindex="0" role="region" aria-label="Table: 操作 (操作, 働き)"><table><thead><tr><th>操作</th><th>働き</th></tr></thead><tbody><tr><td>MASTER</td><td>音量。（ミックス全体の音を整える MASTER ページは、FX の3ページ目です。）</td></tr><tr><td>SELECT</td><td>選んでいるトラックの中を動きます。STEP と LOCK のページではステップ、TRIG と ARP のページでは16ステップの窓です（<a href="#s9">SEQ</a> を参照）。窓はステップについていきます。AUTO ARC では柱を選びます（<a href="#s8">AUTO ARC</a> を参照）。EDIT、ENV、LFO、MIX ではステップを選び、ノブでそのステップだけの値を決められます（<a href="#s10">音を作る</a> を参照）。</td></tr><tr><td>ALGORITHM</td><td>トラックを選びます。どのページでも使えます。</td></tr><tr><td>PRESETS</td><td>曲のリストを出します。鍵を押すと、選んでいる曲が取り込まれます。それ以外の操作をすると、リストが閉じて何も取り込まれません（<a href="#s13">曲</a> を参照）。</td></tr><tr><td>K1〜K4</td><td>開いているページの4つのノブ。</td></tr><tr><td>OCT- · OCT+</td><td>ボタンの前のページ（OCT-）、次のページ（OCT+）。どのページでも同じで、たとえば SEQ では TRIG、STEP、LOCK のページを行き来します。最後のページの次は最初のページに戻り、最初のページの前は最後のページです。ページがひとつのボタンでは何もしません。</td></tr><tr><td>白鍵</td><td>働きはページごとに違います（各ページを参照）。TRIG、EDIT、ENV、LFO、MIX、ARP のページでは、窓のステップを入れたり切ったりします。</td></tr><tr><td>黒鍵</td><td>トラックを選びます。左から右へ KICK〜ATMOS です。MIX では、選んでいるトラックの黒鍵をもう一度押すとミュートと解除になります（<a href="#s10">MIX</a> を参照）。FX の各ページでは代わりにトラックをミュート、解除し、トラックは ALGORITHM で選びます（<a href="#s11">FX</a> を参照）。</td></tr><tr><td>SAVE</td><td>SAVE のリストを開いて曲を保存します。GLO では設定を保存します（<a href="#s13">曲</a> を参照）。</td></tr><tr><td>REC</td><td>回したものをトラックに書き込みます（<a href="#s9">REC</a> を参照）。</td></tr><tr><td>PLAY/STOP</td><td>再生と停止。止めると次の拍で止まり、鳴っている音はなめらかに消え、ディレイとリバーブは鳴り終わるまで残ります。拍を待っている間は PLAY/STOP の光が細かく点滅し、もう一度押すとすぐ止まります。鳴っている間に PLAY/STOP を長押しすると、代わりにフレーズの終わり（ヘッダーの下の線）で止まります。PLAY/STOP の光は拍に合わせて点滅し、線の右端に四角が出ます。もう一度長押しするか、その間にほかのこと（HOME のキュー、PRESETS の曲、モードの切り替え）をすると、止まらずに鳴り続けます。待っている間に PLAY/STOP を短く押すと、次の拍で止まります。</td></tr></tbody></table></div>
+<p>段の多い値（音の値、PRESETS の曲、SEED、トラックの中のステップなど）は、ゆっくり回すと1段で1つずつ、速く回すほど1段で大きく動きます。選ぶ種類の値とテンポは、いつも1段で1つです。</p>
+<p>エフェクトを続けるとき（<a href="#s11">FX</a> を参照）のほかは、ボタンを押しながら別のボタンを操作する必要はありません。</p>
+<hr>
+<h2 id="s5"><span class="num">5</span>トラックとスタイル</h2>
+<p>Walzwerk には11のトラックがあります。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: トラックとスタイル (トラック, 鳴らすもの)"><table><thead><tr><th>トラック</th><th>鳴らすもの</th></tr></thead><tbody><tr><td>KICK</td><td>キック。</td></tr><tr><td>LOW</td><td>ベース。</td></tr><tr><td>CLAP</td><td>クラップ。</td></tr><tr><td>HAT</td><td>クローズドハット。</td></tr><tr><td>OPEN</td><td>オープンハット。これが鳴るステップでは、クローズドハットは鳴りません。</td></tr><tr><td>RIDE</td><td>ライド。</td></tr><tr><td>TOM</td><td>トム。</td></tr><tr><td>METAL</td><td>叩く金属と FM のパーカッション。</td></tr><tr><td>LOOP</td><td>催眠的なシンセのライン。</td></tr><tr><td>STAB</td><td>コード。</td></tr><tr><td>ATMOS</td><td>持続する音。曲ごとに違い、風、口笛のような風、暗いドローン、ざらつきの乗ったドローン、母音の移り変わる声、鳴り続ける響き、広がったパッド、ガラスのような音のどれかで、スタイルによって出やすいものが違います。風以外は、1〜2小節ずつ別の和音へ移ることが多く（パッドはいつも移ります）、フィルターは小節に合わせて揺れます。</td></tr></tbody></table></div>
+<p>トラックはどれも1〜64ステップの長さにできるので、長さの違うラインが少しずつずれていきます。</p>
+<p>Walzwerk が作る曲では、キックとトムの音程は曲のキーに合わせてあります。曲によっては（ACID の曲を除く）ベースも動きます。1〜2小節のあいだスケールの別の音から弾き、アトモスやコードが和音を移る曲ではそれに合わせます。</p>
+<p>曲にはそれぞれ6つのスタイルのどれかがあります。</p>
+<ul><li><strong>HYPNOTIC。</strong> 少ない音がくり返され、ゆっくり開いていきます。</li><li><strong>DEEP。</strong> ダブのコードがディレイに投げ込まれ、裏拍のハットと、やわらかいキックが鳴ります。</li><li><strong>HARD GROOVE。</strong> スウィングした16分のハット、転がるトム、ゴーストのキックです。</li><li><strong>INDUSTRIAL。</strong> 押し出すキックとベース、金属的な打音、変わった長さのループです。</li><li><strong>ACID。</strong> 共振の強いラインが、締まったキックと均一なハットの上でうねります。強いステップほど大きく開き、いくつかの音は次の音へすべり、音色はゆっくり回っていきます。ベースはラインの休みに鳴るか、ラインがそのままベースになります。</li><li><strong>MINIMAL。</strong> 少なく小さな音です。短いクリックやティックがそれぞれの長さでループして左右に動き、ベースがキックの間で跳ね、ときどき短いコードがディレイへ消えます。小さな音は、それぞれ少しずつキックより遅れて鳴ります。</li></ul>
+<hr>
+<h2 id="s6"><span class="num">6</span>HOME とモード</h2>
+<div class="figs"><figure class="shot"><img src="../img/screen-home.png" alt="鳴っている HOME ページ。ヘッダーに曲名 GRV-03、モード MANUAL、テンポ 133。KICK から ATMOS までの11本のレーンで KICK が選ばれ、いくつかのステップがオレンジに光り、下に Energy 0、Space 50、Drive 30、Mode MANUAL の4つのノブ" loading="lazy"><figcaption>HOME</figcaption></figure></div>
+<p>HOME にはレーンと4つのノブがあります。</p>
+<ul><li><p><strong>K1 ENERGY。</strong> 曲のどれだけが鳴るか。真ん中では 0 と出て、左に回すと -1〜-50、右に回すと +1〜+50 と出ます。</p><p>FLOW と AUTO では、上げると、勢いの要るトラックが早く入ってきて曲の多くが鳴り、下げると、それらが抜けて曲が薄くなります。効くのは次の小節からです。</p><p>MANUAL では、下げると、勢いの要るトラックが黙り、回すほど多くが黙ります（キックはいつも残ります）。編集したばかりのトラックは鳴り続けます。上げても MANUAL では何も起きません。</p><p>ENERGY は保存されず、FM-1 が起動するたびに 0 に戻ります。</p></li><li><p><strong>K2 SPACE。</strong> ミックスにディレイとリバーブをどれだけ加えるか、0〜100（初期値 50）。0 ではミックスはドライで、ディレイもリバーブも戻ってきません。50 までは、各トラックが送る分だけ、ディレイとリバーブが少しずつ戻ってきます。</p><p>50 を超えると、キックとベース以外のすべてのトラックが、それぞれもっと送るようになり、ドライなパートにも少し部屋の響きがつきます。100 では、ミックスはとてもウェットになります。</p></li><li><strong>K3 DRIVE。</strong> ドラムをどれだけ歪ませるか、0〜100（初期値 30）。30 を超えると、ミックス全体（キックもシンセも）も、回すほど強く歪み、音は密に、荒くなりますが、大きくはなりません。</li><li><strong>K4 MODE。</strong> MANUAL、FLOW、AUTO。</li></ul>
+<p>SPACE か DRIVE を回している間と、その少しあとは、レーンに代わって、その効き方を示す絵が出ます。</p>
+<p>SPACE では、1発の音と、そこから戻ってくるもの、つまりディレイの繰り返し（DELAY ページの FEEDBACK のとおり）とリバーブの尾（REVERB ページの SIZE のとおり）が、SPACE の値に応じた高さで描かれ、その下に FX の DELAY と REVERB のバーが出ます。</p>
+<p>DRIVE では、ミックスが通る曲線と、それでつぶされる大きな波が出ます。</p>
+<p>ミックス全体のフィルターは MASTER にあります（<a href="#s11">MASTER</a> を参照）。</p>
+<h3 id="3">3つのモード</h3>
+<ul><li><p><strong>MANUAL。</strong> すべて書かれたとおりに鳴ります。何も勝手には変わりません。PRESETS から選んだ曲は、いま鳴っているテンポで鳴ります。</p><p>再生中に FLOW や AUTO から MANUAL に切り替えると、Walzwerk が抜いていたトラックは抜けたまま、ミュートの表示になります。</p><p>戻したいトラックは、<a href="#s11">FX</a> の各ページの黒鍵（MIX では選んでいるトラックの鍵）で自分で戻します。FLOW や AUTO に戻せば、そうしたトラックはまた Walzwerk のアレンジに戻り、Walzwerk が入れるときに入ってきます。</p><p>自分でミュートしたトラックはミュートのままです。</p></li><li><strong>FLOW</strong>（初期値）。Walzwerk が曲をアレンジします。<ul><li>PLAY/STOP からはキックとハット（HYPNOTIC と DEEP の曲ではアトモスも）で始まり、ベースはひとフレーズ後に入ります。</li><li>トラックはフレーズごとに入ったり抜けたりし、ブレイクがあり、新しいフレーズの前にはフィルが入り、ときどきエフェクトも加わります。</li><li><p>ほかのフレーズの終わりにも、ときどき区切りが入ります。フィル、最後の1拍だけキックやハットが抜ける、パートが開く、コードがディレイへ投げられる、のどれかです（曲が次の曲へ溶け合っている間は入りません）。</p><p>HYPNOTIC と MINIMAL の曲ではまれで控えめに、HARD GROOVE と INDUSTRIAL の曲ではいちばん多く入ります。</p></li><li>32小節（4フレーズ）の終わりには、ときどき最後の2小節で、もっと大きな変化が入ります。次のどれかです。<ul><li>最後の1小節でキックとベースが抜けて RISER が上がり、フィルで戻ってくる。</li><li>2小節のあいだキックとベース（とアトモス）以外がすべて静まる。</li><li>最後の1小節でキックとベースがリバーブの WASH へ消え、最後の1拍でコードがディレイへ投げられる。</li><li>RISER とともに2小節かけてパートが開き（ACID の曲ではアシッドのライン）、次の32小節の頭で閉じる。</li></ul></li><li>この変化は、曲のイントロとアウトロ、ブレイクのまわり、曲が次の曲へ溶け合っている間、AUTO のセットの終わりには入りません。</li><li><p>多さは MINIMAL の曲がいちばん少なく、HYPNOTIC と DEEP の曲はまれ、ACID の曲はそれより多く、HARD GROOVE と INDUSTRIAL の曲がいちばん多くなります。</p><p>種類は、HYPNOTIC と MINIMAL では静まるもの、DEEP では WASH、HARD GROOVE と INDUSTRIAL ではキックとベースが抜けるもの、ACID ではラインが開くものが多くなります。</p></li><li>そのあとの32小節は、抜けていたパートがひとつ入り、鳴っていたパートがひとつ抜けます。</li><li>フレーズは8小節のまとまりで、曲の頭から数えます（ヘッダーの下の線で見えます）。曲が一通り鳴り終わると、また頭から回ります。</li></ul></li><li><strong>AUTO。</strong> AUTO PLAY、DJ のようなセットです（<a href="#s7">AUTO PLAY</a> を参照）。</li></ul>
+<p>Walzwerk がアレンジしている間にトラックを編集すると、そのトラックは次の小節から鳴り、しばらく（16小節）Walzwerk はそのトラックに触れません。</p>
+<h3 id="h2">白鍵</h3>
+<p>HOME では、白鍵の1〜4が次の働きをします。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: 白鍵 (白鍵, 働き)"><table><thead><tr><th>白鍵</th><th>働き</th></tr></thead><tbody><tr><td>1 FILL</td><td>小節の終わりにフィル。</td></tr><tr><td>2 BREAK</td><td>次の4小節の頭で、キックとベースが抜けます（FLOW と AUTO では、勢いの要るトラックも抜けます）。数フレーズのあと自然に終わるか、DROP で終わります。</td></tr><tr><td>3 DROP</td><td>次の4小節の頭で、すべてが全開で戻ります。</td></tr><tr><td>4 NEXT</td><td>いまの曲に似た新しい曲が溶け合って入ってきます（置き換わった曲は PRESETS の BACK に残ります。<a href="#s13">曲</a> を参照）。AUTO では、セットの次の曲へいますぐ。</td></tr></tbody></table></div>
+<p>ほかの白鍵は、HOME では何もしません。</p>
+<p>MANUAL では、BREAK と DROP は4小節を待たずに次の小節の頭で効き、ブレイクは DROP を押すまで続きます。MANUAL のフレーズは、PLAY/STOP から数えた4小節です。次の曲（PRESETS、NEXT）は、次の区切りから入ってきます。</p>
+<hr>
+<h2 id="s7"><span class="num">7</span>AUTO PLAY</h2>
+<p>AUTO PLAY は DJ のようなセットです。HOME をもう一度押すと AUTO ページになります。</p>
+<p>セットを始めるには、鳴っている間に MODE（K4。HOME でも AUTO でも）を AUTO に回します。止まっているときは、AUTO にしてから PLAY/STOP を押します。セットはその時点から始まります。</p>
+<p>MODE を AUTO 以外にするとセットは終わり、そのモードで音楽は鳴り続けます。PLAY/STOP で止めてもセットは終わり、次に PLAY/STOP を押すと新しいセットが始まります。</p>
+<div class="figs"><figure class="shot"><img src="../img/screen-auto.png" alt="セット中の AUTO ページ。ヘッダーに GRV-N4、AUTO、133。上の行に SONG 5 HARD GROOVE と 24:00 / 60:00。16本の柱が3分の2ほどのところの山まで上がって下がり、鳴らし終えた柱はオレンジに光り、いまの位置に線。柱の下の帯に5曲それぞれの始まりの印があり、5曲目がオレンジ。両端に 0:00 と 60:00。下に Length 60 MIN、Seed NEW 585、Moves 50、Mode AUTO の4つのノブ" loading="lazy"><figcaption>AUTO</figcaption></figure></div>
+<p>上の行は AUTO ARC と同じです。左にセットの中での曲の番号とスタイル（次の曲へ溶け合っている間は SONG 1 &gt; 2 と次の曲のスタイル）、右に鳴らした時間とセットの長さ（たとえば 12:34 / 60:00。ENDLESS では鳴らした時間だけが 1:23:45 の形で出ます）が出ます。</p>
+<p>続いて、AUTO ARC と同じ16本の柱でセットのアークが出ます。鳴らし終えた柱が光り、いまの位置に線が出ます。柱の下の帯には、セットの各曲が始まったところに印があり、鳴っている曲がオレンジです。</p>
+<p>どのページでも、画面のいちばん上の細い線が、セットがどこまで進んだかを示します（<a href="#s3">画面</a> を参照）。</p>
+<ul><li><strong>K1 LENGTH。</strong> セットの長さは 30 MIN、45 MIN、60 MIN、90 MIN、120 MIN、または終わりなし（ENDLESS）。セットが鳴っている間も効きます。変えると次の小節から効き、アークはセットのいまの位置から新しい終わりまで、伸び縮みします。すでに鳴らした時間より短くすると、鳴っている曲が最後の曲になり、鳴り終わります。ENDLESS にすると、セットはそのまま続きます。</li><li><strong>K2 SEED。</strong> NEW は毎回違うセットで、鳴っている間はその番号がノブに出ます（たとえば NEW 27）。数字にすると、同じ曲から始めたとき、同じセットをもう一度鳴らします。次に始めるセットから効きます。</li><li><p><strong>K3 MOVES。</strong> FLOW と AUTO で Walzwerk が自分でどれだけするか。</p><p>エフェクトを鳴らす、フレーズに区切りを入れる、32小節ごとにもっと大きな変化を起こす、その頻度で（<a href="#s6">HOME とモード</a> を参照）、0〜100（初期値 50。0 ではどれもしません）。エフェクトは <a href="#s11">FX</a> を参照。</p></li><li><strong>K4 MODE。</strong> HOME と同じです。</li></ul>
+<p>柱はセット全体のアークです。長さに沿って勢いがどう上がり下がりするかを示します。アークは次のページで自分で描きます（<a href="#s8">AUTO ARC</a> を参照）。ENDLESS では、アークは1時間で一周し、帯にはいまの1時間の曲が出ます。</p>
+<p>曲は次々に続きます。それぞれ、約1分半かけて（ハードグルーヴやインダストリアルの曲へは、ときどきその半分で）、トラックがひとつずつ次の曲へ溶け合います。</p>
+<p>最初にハット、次にパーカッション、ラインとコード、最後に低音を1小節切ってから、ベースとキックがいっしょに替わります（LOW のない曲、たとえばラインがベースを兼ねるアシッドの曲では、ラインもいっしょに替わるので、ベースが2本重なりません）。</p>
+<p>テンポはセットを通して上がり、終わりで落ち着きます（GLO の BPM が HOLD のときは、いまのテンポのままです）。スタイルは、深く催眠的なもの（ときどきミニマル）からハードグルーヴとインダストリアルへ向かい、また戻ります。途中や山では、ときどきアシッドの曲が入ります。最後の曲はキック（曲によってはハットかアトモスも）だけに細りながら鳴り終わり、セットが止まります。</p>
+<p>HOME の NEXT は、セットの次の曲へいますぐ移ります（<a href="#s6">HOME とモード</a> を参照）。</p>
+<hr>
+<h2 id="s8"><span class="num">8</span>AUTO ARC</h2>
+<div class="figs"><figure class="shot"><img src="../img/screen-arc.png" alt="セット中の AUTO ARC ページ。ヘッダーに HYP-N4、AUTO、132。上の行に SONG 5 HYPNOTIC と 21:33 / 60:00。16本の柱が3分の2ほどのところの山まで上がって下がり、鳴らし終えた柱はオレンジに光り、いまの位置に線。12本目の柱がオレンジで選ばれ、柱の頭を線が通り、柱の下に曲ごとの帯、その下に 41:15 - 45:00、両端に 0:00 と 60:00。下に Shape ARC、Height 80、Mode AUTO のノブ" loading="lazy"><figcaption>AUTO ARC</figcaption></figure></div>
+<p>AUTO ARC は、自分で描ける AUTO PLAY のアークです。このページで描いたものは、AUTO PLAY のセットだけを動かします。AUTO で HOME をもう一度押す（または OCT+ を押す）と開き、もう一度押すと HOME に戻ります。</p>
+<p>上の行は AUTO と同じで、左にセットの中での曲の番号とスタイル、右にセットの時計、つまり鳴らした時間と長さ（21:33 / 60:00）が出ます。</p>
+<p>アークは16本の柱でできています。柱は1本がセットの16分の1（ENDLESS では1時間の16分の1で、くり返します）で、高さはその時点でのセットの勢いです。柱の頭を線が通り、セットが従うのはこの線です。</p>
+<p>アークが高いところでは、セットは速いテンポと硬いスタイルへ進み、低いところでは、遅く、深く、催眠的なほうへ進みます（<a href="#s7">AUTO PLAY</a> を参照。次の曲のスタイルとテンポは、アークに従います）。</p>
+<p>フレーズごとの勢いも少し動かすので、鳴るトラックが増えたり減ったりします。効くのはこれから来る部分だけで、すでに鳴らした柱を変えても、セットは変わりません。</p>
+<p>白鍵の1〜16か SELECT で柱を選びます。選んだ柱の鍵が光り、ほかの鍵は暗くなります。</p>
+<ul><li><p><strong>K1 SHAPE。</strong> 用意された形のアークで、16本の柱をすべて置き換えます。</p><p>ARC（初期値。セットの3分の2ほどまで上がり、そのあと下がる）、RISE（終わりまで上がる）、EARLY（3分の1ほどで早めに山になり、そのあと下がる）、TWO（山が2つ）、WAVE（波が3つ）、FLAT（平ら）。</p><p>HEIGHT で柱をひとつでも動かすと、アークは自分のものになり、ノブには DRAWN と出ます。DRAWN は ARC の左です。SHAPE をほかの形に回しても、DRAWN に戻せば、描いたアークがそのまま戻ってきます。</p></li><li><strong>K2 HEIGHT。</strong> 選んだ柱の高さ、0〜100。両隣の柱も、離れるほど少なく、ついてきます。</li><li><strong>K4 MODE。</strong> HOME と同じです。</li></ul>
+<p>ページには、柱（選んだ柱は明るい地にオレンジ）と線が出ます。その下に、AUTO と同じ曲ごとの帯と、セットの始め（0:00）と終わり（60:00。ENDLESS では 60:00 ...）、オレンジで選んだ柱の時間（たとえば 41:15 - 45:00）が出ます。</p>
+<p>セットが鳴っている間は、いまの位置に線が出て、鳴らし終えた柱は光り、これからの柱は灰色です。</p>
+<p>GLO の SAVE は、アークと SHAPE を保存します（<a href="#s14">GLO</a> を参照）。</p>
+<hr>
+<h2 id="s9"><span class="num">9</span>SEQ</h2>
+<p>SEQ ボタンには TRIG、STEP、LOCK 1〜LOCK 4 の6ページがあります。どれも選んでいるトラックに対して働きます（ALGORITHM か黒鍵で選びます）。これらのページは、窓（白鍵で触る16ステップ）と、選んでいるステップ（STEP と LOCK のページはここから開きます）を共有します。</p>
+<p>ある曲から次の曲へ溶け合う間、トラックはひとつずつ次の曲へ移ります。キックより先に移ったトラックは、名前の下に NEXT と出ます（音を作るページでは NEXT SONG）。</p>
+<h3 id="trig">TRIG</h3>
+<div class="figs"><figure class="shot"><img src="../img/screen-trig.png" alt="TRIG ページ。上にすべてのトラックが細い帯で並び、その下に LOW トラックの64ステップが4段に並んで1段目（1-16）が明るい。下に Length 64、Rotate &lt; &gt;、Late 0、Swing 39 のノブ" loading="lazy"><figcaption>TRIG</figcaption></figure></div>
+<p>上には、すべてのトラックが HOME と同じ順に細い帯で小さく並び、音楽に合わせて進みます。選んでいるトラックにはオレンジの印がつきます。その下に、選んでいるトラックの全体が、16ステップずつ4段（トラックが持てる64ステップ分）で出ます。</p>
+<p>各ステップは強さの高さの棒です（ロールには切れ目が入ります）。トラックにないステップは薄い枠だけなので、Length を伸ばすとその場で埋まっていきます。終わりはオレンジの線で示します。白鍵で触る段（窓）は明るく、横にオレンジの長い線があります。トラックのほかの段は暗く、線は短くなります。</p>
+<p>白鍵で、窓のステップを入れたり切ったりします。EDIT、ENV、LFO、MIX と ARP のページでも同じです。トラックが16ステップより長いときは、SELECT で窓を次の16ステップへ動かします。窓のステップの下の白い短い線は、選んでいるステップです。</p>
+<ul><li><strong>K1 LENGTH。</strong> トラックのステップ数、1〜64。</li><li><strong>K2 ROTATE。</strong> 回した向きに、1目盛りにつき1ステップ、パターンがずれます。</li><li><strong>K3 LATE。</strong> トラック全体を拍の後ろへ押しやります。0〜50（50 で16分音符の半分）。</li><li><strong>K4 SWING。</strong> 曲のスウィング。</li></ul>
+<h3 id="step">STEP</h3>
+<div class="figs"><figure class="shot"><img src="../img/screen-step.png" alt="STEP ページ。上に LOW トラックの全体が小さく出て、その下に最初の16ステップが棒で並び、6番目がオレンジの枠で囲まれ、左に 6/64、下に Velocity 100、Chance 100%、Ratchet 1、Note 0 のノブ" loading="lazy"><figcaption>STEP</figcaption></figure></div>
+<p>上には、TRIG と同じくトラックの全体が小さく出ます（16ステップずつ4段、窓の段が明るく、選んだステップに枠）。その下に、窓の16ステップが大きく出ます。</p>
+<p>各ステップは強さの高さの棒で、ロールには切れ目が入り、確率は棒の上のオレンジの線（確率の分の長さ）で示します。左には、選んでいるステップとトラックの長さが出ます（6/64）。</p>
+<p>SELECT か白鍵でステップを選びます。選んだステップはオレンジの枠で囲まれます。ノブはそのステップのものです。選んでいるステップの白鍵をもう一度押すと、そのステップを入れたり切ったりできます。切ってあるステップもノブで変えられます。ただし聞こえるのは、ステップを入れてからです。</p>
+<ul><li><strong>K1 VELOCITY。</strong> 打つ強さ。</li><li><strong>K2 CHANCE。</strong> 鳴る確率（%）。</li><li><strong>K3 RATCHET。</strong> いくつの打音に分けるか、1〜4。</li><li><strong>K4 NOTE。</strong> トラックの基音（<a href="#s12">ARP</a> を参照）から、半音単位で上下させた音程。</li></ul>
+<h3 id="lock">LOCK</h3>
+<div class="figs"><figure class="shot"><img src="../img/screen-lock.png" alt="MANUAL モードの LOCK 1 ページ。上に LOW トラックの全体が小さく出て、15番目のステップに枠。その下に窓の16ステップが大きく出て、1・4・7・9・12・15番目のステップに高さの違う棒があり、トラック自身の CUTOFF の高さに点線が横切る。左に STEP 15/64 と LOCKED 6。下に VALUE 56、SHAPE -、DEST CUTOFF、DEPTH 50 のノブ" loading="lazy"><figcaption>LOCK</figcaption></figure></div>
+<p>ロックは、ひとつのステップに、音の値のひとつをそのステップだけの値として持たせるものです（<a href="#s10">音を作る</a> を参照）。LOCK の各ページがレーンひとつなので、トラックは最大4つの値を、1ページにひとつずつロックできます。</p>
+<p>LOCK ページはいつも4つあります。REC と同じように、EDIT、ENV、LFO、MIX で SELECT でステップを選んでノブを回しても、レーンにロックが入ります（<a href="#s10">音を作る</a> を参照）。</p>
+<p>上には、STEP と同じくトラックの全体が出ます。その下に、窓の16ステップが大きく出ます。ノートのあるステップは、地がほんの少し明るくなります。ロックされたステップには、その値の高さの棒が立ちます。</p>
+<p>横切る点線はトラック自身の値で、ロックのないステップはこの値で鳴ります。選んでいるステップはオレンジの枠で囲まれます。左には、ステップの番号と、そのレーンがトラックのいくつのステップをロックしているか（LOCKED）が出ます。</p>
+<p>形を流し込んでいる間（SHAPE）は、棒がオレンジになります。まだ何もロックしていないページには NOTHING LOCKED と DEST CHOOSES WHAT が出ます。</p>
+<p>ロックのないステップの白鍵を押すと、そのステップに VALUE の値が置かれます。ロックされたステップの白鍵を押すと、そのロックが外れます。どちらの場合も、そのステップが選んでいるステップになります。DEST を選ぶまでは、白鍵はステップを選ぶだけです。</p>
+<p>ロックされたステップの白鍵は光ります。SELECT は選んでいるステップをトラックに沿って動かし、次の16ステップへも進みます。ロックされたステップに着くと、VALUE がそのステップの値になります。</p>
+<ul><li><strong>K1 VALUE。</strong> 白鍵で置く値。選んでいるステップがロックされている間は、VALUE を回すとそのステップのロックも変わります。形を流し込んでいる間は、VALUE が形の真ん中になります。選ぶ種類の値（STAB の CHORD など）は、1目盛りにつき1つ隣へ移ります。</li><li><p><strong>K2 SHAPE。</strong> レーンに形を流し込みます。窓だけでなくトラックのすべてのステップにわたり、VALUE を中心に、DEPTH の幅で広がります。形は13あり、ノブを回す順は次のとおりです。</p><ul><li>UP: トラック全体で上がる。</li><li>DOWN: トラック全体で下がる。</li><li>ARCH: トラックの真ん中まで上がり、終わりに向かって下がる。</li><li>SWELL: ゆっくり上がり、終わりに向かって速く上がる（盛り上げ用）。</li><li>SAW: 1小節ごとに上がるのをくり返す。</li><li>SAW DN: 1小節ごとに下がるのをくり返す。</li><li>STAIRS: 1拍ごとに1段上がる。1小節で4段。</li><li>WAVE: 1小節に一度、なめらかに上がって下がる。</li><li>ZIGZAG: ステップごとに低く高く行き来する。</li><li>BEAT: 拍の頭で高く、その間は低い。</li><li>OFFBEAT: 裏の8分（各拍の3つめの16分）で高く、ほかは低い。</li><li>RANDOM: 値をでたらめにばらまく。</li><li>DRIFT: 少しずつさまよう。RANDOM よりなめらか。</li></ul><p>ほかの形から RANDOM や DRIFT に回し直すと、新しい値になります。形が出ている間は、VALUE や DEPTH を回すと形が作り直されます。SHAPE を - に戻すと、レーンは流し込む前の状態に戻ります。</p></li></ul>
+<p>鍵を押すか、ページやトラックを離れると、流し込んだ結果はそのまま残り、SHAPE は - に戻ります。形そのものは覚えられず、流し込まれた値だけが残ります。</p>
+<ul><li><p><strong>K3 DEST。</strong> レーンがロックする値。EDIT、ENV、LFO、MIX にあるトラックの値のどれでも選べます。ほかの LOCK ページがロックしている値は飛ばします。回している間は、新しい名前が点滅し、レーンはそのまま続きます。</p><p>新しい DEST は、最後に回してから少しおいて効きます。その間にレーンがすでにロックしている値へ戻せば、何も変わりません。このページのほかのノブや白鍵を触ると、新しい DEST はすぐ効きます。</p><p>変えても、各ステップの値はそのまま残り、VALUE は新しい値のトラック自身の値から始まります。NONE まで戻すと、そのレーンは空になり、ステップの値も消えます。</p></li><li><strong>K4 DEPTH。</strong> SHAPE が広がる幅、0〜100。</li></ul>
+<h3 id="rec">REC</h3>
+<p>REC を軽く押すと、次の小節から、選んでいるトラックのパターン1周のあいだ、EDIT、ENV、LFO、MIX で回した値が、そのトラックのステップにロックとして書き込まれます。各ステップが、それぞれ自分の値を持ちます。</p>
+<p>書き込まれるのはそのトラックだけで、その間にほかのトラックを選ぶと、そのノブはいつもどおりそのトラックの値を変えます。値は、その値をすでにロックしている LOCK ページに、なければまだ何もロックしていない最初の LOCK ページに入ります。</p>
+<p>4つともほかの値をロックしているときは、LOCKS FULL (4) と出て、その値はステップに書き込まれません（ノブはトラック自身の値を変えます）。音楽が止まっているときに押すと、REC は PLAY/STOP を待ちます。</p>
+<p>音のページで REC を軽く押すと、SELECT は ALL に戻り、回したノブが書き込まれます。</p>
+<p>REC は、パターンが1周したとき、もう一度 REC を押したとき、音楽を止めたとき、Walzwerk がそのトラックを次の曲へ移したときに止まります。</p>
+<p>TRIG と、EDIT、ENV、LFO、MIX、ARP のページでは、REC が選んでいるトラックに書き込んでいる間、白鍵が、鳴っているステップに打音を置きます。強さは弾いた強さです。</p>
+<p>音程のあるトラックは、鍵のノートをトラックのスケール（<a href="#s12">ARP</a> を参照）で取り、8番目の白鍵が基音です。</p>
+<p>REC を少し（1秒足らず）押し続けると、選んでいるトラックのロックが消え、REC も止まります。ロックは LOCK のページで見られます。</p>
+<p>EDIT、ENV、LFO、MIX でステップを選んでいるときは、押し続けると、そのステップにある、そのページの値のロックだけが外れます（<a href="#s10">音を作る</a> を参照）。</p>
+<hr>
+<h2 id="s10"><span class="num">10</span>音を作る</h2>
+<p>EDIT、ENV、LFO、MIX では、ノブは選んでいるトラックのものです。白鍵も TRIG と同じ働きで、窓のステップを入れたり切ったりします（<a href="#s9">SEQ</a> を参照）。</p>
+<h3 id="h3">ひとつのステップの値</h3>
+<p>EDIT、ENV、LFO、MIX では、SELECT で選んでいるトラックのステップをひとつ選び、そのステップだけの値（ロック）をノブで決められます。</p>
+<p>SELECT のいちばん左は ALL です。ステップは選ばれず、ノブはこれまでどおりトラック自身の値を変えます。右へ回すと、ステップを選べます。</p>
+<p>ALL から最初の1目盛りで、いま出ている窓の最初のステップに行き、そこから1目盛りごとにトラックの最後のステップまで進みます。速く回すほど、1目盛りで大きく動きます。ステップ 1 より左へ回すと ALL に戻ります。ほかのページを開いたり、ほかのトラックを選んだりしても、ALL に戻ります。</p>
+<p>ステップを選んでいてもいなくても、トラック名の右に窓の16ステップの列が出ます。</p>
+<p>ノートのあるステップは光り、そのページの値のどれかがロックされているステップには上に印が、鳴っているステップには下に短い線が付き、選んでいるステップは明るくなります。この列は TRIG と同じ窓で、音楽に合わせて進むことはなく、SELECT で動かしたときだけ動きます（ここでも、SEQ や ARP のページでも）。</p>
+<p>列の左には、トラックの16ステップごとの窓が1行ずつ（最大4つ）並びます。出ている窓の行は白熱し、鳴っている窓の行には小さな印が付くので、パターン全体のどこにいるかが分かります。トラック名が長いときは、NEXT SONG は NEXT と出ます。</p>
+<p>ステップを選んでいる間は、ノブの上の行に STEP とその番号（STEP 5 など）が出ます。</p>
+<p>ノブは、そのステップの値を決めます。値はトラックの値から始まり、トラック自身の値はそのままです。絵も値も、そのステップが鳴るときの姿を示します。そのステップでロックされていない値は、トラックの値なので灰色です。回すと、そのステップでロックされてオレンジになります。</p>
+<p>ロックは、トラックの LOCK のレーンのひとつに入ります（<a href="#s9">LOCK</a> のページや REC と同じレーンです）。その値をすでにロックしているレーンに、なければ何もロックしていない最初のレーンに入ります。</p>
+<p>トラックがロックできる値は4つまでで、5つめを回すと LOCKS FULL (4) と出て、何も変わりません。</p>
+<p>ロックを外すには、ステップを選んだまま REC を押し続けます。そのステップにある、このページの値のロックが外れます（ステップを選んでいないときに REC を押し続けると、トラックのロックがすべて消えます）。LOCK のページでロックされたステップの白鍵を押しても外れます。書き込むために REC を軽く押すと、SELECT は ALL に戻り、回したノブが書き込まれます。</p>
+<p>白鍵は TRIG と同じく窓のステップを入れたり切ったりし、白鍵の光もステップを示します。ステップを選んでいるときに白鍵を押しても、押したステップが切り替わるだけで、選んでいるステップはそのままです。</p>
+<p>REC がこのトラックに書き込んでいる間は、白鍵で、鳴っているステップに打音を置けます（<a href="#s9">SEQ</a> を参照）。</p>
+<h3 id="edit">EDIT</h3>
+<div class="figs"><figure class="shot"><img src="../img/screen-edit1.png" alt="EDIT 1 ページ。STAB トラック、上に揺れる線で音そのもの。その下、ノブごとに絵が並ぶ。2オクターブの鍵盤に光る和音の4つの音、CUTOFF と RES にまたがるフィルターの曲線（下に 1.1 KHZ と +3 DB、設定した位置の薄い曲線）、DETUNE の2つの発振器のうねり。下に Chord SUS、Cutoff 40、Res 34、Detune 30 のノブ。トラック名の右に窓の16ステップの列、その左に窓の行" loading="lazy"><figcaption>EDIT 1</figcaption></figure></div>
+<p>EDIT は4つのノブのページが2つあり、トラックごとに8つの音の値があります。画面のいちばん上には、トラックが鳴らしている音そのものが、音に合わせて揺れる線で出ます。その下には、ノブごとに、そのノブが音をどう変えるかの絵が出ます。</p>
+<ul><li><p><strong>フィルター</strong>（CUTOFF、CLAP とハット類の TONE、ATMOS の COLOR、FILTER、LOWPASS、DARK）。左が低い音、右が高い音の曲線で、下に周波数が出ます。</p><p>RES が隣のノブなら曲線は2つにまたがり、RES の下に山の高さが出ます。RES が離れているときは、RES には山だけの絵が出ます。</p></li><li><strong>WAVE。</strong> 波形の1周期ぶん。SUB は、その1オクターブ下の波を足した形です。DETUNE は、ずらした2つの発振器のゆっくりしたうねりで、実際より大きく描きます。FM、KICK と TOM の TONE、METAL の INDEX は、もう一方の波に揺さぶられて曲がった波形です。</li><li><strong>DRIVE と、KICK・TOM の GRIT。</strong> 音の曲げ方です。横が入る音、縦が出る音です。HAT、OPEN、RIDE の GRIT は粗くなった波形、ATMOS の GRIT はパチパチという音の多さです。</li><li><strong>音程</strong>（KICK と TOM の TUNE、METAL の PITCH）。音名と周波数です。</li><li><strong>倍音。</strong> ハット類の PITCH は、6つの音（と BELL の音）を低い方から高い方へ並べ、下に何倍に上げ下げしているかが出ます。METAL の RATIO は、元の音とそのまわりの音で、下にその比が出ます。</li><li><strong>STAB の CHORD。</strong> 2オクターブの鍵盤の上で、根音から和音の音が光ります。光るのは VOICES が鳴らす数だけで、VOICES にはその数が出ます。</li><li><strong>SPREAD。</strong> 鳴るたびに、トラックの定位から左右へどれだけ散らばるかです。CLAP の SPREAD と BURSTS は、次々に連なる音の粒です。</li><li><strong>そのほかの選ぶ値</strong>（LOOP の OCTAVE、ATMOS の TUNE）。選べる数だけ区切りが並び、いま鳴っているものが光ります。</li><li><strong>音の出だしと尾。</strong> KICK の CLICK（音の出だしの瞬間）、HOLD（音全体）、RUMBLE（キックのあとの低いにじみ）。CLAP の SNARE（ノイズの下の音）、BODY（その音の高さ。下に周波数）、ROOM（音全体）。TOM の RING。ハット類の BELL（元の音の上に重なる鐘の音）。</li><li><strong>ノイズ。</strong> TOM と METAL の NOISE、ハット類の METAL は、音にどれだけノイズが混ざるかです。CLAP の COLOR は、ノイズの低い方から高い方までで、どれだけ明るいかです。</li><li><strong>GLIDE。</strong> 音程が上がってまた下がるときのすべり方で、下にかかる時間が出ます。</li><li><strong>DUCK。</strong> キックが2回鳴る間に、ほかのトラックがどれだけ沈むかです。<strong>LOOP の ACCENT。</strong> アクセントのついた音と、ほかの音の差です。</li><li><strong>ATMOS。</strong> MOTION は音がどう揺れるか（下に、ひと揺れにかかる時間）。DRONE は空気の音の下の低い音。SOURCE は波形で、ノイズからノコギリ波、パッド、ガラスへ（下にどれか）。</li></ul>
+<p>絵は音といっしょに動きます。ステップのロック、LFO、Walzwerk が値を動かすと絵もついて動き、設定した位置には薄い絵が残ります。</p>
+<p>選ぶ種類の値（STAB の CHORD と VOICES、LOOP の OCTAVE、CLAP の BURSTS、ATMOS の TUNE: ドローンの2つ目の音で FIFTH、OCTAVE、FOURTH、SEVENTH、THIRD、UNISON）は、ノブを1段回すと1つ隣へ移ります（LOCK でも同じ）。</p>
+<p>名前はトラックごとに違います。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: EDIT (トラック, EDIT 1, EDIT 2, ENV 2・ENV 3 の TARGET)"><table><thead><tr><th>トラック</th><th>EDIT 1</th><th>EDIT 2</th><th>ENV 2・ENV 3 の TARGET</th></tr></thead><tbody><tr><td>KICK</td><td>TUNE, DRIVE, CLICK, TONE</td><td>HOLD, RUMBLE, DUCK, GRIT</td><td>PITCH, TONE, DRIVE</td></tr><tr><td>LOW</td><td>WAVE, CUTOFF, RES, DRIVE</td><td>FM, SUB, DETUNE, GLIDE</td><td>CUTOFF, PITCH, DRIVE</td></tr><tr><td>CLAP</td><td>TONE, SPREAD, BURSTS, DRIVE</td><td>SNARE, BODY, COLOR, ROOM</td><td>PITCH, TONE, DRIVE</td></tr><tr><td>HAT, OPEN, RIDE</td><td>TONE, METAL, RES, PITCH</td><td>BELL, DRIVE, SPREAD, GRIT</td><td>TONE, PITCH, DRIVE</td></tr><tr><td>TOM</td><td>TUNE, TONE, NOISE, DRIVE</td><td>LOWPASS, SPREAD, RING, GRIT</td><td>PITCH, LOWPASS, DRIVE</td></tr><tr><td>METAL</td><td>PITCH, RATIO, INDEX, NOISE</td><td>FILTER, RES, DRIVE, SPREAD</td><td>INDEX, PITCH, FILTER, DRIVE</td></tr><tr><td>LOOP</td><td>WAVE, CUTOFF, RES, DRIVE</td><td>DETUNE, OCTAVE, ACCENT, GLIDE</td><td>CUTOFF, PITCH, DRIVE</td></tr><tr><td>STAB</td><td>CHORD, CUTOFF, RES, DETUNE</td><td>VOICES, SPREAD, DRIVE, WAVE</td><td>CUTOFF, PITCH, DRIVE</td></tr><tr><td>ATMOS</td><td>COLOR, MOTION, DRONE, RES</td><td>TUNE, SOURCE, DARK, GRIT</td><td>COLOR, PITCH, DRONE</td></tr></tbody></table></div>
+<p>ATMOS の SOURCE は、揺れる2つのフィルターに通すものです。0 ではノイズで風に、50 ではドローン自身のノコギリ波2つで声や響きに、75 ではノコギリ波を1音につき3つずつ少しずらして重ねたパッドに、100 では鐘のようなガラスの音になります。間では、隣り合う2つが混ざります。50 から右では、ドローンも同じ音でできています。ATMOS が鳴っている間に次のステップが来ると、音を始め直さずに音程だけが変わり、いまの大きさのままふくらみ続けます。そのため、和音は途切れずに移ります。</p>
+<h3 id="env">ENV</h3>
+<div class="figs"><figure class="shot"><img src="../img/screen-env.png" alt="ENV 2 ページ。LOW トラック、8分音符ひとつぶんの中に音の形、その上で上がってから下がるカットオフの線とピッチの点線。右上に LEVEL、CUTOFF、PITCH の見出し。ノブの上に 19 MS と 0.2 16THS、119 MS と 1.0 16THS、+2.6 OCT、最初が光った3つの行き先。下に Attack 25、Decay 26、Amount 51、Target CUTOFF のノブ。トラック名の右に窓の16ステップの列、その左に窓の行" loading="lazy"><figcaption>ENV 2</figcaption></figure></div>
+<p>ENV は3ページあり、ENV をもう一度押すか、OCT- か OCT+ を押すと次のページへ移ります。どのページも K1 が ATTACK、K2 が DECAY です。どのページにも、トラックが鳴らす音の形を曲の時間の上に描きます。</p>
+<p>幅は音の長さに合わせて16分音符ひとつぶんから16小節までで、16分、拍、小節の区切りが入り、右上にその長さが出ます。音が長くなったり短くなったりすると、幅はなめらかに広がり、縮みます。</p>
+<p>形の下のオレンジの印は音が消えるところで、トラックが鳴るたびに明るい縦線が形の上を走ります。</p>
+<p>塗られた形が音量で、これが ENV 1 です。その上に ENV 2 の線と ENV 3 の点線が重なります。どちらも ATTACK をかけて AMOUNT の高さまで上がり、DECAY をかけて戻ります。</p>
+<p>右上の見出しには、LEVEL と、ENV 2・ENV 3 が動かすものの名前が出ます。いま開いているページのものが明るくなります。</p>
+<ul><li><strong>ENV 1。</strong> 音量です。ATTACK と DECAY はどのトラックも同じです。音の大きさはステップのベロシティで決まります。TARGET はいつも LEVEL なので、灰色で、回しても変わりません。</li><li><p><strong>ENV 2 と ENV 3。</strong> 同じ働きの2つのエンベロープです。</p><p>ATTACK は上がりきるまでの時間（0 なら最初から一番上）、DECAY は戻るまでの時間、AMOUNT はどれだけ動かすか、TARGET は何を動かすか（トラックごとの選択肢は上の表の右端の列）です。</p><p>新しい曲では、ENV 2 はトラックの1つ目の選択肢、ENV 3 は2つ目を向いていて、ENV 3 の AMOUNT は 0 です。2つが同じものを動かすときは、足し合わされます。</p></li></ul>
+<p>ノブの上には、それぞれの意味が出ます。ATTACK と DECAY は長さで、ミリ秒か秒と、いまのテンポでの16分・拍・小節です（DECAY は形全体の長さ）。</p>
+<p>AMOUNT はどれだけ動くかと何を動かすかで、ピッチやフィルターならオクターブ、DRIVE と DRONE なら足される量、KICK の TONE と METAL の INDEX なら音がどれだけ荒くなるかです。</p>
+<p>TARGET にはトラックの選択肢が並び、選んだものが光ります。</p>
+<h3 id="lfo">LFO</h3>
+<div class="figs"><figure class="shot"><img src="../img/screen-lfo.png" alt="LFO 1 ページ。HAT トラック、上に波形、下に Rate 8 BARS、Shape TRI、Dest TONE、Depth 10 のノブ。トラック名の右に窓の16ステップの列、その左に窓の行" loading="lazy"><figcaption>LFO 1</figcaption></figure></div>
+<p>選んでいるトラックにかける、音楽に合ったゆっくりした動きです。LFO ボタンで LFO 1 が開き、もう一度押すか OCT- か OCT+ を押すと LFO 2 になります。</p>
+<ul><li><strong>K1 RATE。</strong> 16分音符ひとつぶんから16小節まで。</li><li><strong>K2 SHAPE。</strong> SINE、TRI、DOWN、UP、SQUARE、RANDOM。</li><li><p><strong>K3 DEST。</strong> 行き先。TONE、DECAY、PITCH、LEVEL、PAN、DELAY、MOD、DRIVE、REVERB、RES、WAVE。REVERB は、DELAY と同じように、MIX で決めたトラックのリバーブの送りから上へ揺らします。</p><p>RES はフィルターのレゾナンスで、フィルターのあるトラック（LOW、HAT、OPEN、RIDE、METAL、LOOP、STAB、ATMOS）だけにかかります。WAVE は LOW、LOOP、STAB で音の波形を動かします。METAL では同じ場所が INDEX と表示され、FM の音の明るさを動かします。DEST を回すと、そのトラックにない行き先は飛ばされます。ゲージでは、そうした場所は短い横線で出ます。</p></li><li><strong>K4 DEPTH。</strong> かかる深さ。</li></ul>
+<div class="figs"><figure class="shot"><img src="../img/screen-lfo2.png" alt="LFO 2 ページ。HAT トラック、上に LFO 2 の矩形波と、灰色の点線の LFO 1 の波。下に Rate 1/2、Shape SQUARE、Dest LEVEL、Depth 40 のノブ。トラック名の右に窓の16ステップの列、その左に窓の行" loading="lazy"><figcaption>LFO 2</figcaption></figure></div>
+<p>LFO 2 には LFO 1 と同じ4つのノブと選択肢があり、LFO 1 と同じく選んでいるトラックにかかります。新しい曲の LFO 2 は DEPTH 0 で、止まっています。</p>
+<p>2つの LFO が同じ DEST に向かうと、動きは足し合わされます。それぞれのページには、そのページの LFO の波が出ます。もう一方の LFO が動いているとき（DEPTH が 0 より上）は、その波も灰色の点線で出ます。</p>
+<p>LFO 2 の値も、ほかと同じようにロックできます（<a href="#s9">LOCK</a> では LFO2 RATE、LFO2 SHP、LFO2 DEST、LFO2 DPT）。曲といっしょに保存されます。</p>
+<h3 id="mix">MIX</h3>
+<div class="figs"><figure class="shot"><img src="../img/screen-mix.png" alt="MIX ページ。上にトラック名 HAT と窓の16ステップの列、その下に11のチャンネルが並んでレベルとメーターが見える。下に Level 50、Pan R15、Delay 5、Reverb 10 のノブ" loading="lazy"><figcaption>MIX</figcaption></figure></div>
+<p>SEL を押すと MIX です。上には、EDIT、ENV、LFO と同じく、選んでいるトラックの名前と窓の16ステップの列が出ます（「ひとつのステップの値」を参照）。その下に、11のチャンネルが、それぞれのメーターつきで並びます。</p>
+<p>チャンネルは LEVEL の線より上が暗くなるので、音量が高さで分かります。ノブは選んでいるトラックのものです。白鍵は TRIG と同じく、窓のステップを入れたり切ったりします。</p>
+<p>ステップを選んでいる間は、選んでいるトラックのチャンネルが、そのステップで鳴るときのレベルを示し、ほかのチャンネルは各トラック自身のレベルのままです。黒鍵でトラックを選び、選んでいるトラックの黒鍵をもう一度押すとミュートと解除になります。</p>
+<p>選んでいるトラックの黒鍵は拍に合わせて明滅し、ほかのトラックの黒鍵はミュートしていなければ光ります。自分でミュートしたチャンネルは暗く、Walzwerk がいま抜いているチャンネルは薄くなります。選んでいるトラックは上のオレンジの印で分かります。</p>
+<ul><li><strong>K1 LEVEL。</strong> 音量。</li><li><strong>K2 PAN。</strong> 定位。L、C、R。</li><li><strong>K3 DELAY。</strong> ディレイへ送る量。</li><li><strong>K4 REVERB。</strong> リバーブへ送る量。</li></ul>
+<hr>
+<h2 id="s11"><span class="num">11</span>FX</h2>
+<div class="figs"><figure class="shot"><img src="../img/screen-fx.png" alt="DELAY ページ。REPEAT、FILTER、SPACE、TENSION の4段に並ぶ16のエフェクトのパッドで FLANGER と WASH が光り、その下に11トラックの帯、ノブの上に DELAY のバー。下に Time 3/16、Feedback 45、Tone 50、Width 100 のノブ" loading="lazy"><figcaption>DELAY</figcaption></figure></div>
+<p>FX には DELAY、REVERB、MASTER の3ページがあります。FX（または OCT- か OCT+）を押すと、DELAY、REVERB、MASTER、DELAY の順にまわります。どのページでも、白鍵は16のエフェクトを鳴らし、黒鍵はトラックのミュートと解除になります。</p>
+<h3 id="delay">DELAY</h3>
+<p>ノブは、ミックス全体のディレイを決めます。上のバーは、いまディレイから返ってきている量です。トラックは、それぞれが送った分だけ聞こえます（<a href="#s10">MIX</a> の DELAY）。送りが少ないと、これらのノブを回してもあまり変わりません。</p>
+<ul><li><strong>K1 TIME。</strong> ディレイのくり返しの間隔。</li><li><strong>K2 FEEDBACK。</strong> ディレイがどれだけ続くか。</li><li><strong>K3 TONE。</strong> くり返しの明るさ、0〜100。低いほど暗く、高いほど明るくなります（50 が真ん中）。</li><li><strong>K4 WIDTH。</strong> くり返しの位置、0〜100。0 では真ん中にとどまります。上げると、最初のくり返しが両側から聞こえ（右が少し小さく）、そのあと左右に交互に跳ね返ります。</li></ul>
+<h3 id="reverb">REVERB</h3>
+<div class="figs"><figure class="shot"><img src="../img/screen-reverb.png" alt="REVERB ページ。同じ16のエフェクトのパッドと11トラックの帯、ノブの上に REVERB のバー。下に Size 55、Pre-delay 20 ms、Tone 50、Rumble 60 のノブ" loading="lazy"><figcaption>REVERB</figcaption></figure></div>
+<p>ノブは、ミックス全体のリバーブを決めます。上のバーは、いまリバーブから返ってきている量です。ディレイと同じく、トラックは、それぞれが送った分だけ聞こえます（<a href="#s10">MIX</a> の REVERB）。</p>
+<ul><li><strong>K1 SIZE。</strong> リバーブの大きさ。</li><li><strong>K2 PRE-DELAY。</strong> リバーブが始まるまでの間。OFF、または 1〜100 ms。</li><li><strong>K3 TONE。</strong> リバーブの明るさ、0〜100。低いほど暗く、高いほど明るくなります（50 が真ん中）。</li><li><strong>K4 RUMBLE。</strong> キックの下に敷くリバーブの低い尾。</li></ul>
+<h3 id="h4">エフェクト</h3>
+<p>白鍵は16のエフェクトです。どれも押している間働き、FX の各ページを離れてほかのページへ移ると止まります。</p>
+<p>手を離しても効かせ続けたいときは、FX ボタンを押さえたままその白鍵を押します（そのときページは変わりません）。もう一度同じことをすると外れ、白鍵だけを押しても外れます（そのときは白鍵を離すと止まります）。</p>
+<p>続けたエフェクトはほかのページでも働き続け、画面の上に出ます。1つならその名前（例: HP）、2つ以上なら FX と数（FX 2）です。音楽を止めると、すべて外れます。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: エフェクト (段, 鍵, 働き)"><table><thead><tr><th>段</th><th>鍵</th><th>働き</th></tr></thead><tbody><tr><td>REPEAT</td><td>1/4、1/8、1/16</td><td>直前の拍、8分、16分をくり返す。</td></tr><tr><td></td><td>3/16</td><td>直前の拍の頭から16分3つをくり返す。キックが3つごとに鳴り、4つ打ちに対してずれながら転がる。</td></tr><tr><td>FILTER</td><td>LP、HP</td><td>ミックス全体に1小節かけてフィルターをかける。LP は暗く、HP は薄くする。</td></tr><tr><td></td><td>FLANGER</td><td>ミックス全体にジェット機のようなうねり。2小節かけて上がって戻る。</td></tr><tr><td></td><td>LOW CUT</td><td>低音を取り去る。</td></tr><tr><td>SPACE</td><td>THROW</td><td>キックとベース以外のすべてを、ディレイへ送る。離した後も1小節ほど鳴り続ける。</td></tr><tr><td></td><td>WASH</td><td>キックとベース以外のすべてを、より長いリバーブへ送る。1拍かけて膨らむように入る。</td></tr><tr><td></td><td>DUB</td><td>パート（キック、ベース、クローズドハットは除く）をディレイへ送り、暗く揺らしながら渦巻かせる。音量は THROW と同じくらい。離した後も1小節ほど鳴り続ける。</td></tr><tr><td></td><td>FREEZE</td><td>ミックスをリバーブにつかまえて保つ。</td></tr><tr><td>TENSION</td><td>RISER</td><td>2小節かけて上がるノイズ。</td></tr><tr><td></td><td>ROLL</td><td>フィル（クラップのロールとトム）。押している間続く。</td></tr><tr><td></td><td>GATE</td><td>8分ごとに刻む。刻みの間は音が消えるが、ディレイとリバーブは鳴り続ける。</td></tr><tr><td></td><td>CRUSH</td><td>粗いローファイな音。</td></tr></tbody></table></div>
+<p>FX の各ページでは、黒鍵がトラックのミュートと解除になります。エフェクトの下の帯がその状態を示します。自分でミュートしたトラックは暗く、Walzwerk がいま抜いているトラックは灰色です。</p>
+<p>FLOW と AUTO では、Walzwerk がエフェクトのいくつかを自分で鳴らすことがあり、その鍵が光ります。頻度は AUTO ページの MOVES で決まります（<a href="#s7">AUTO PLAY</a> を参照）。Walzwerk が鳴らすのは、次のときです。</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: エフェクト (エフェクト, Walzwerk が鳴らすとき)"><table><thead><tr><th>エフェクト</th><th>Walzwerk が鳴らすとき</th></tr></thead><tbody><tr><td>THROW、DUB、1/8</td><td>フレーズの終わり近く。</td></tr><tr><td>3/16</td><td>フレーズの終わり近く。フレーズの最後の小節の後半にかけます。</td></tr><tr><td>GATE</td><td>フレーズの終わり近く。1拍、2拍、または小節の後半にかけます。</td></tr><tr><td>LP、HP</td><td>フレーズの終わり近く。次のフレーズの最初のキックの直前に開ききります。</td></tr><tr><td>WASH</td><td>ブレイクの入り（2小節。HYPNOTIC、DEEP、MINIMAL の曲では4小節）。同じパートがしばらく続いたときのフレーズの最後の2小節。キックとベースがリバーブへ消える32小節の終わり。</td></tr><tr><td>RISER</td><td>ブレイクの終わり。キックとベースを抜くか、パートを開く32小節の最後の2小節。</td></tr><tr><td>LOW CUT</td><td>ベースとキックが次の曲へ替わる前の1小節。</td></tr></tbody></table></div>
+<p>HYPNOTIC、DEEP、MINIMAL の曲では、Walzwerk は GATE を使わず、くり返し（1/8、3/16）もときどきだけで、代わりにディレイへ投げるか、フィルターを動かします。</p>
+<h3 id="master">MASTER</h3>
+<div class="figs"><figure class="shot"><img src="../img/screen-master.png" alt="MASTER ページ。低い音から高い音への、左から立ち上がる曲線と、その奥に光る2つの山（低い山は左側が曲線で削られている）、WIDTH のバー、11トラックの帯、GLUE のバー。下に Filter HP 8、Tone BRIGHT 16、Glue 40、Width 120% のノブ" loading="lazy"><figcaption>MASTER</figcaption></figure></div>
+<p>MASTER は FX の3ページ目です。REVERB で FX を押す（または OCT- か OCT+ を押す）と開き、MASTER で FX を押すと DELAY に戻ります。ここでも、FX を押さえたまま白鍵を押すとエフェクトが続き、ページはそのままです。</p>
+<p>MASTER は、ミックス全体の形を決めます。</p>
+<ul><li><strong>K1 FILTER。</strong> 左に回すとローパス（LP 1〜45）、右に回すとハイパス（HP 1〜45）です。真ん中では開いています（OPEN）。</li><li><strong>K2 TONE。</strong> 真ん中は FLAT。左に回すとミックス全体が暗く（DARK 1〜50）、右に回すと明るくなります（BRIGHT 1〜50）。</li><li><strong>K3 GLUE。</strong> 0 では OFF、上は 100。ミックスをまとめ、密にして、音を大きく聞こえさせます。ピークは押さえられます。帯の下のバーが、どれだけ強く押さえているかを示します。</li><li><strong>K4 WIDTH。</strong> ステレオの広さ。0 で MONO、真ん中の 100%（いまの広さ）から、上は 200% まで。どれだけ広げても、低音は真ん中に残ります。</li></ul>
+<p>ページには、FILTER と TONE の曲線（低い音から高い音まで）と、その奥に、トラックが低い音から高い音のどこにいるかが、いま鳴っている大きさで、曲線を通したあとの姿で出ます。FILTER と TONE が削ったぶんが、目に見えて減ります。そのほか、WIDTH のバー、11トラックの帯、GLUE のバーが出ます。</p>
+<p>MASTER でも、白鍵は DELAY や REVERB とまったく同じ16のエフェクトを鳴らし（押している間。続けるには FX と鍵）、黒鍵は DELAY や REVERB と同じくトラックをミュート、解除します。</p>
+<p>ほかの FX ページで押さえている、または続けているエフェクトは、MASTER に移っても続きます。</p>
+<p>GLO の SAVE は、DELAY、REVERB、MASTER のノブを保存します（<a href="#s14">GLO</a> を参照）。</p>
+<hr>
+<h2 id="s12"><span class="num">12</span>ARP</h2>
+<p>選んでいるトラックのパターンのページです。トラックに合った内容になります。LOW、LOOP、STAB、ATMOS では2ページあり、ARP がノート、ARP 2 がリズムです（ARP をもう一度押すか OCT+ で2ページ目）。</p>
+<p>打楽器（KICK、CLAP、HAT、OPEN、RIDE、TOM、METAL）では、ARP がリズムです。ARP 2 で打楽器を選ぶとその ARP になり、また LOW、LOOP、STAB、ATMOS を選ぶと ARP 2 に戻ります。</p>
+<h3 id="h5">ノート</h3>
+<div class="figs"><figure class="shot"><img src="../img/screen-arp.png" alt="ARP ページ。上に LOW トラックの全体が小さく4段に並び1段目が明るい。その下に、その16ステップのノートが印で並び、オクターブごとの基音に薄い線と A0、A1、A2 の名前。下に Root A、Scale PENTA、New TURN、Range 2 OCT のノブ" loading="lazy"><figcaption>ARP: ノート</figcaption></figure></div>
+<p>LOW、LOOP、STAB、ATMOS のときです。上には、STEP や LOCK と同じくトラックの全体が小さく出て、窓の段が明るくなります。その下に、窓の16ステップのノートが、それぞれのステップの真下に出ます。</p>
+<p>オクターブごとの基音に薄い線があり、オクターブつきの名前（A0、A1、A2）がつきます。鳴るステップはオレンジの印、鳴らないステップは短い灰色の線です。窓は SEQ のページと共通で、ここでも SELECT で動かせます。</p>
+<p>白鍵は、TRIG と同じように窓のステップを入れたり切ったりします。</p>
+<ul><li><strong>K1 ROOT。</strong> 曲のキー。変えると、LOW、LOOP、STAB、ATMOS が移調されます。TOM と METAL はそのままの音程です。</li><li><strong>K2 SCALE。</strong> MINOR、PHRYGIAN、DORIAN、HARMONIC、PENTA。変えると、LOW、LOOP、STAB、ATMOS のノートが新しいスケールに移ります。</li><li><p><strong>K3 NEW。</strong> 右に回すと、選んでいるトラックの新しいノートがスケールから書かれます。回すたびに新しいノートです。リズムはそのままです。左に回すと、最後に新しくする前のノートに戻ります。ノブには TURN と出ます。</p><p>リズムを変えたとき（ARP 2 や SEQ で）、スケールを変えたとき、別の曲が入ってきたときは、戻る先はなくなります。</p></li><li><strong>K4 RANGE。</strong> NEW が書くノートの届くオクターブ数、1〜3。</li></ul>
+<h3 id="h6">リズム</h3>
+<div class="figs"><figure class="shot"><img src="../img/screen-arp-rhythm.png" alt="打楽器の ARP ページ。HAT トラック、4小節が上から順に並び、各ステップは音の大きさの高さの棒、最後の小節の番号 4 がオレンジ、その下にスタイル HARD GROOVE と灰色の FROM ACID、2つ目の小節の行は明るい地の上、ノブの上の線に 17-32、下に New 1/8、Density 64/64、Accent +2、Vary 3 のノブ" loading="lazy"><figcaption>ARP: リズム</figcaption></figure></div>
+<p>KICK、CLAP、HAT、OPEN、RIDE、TOM、METAL では ARP、LOW、LOOP、STAB、ATMOS では ARP 2 です。画面には、トラックの小節が上から順に並び、各ステップが音の大きさの高さの棒で出ます。ロールには横に切れ目が入ります。小節が2つ以上あるときは、最後の小節の番号がオレンジです。その下に、曲のスタイルが出ます。</p>
+<p>ここでも SELECT で窓が動きます（TRIG やノートのページと同じ）。窓の小節の行は地が明るくなり、ノブの上の線に範囲（たとえば 17-32）が出ます。白鍵は、窓のステップを入れたり切ったりします。</p>
+<p>4つのノブは、どれかを最初に回した時点のトラックのリズムを起点に、そこから新しいリズムを作ります。ノブを戻せば、もとに戻ります。起点はトラックごとに別々です。</p>
+<p>SEQ でリズムを変えたとき、録音したとき、ARP で新しいノートを書いたとき、別の曲が入ってきたときは、その時点のリズムが新しい起点になります。</p>
+<ul><li><p><strong>K1 NEW。</strong> 右に回すと、曲のスタイルの作り方で、選んでいるトラックの新しいリズムができます。1目盛りごとに別のリズムで、ノブには何番目か、全部でいくつかが出ます（2/5）。</p><p>そのスタイルにこのトラックの叩き方が少ないとき、またはこのトラックを使わないときは、近いスタイルからリズムが来て、その名前が棒の下に灰色で出ます（例: FROM DEEP）。</p><p>ノブに TURN と出るところまで戻すと、トラックのもとのリズムです。音色はそのままです。TOM、METAL、LOW、LOOP、STAB、ATMOS では、新しいリズムに合わせて音程も変わります。</p></li><li><p><strong>K2 DENSITY。</strong> 左に回すと打つ数が減り、右に回すと増えます。どの小節でも同じ位置が変わります。グルーヴの軸になる位置（キックの4つ打ち、クラップの2拍目と4拍目、拍の間のオープンハット）は最後に抜けます。</p><p>増やすときは、まず軸の位置、次にスタイルが足すようなゴーストノート（キックなら2拍目と4拍目の直前）が入ります。LOW と STAB では裏拍、LOOP では1つ目のステップ、ATMOS では小節の頭が最後に抜けます。</p><p>ノブには打つ数とステップ数が出ます（例: 12/16）。</p></li><li><p><strong>K3 ACCENT。</strong> 右に回すと、軸になる位置が大きく、ほかが小さくなります。左に回すと逆になります。キックの4つの拍はそろったままで、動くのはゴーストノートだけです。ノブには回した量が出ます（+2）。</p><p>2拍目と4拍目だけのクラップのように、どの音も同じ種類の位置にあるときは <code>-</code> と出ます。</p></li><li><p><strong>K4 VARY。</strong> 最後の小節が、フィルのように最初の小節に答えます。右に1目盛り回すごとに、小節の終わり近くのステップが1つずつ変わります（最大 8。音が足される（小節の終わりほど大きく）、ロールになる、ゴーストノートが抜ける）。</p><p>キックは拍を残し、最後の1目盛りだけが4拍目を抜きます。1小節のパターンは、まず4小節になります。0 で、もとのとおりです。1小節より短いパターンや、小節の区切りで終わらないパターンでは、ノブに <code>-</code> と出ます。</p></li></ul>
+<p>REC がこのトラックに書き込んでいる間は、白鍵が、鳴っているステップに打音を置きます（TRIG と同じ。<a href="#s9">SEQ</a> を参照）。</p>
+<hr>
+<h2 id="s13"><span class="num">13</span>曲</h2>
+<div class="figs"><figure class="shot"><img src="../img/screen-presets.png" alt="PRESETS のリスト。ACID-11〜GRV-01 が並び、ACID-13（G MINOR、135）を選んでいて、その下に ACID-14（G MINOR、136）。ACID-15〜GRV-01 の行に重なって、曲名のすぐ後ろから暗いパネルがあり、曲名は見えたまま。パネルの左には、真ん中に四角い輪、その右側に集まった灰色の点、輪から右下の明るい点へオレンジの線を引いた地図、その右に2列のメーターが並ぶ。1列目は、右へ伸びた TEMPO、短く右へ伸びた BUSY と DRIVE、7つのうち3つが点灯した KEY。2列目は、左へいっぱいに伸びた SWING、左へ伸びた SPACE と LOW、7つのうち5つが点灯した PARTS。リストの下に ANY KEY: LOAD と出ている" loading="lazy"><figcaption>PRESETS</figcaption></figure></div>
+<h3 id="presets">PRESETS</h3>
+<p><strong>PRESETS</strong> で曲を選びます。USER-1〜USER-8 は保存した曲で、そのあとにスタイルごとに16曲が続きます（MIN-01〜MIN-16 のように）。おとなしいものが先で、スタイルは MINIMAL、DEEP、HYPNOTIC、ACID、HARD GROOVE、INDUSTRIAL の順、スタイルの中でもおとなしい曲から順に並びます。</p>
+<p>回すと、ページに選んでいる曲とその前後の曲が並び、それぞれのキーとテンポが出ます。鳴っている曲の名前はオレンジで、右端の印は、リスト全体のどのあたりかを示します。</p>
+<p>リストの下の1行には ANY KEY: LOAD と出ます。リストが出ている間に鍵（白鍵でも黒鍵でも）を押すと、選んでいる曲が取り込まれます。その鍵は、ほかには何もしません（音も、キューも、ステップも入りません）。</p>
+<p>それ以外の操作をすると、リストは閉じて、何も取り込まれません。どのボタン（HOME も SAVE も）でも、PRESETS 以外のどのノブでも同じです。そのボタンやノブは、ほかには何もしません。ページはそのままで、ノブを回し続けても値は変わりません。</p>
+<p>何もしないで5秒ほどたつと、リストはひとりでに閉じ、何も取り込まれません。どちらの場合も、鳴っている曲はそのまま鳴り続け、PRESETS は元の位置に戻ります。</p>
+<p>鳴っている間は、次のフレーズから、トラックがひとつずつ入ってきます。入り始めるまでは、ヘッダーに <code>&gt;</code> と曲の名前が暗い字で出ます。</p>
+<p>ほかの曲が入ってきている途中に選んだ曲は、それが終わってから控え、次のフレーズから入ります（それまではヘッダーに3つ目の名前として暗く出ます）。このときは、HOME を押すと取り消して、HOME が開きます。</p>
+<p>取り込んだ曲がまだ入ってこないうちに PRESETS を回し直すと、またリストが出ます。鍵を押すと、控えている曲が新しく選んだ曲に替わります。鍵を押さずにリストを閉じると、控えている曲はそのまま控えています。</p>
+<p>止まっているときは、すぐに取り込まれます。それまでの曲は置き換わりますが、消えはしません。PRESETS を USER-1 より左の BACK まで回して取り込むと、置き換わった曲が、離れたときのまま戻ってきます。</p>
+<p>BACK が覚えているのは最後に置き換わった1曲だけで、電源を切るまでなので、残したい曲は保存してください。</p>
+<p>空の USER スロットには NEW SONG と出ます。これを取り込むと、いま鳴っているスタイルの音色で、キックが拍ごとに鳴るだけの空の曲になります。そこから自分の曲を書けます。</p>
+<h3 id="h7">曲を比べる</h3>
+<p>リストが出ている間は、選んでいる曲とその次の曲を隠さないように、リストの3行の右側に重なって、小さなパネルが出ます。曲の名前は隠れず、隠れるのはキーとテンポだけです。選んでいる曲を鳴っている曲と比べて、変わり方の大きさをおおまかに示すものです。</p>
+<p>左は地図です。真ん中の輪が鳴っている曲で、灰色の点がほかの曲です。右にあるほど熱い曲で、音数が多く、歪みが強く、テンポが速くなります。上にあるほど、エコーやリバーブが深く、ドラムよりも LOW、LOOP、STAB の音が多い曲です。選んでいる曲は明るい点で、輪からそこまで線が引かれます。</p>
+<p>地図は選んでいる曲に合わせて拡大・縮小します。鳴っている曲に近い曲を選ぶと拡大され、そのあたりの曲が広がって見分けやすくなります。遠い曲を選ぶと縮小され、全体が収まるまで引いて見えます。</p>
+<p>地図の外に出た曲は描かれません。大きく引いて見えるほど、大きな変化です。</p>
+<p>ノブを回すと点と拡大率は滑るように変わり、鳴っている曲が替わると、新しい曲が真ん中に来るまで地図全体が滑るように動きます。</p>
+<p>右には8つのメーターが、4つずつ2列で並びます。</p>
+<ul><li><strong>TEMPO、BUSY、DRIVE</strong>（左の列）。真ん中に目印があり、選んでいる曲のほうが速い、音数が多い、歪みが強いときは右へ、遅い、落ち着いている、すっきりしているときは左へバーが伸びます。TEMPO は、ヘッダーに出ている今のテンポとの差です。</li><li><strong>KEY。</strong> 7つのセルで、点灯したセルひとつが、選んでいる曲のスケールにあって、鳴っている曲のスケールにない音ひとつです。ひとつも点灯しなければ同じ音、たくさん点灯すれば遠いキーです。</li><li><strong>SWING、SPACE、LOW</strong>（右の列）。こちらにも真ん中に目印があり、選んでいる曲のほうがスウィングが強い、エコーやリバーブが多い、LOW パートの音数が多いときは右へ、ストレートに近い、ドライ、音数が少ないときは左へバーが伸びます。</li><li><strong>PARTS。</strong> KEY と同じ7つのセルで、点灯したセルひとつが、選んでいる曲に替えたときに鳴り始める、または止まるパートひとつです。ひとつも点灯しなければ同じパートが鳴り、7つとも点灯すれば7つ以上が入れ替わります。</li><li><strong>バーがいっぱい。</strong> 大きな違いです。</li><li><strong>空の USER スロット。</strong> 点もメーターも出ません。</li><li><strong>BACK。</strong> ほかの曲と同じように比べられます。</li></ul>
+<h3 id="save">SAVE</h3>
+<p><strong>SAVE</strong> は、GLO 以外のどのページでも、SAVE のリストを開きます。8つの USER スロットが並び、それぞれに保存した曲のスタイル、キー、テンポが出ます（空なら EMPTY）。</p>
+<p>鳴っている曲の名前はオレンジで、リストが出ている間は SAVE が点灯したままです。リストは、鳴っている曲が自分の曲なら、そのスロットで開きます。そうでなければ最初の空のスロットで、8つとも埋まっているときは USER-1 で開きます。</p>
+<p>スロットは PRESETS を回して選びます。リストが出ている間は、曲は取り込まれません。ヘッダーには SAVE TO とスロットが出て、そのスロットに曲が入っているときは OVERWRITE とスロットが出ます。</p>
+<p>リストの下の1行には、そこで SAVE が何をするかが出ます（SAVE HERE、または OVERWRITE と HOLD SAVE: CLEAR）。</p>
+<p>もう一度 SAVE を押すと、鳴っているとおりの曲がそのスロットに保存され（そこにあった曲は上書きされます）、そのスロットの名前（USER-1〜USER-8）で呼ばれます。リストが出ている間に SAVE を少し押し続けると、そのスロットが消えます。鳴っている曲はそのまま鳴り続けるので、残したいときはもう一度保存してください。ほかのボタン（HOME も）や鍵、PRESETS 以外のノブを操作すると、リストが閉じるだけで、何も保存されません。ほかには何もしません。</p>
+<p>何もしないで5秒ほどたつと、リストはひとりでに閉じ、何も保存されません。</p>
+<p>GLO での SAVE は設定を保存します（下の <a href="#s14">GLO</a> を参照）。</p>
+<hr>
+<h2 id="s14"><span class="num">14</span>GLO</h2>
+<div class="figs"><figure class="shot"><img src="../img/screen-glo.png" alt="GLO ページ（画面では GLOBAL）。LOAD 0%、PEAK 0%、MAX 0%、2 CORES と 0 XRUN、各トラックとバスの負荷、その下に低く平らな直近1分の負荷、下に Tempo 133.0、BPM AUTO、Lights LOW、Swing 39 のノブ" loading="lazy"><figcaption>GLO</figcaption></figure></div>
+<ul><li><p><strong>K1 TEMPO。</strong> テンポ。1分あたりの拍数で、60〜180、0.1 刻みです。速く回すと、1目盛りで大きく動きます。FLOW と AUTO では、曲が次の曲へ溶け合う間、テンポは新しい曲のテンポへ滑らかに移ります（BPM が AUTO のとき）。</p><p>音が鳴っている間に PRESETS で曲を選んだときは、新しい曲が溶け合い始めるまでテンポはそのままで、そこから溶け合う間（30秒ほど）をかけて、その曲のテンポへ滑らかに移ります。MANUAL ではテンポはそのままで、新しい曲もいま鳴っているテンポで鳴ります。変えたいときは TEMPO を回してください。止まっている間は、曲を選ぶとすぐその曲のテンポになります。テンポが移っている途中で TEMPO を回すと、いまのテンポも、向かっているテンポも、回した分だけいっしょに動きます。137 へ向かっている途中で 2 下げると、そのまま 135 へ向かい、新しい曲は 135 で鳴ります。AUTO PLAY のセットの終わりに、テンポが少しずつ下がっていくときも同じです。</p></li><li><p><strong>K2 BPM。</strong> AUTO か HOLD。AUTO では、曲ごとのテンポで鳴ります。TEMPO で変えたテンポは、次の曲（PRESETS、NEXT、AUTO PLAY のどれでも）が入ってくるまでで、そこからその曲のテンポへ移ります。</p><p>HOLD では、テンポを変えるのは TEMPO だけです。入ってくる曲はどれも、いまのテンポで鳴るので、曲より遅く（または速く）したまま展開していけます。AUTO に戻しても、次の曲が入ってくるまではいまのテンポのままです。</p><p>起動したときは、いつも AUTO です。HOLD の間は、ヘッダーのテンポの左に小さな鍵が出ます。</p></li><li><strong>K3 LIGHTS。</strong> ボタンの光の強さ。OFF、LOW、HIGH。</li><li><strong>K4 SWING。</strong> 曲のスウィング。</li></ul>
+<p>LOAD と PEAK は、音を作るのに FM-1 がどれだけ忙しいかを、全体とトラックごとに示します。MAX は、最後に PLAY/STOP を押してからの PEAK のいちばん高い値です。ほかのページを開いていた間も数えるので、あとでここで確かめられます。</p>
+<p>90% に近づくと、音が崩れることがあります。そこまで近づいたときは、どのページでも、ヘッダーに <code>!</code> が数秒出ます。その回数は、このページのグラフの上に出ます（BLOCKS OVER 90%）。XRUN は、音が実際に途切れた回数です。</p>
+<p>トラックの下には直近1分が出ます。いちばん新しい1秒が右端です。1秒ごとに LOAD の棒と、その上に PEAK の印（オレンジ。90% を超えると明るく）があり、90% のところに点線が引かれています。</p>
+<p>このページの SAVE は、設定を保存します。モード、AUTO の設定、アーク（<a href="#s8">AUTO ARC</a> を参照）、HOME（SPACE と DRIVE）と FX の各ページ（DELAY、REVERB、MASTER）のノブ、光の強さ、そして開始曲（SAVE を押したときに PRESETS が示している曲）です。</p>
+<p>ENERGY は保存されず、起動のたびに 0 に戻ります。</p>
+<p>このページで SAVE を少し押し続けると、設定は新品の FM-1 の状態に戻ります。いまも、次の起動のときも同じです。</p>
+<p>モードは FLOW、AUTO の設定、アーク（描いたアークは忘れられます）、SPACE と DRIVE、DELAY、REVERB、MASTER のノブ、光の強さは LOW、開始曲は MIN-01 になります。鳴っている曲と保存した曲はそのままです。ENERGY には触れません。</p>
+<hr>
+<h2 id="s15"><span class="num">15</span>バックアップ</h2>
+<p>Walzwerk が保存するものは、すべてパソコンに残せます。8つの USER スロットと、GLO で保存した設定です。</p>
+<p>FM-1 を USB でつなぎ、Walzwerk のフォルダで <code>python3 tools/wz_backup.py backup FILE</code> を実行します（<code>./install.sh</code> と同じものが要ります）。音楽は鳴らしたままでかまいません。</p>
+<p>バックアップを取っている間は、SAVE は何も保存せず、ヘッダーに USB BACKUP と SAVE AGAIN SOON と出ます。少しおいてから保存し直してください。</p>
+<p>バックアップを戻すには、音楽を止めて <code>python3 tools/wz_backup.py restore FILE</code> を実行します。FM-1 の画面に RESTORE FROM USB? と出ます。</p>
+<p>SEL を押すと、8つの USER スロットと設定がすべてバックアップのものになります（バックアップで空だったスロットは空になります）。HOME を押すか、1分間どちらも押さなければ、何も変わりません。鳴っている曲はそのままです。</p>
+<p>音楽が鳴っているときは、FM-1 に STOP FIRST と出て、何も変わりません。</p>
+<p><code>python3 tools/wz_backup.py info FILE</code> で、バックアップの中身がスロットごとに見られます。<code>copy</code> は、あるバックアップの USER スロットひとつを、別のバックアップへ入れます（引数なしで実行すると使い方が出ます）。</p>
+<hr>
+<h2 id="s16"><span class="num">16</span>画面をコンピューターに映す</h2>
+<p>FM-1 の画面をコンピューターに映せます。デモなどで、ほかの人に見せたいときのためです。FM-1 を USB でつなぎ、Walzwerk のフォルダで <code>./mirror.sh</code> を実行します。Chrome か Edge でページが開きます（Safari は使えません）。ページの Connect を押してください。FM-1 の画面とパネルがそのまま映り、ボタンや鍵も FM-1 と同じように光ります。</p>
+<p>音楽はいつもどおり鳴ります。画面は音楽のあとから送られるので、画面がとても忙しいときは、映像が少し遅れることがあります。ページの Refresh を押すと、画面全体をもう一度送り直します。Save PNG は、画面を画像として保存します。</p>
+<p>終えるときは、ページを閉じ、<code>./mirror.sh</code> を実行したところで Ctrl-C を押します。</p>
+<hr>
+<h2 id="s17"><span class="num">17</span>ライセンス</h2>
+<p>Walzwerk は GPL-3.0-only です。fm1-base と felucca-bsp の上に作られていて、どちらも Hügelton Instruments の Leo Kuroshita による Felucca に由来します。また、Charles Vestal による fm1-base のテンプレートから始まりました。</p>
+<p>M-VAVE と FM-1 はそれぞれの所有者の商標です。Walzwerk は M-VAVE とは関係ありません。</p>
+</main>
+</div>
+<script>
+(() => {  // the contents beside the text: the section in view
+  const links = [...document.querySelectorAll('aside.toc a')];
+  const heads = links.map(a => document.getElementById(a.hash.slice(1))).filter(Boolean);
+  if (!heads.length) return;
+  const mark = () => {
+    let i = 0;
+    heads.forEach((h, j) => { if (h.getBoundingClientRect().top < innerHeight * .3) i = j; });
+    links.forEach((a, j) => a.classList.toggle('here', j === i));
+  };
+  addEventListener('scroll', mark, {passive: true}); mark();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual · Walzwerk</title>
+<meta name="description" content="The manual for Walzwerk, a firmware for the M-VAVE FM-1.">
+<style>
+/* paper and ink: warm white paper, ink-blue type, vermilion for what is played, mustard for asides; a shade of the
+   paper for code and callouts (CTL-1's; a firmware may restyle its site) */
+:root {
+  --paper: #fbf8f1; --sheet: #efe9dc; --rule: #ddd4c2; --ink: #1e2b5a; --muted: #5d6585;
+  --hot: #e5482e; --hot-t: #f8d3c9; --cool: #d9a21b; --cool-t: #f5e4b8;
+  --hot-ink: #c23a22;                                 /* the vermilion as text: 4.5:1 on the paper */
+  color-scheme: light;
+}
+body {
+  background: var(--paper); color: var(--ink); margin: 0;
+  font: 400 17px/1.6 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  padding-inline: 16px; padding-block: 32px 64px;
+}
+main { max-width: 46rem; margin: 0 auto; }
+.page > .site { max-width: 46rem; margin-inline: auto; }
+main:focus { outline: none; }
+h1, h2, h3 { font-family: inherit; text-wrap: balance; line-height: 1.2; }
+h1 { font-size: 2.2rem; font-weight: 700; margin: 0 0 .4rem; letter-spacing: .02em; }
+h2 { font-size: 1.3rem; font-weight: 700; margin: 3rem 0 .8rem; padding-top: .8rem; border-top: 2px solid var(--ink); }
+h2 .num { color: var(--hot); margin-right: .5em; font-variant-numeric: tabular-nums; }
+h3 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 .5rem; }
+p, li { max-width: 65ch; }
+p { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+li { margin: .2rem 0; }
+li::marker { color: var(--hot); }
+strong { font-weight: 700; }
+a { color: var(--ink); text-decoration-color: var(--hot); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { background: var(--hot-t); }
+:focus-visible { outline: 3px solid var(--hot-ink); outline-offset: 2px; }
+.skip { position: absolute; left: 16px; top: -100px; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 0 0 6px 6px; z-index: 1; }
+.skip:focus { top: 0; }
+code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; }
+code { background: var(--sheet); padding: .08em .35em; border-radius: 3px; }
+pre { background: var(--sheet); border-radius: 6px; padding: 14px 16px; overflow-x: auto; line-height: 1.45; margin: 0 0 1.2rem; }
+pre code { background: none; padding: 0; font-size: inherit; }
+hr { display: none; }
+.table { overflow-x: auto; margin: 0 0 1.3rem; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: .45rem .7rem .45rem 0; border-bottom: 1px solid var(--rule); }
+th { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; color: var(--muted); border-bottom: 2px solid var(--ink); }
+td:first-child { white-space: nowrap; }
+.lede { margin-bottom: 1.6rem; }
+.status { background: var(--sheet); border-radius: 6px; padding: 12px 16px; }
+.status p { margin: 0; }
+.site { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.2rem; margin: 0 0 1.6rem; padding-bottom: .5rem; border-bottom: 2px solid var(--ink); }
+.site .home { font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; color: var(--ink); text-decoration: none; }
+.site .home:hover { color: var(--hot-ink); background: none; }
+.site nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-size: .92rem; }
+.site nav a { color: var(--ink); text-underline-offset: 3px; }
+.site nav a[aria-current] { text-decoration: none; color: var(--hot-ink); }
+a.home { color: inherit; text-decoration: none; }
+a.home:hover { background: none; color: var(--hot-ink); }
+main > a.home { display: inline-block; font-size: .9rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 .4rem; }
+.callout { border-left: 4px solid var(--cool); background: var(--cool-t); padding: 10px 16px; margin: 0 0 1.2rem; max-width: 65ch; border-radius: 0 6px 6px 0; }
+.callout p { margin: 0; }
+details { background: var(--sheet); border-radius: 6px; padding: 0 16px; margin: 0 0 1.2rem; }
+details > summary { cursor: pointer; padding: 10px 0; }
+details[open] > summary { margin-bottom: .4rem; }
+details > :last-child { margin-bottom: 1rem; }
+.swatch { display: inline-block; width: .7em; height: .7em; margin-right: .4em; vertical-align: .02em; }
+nav.contents ol { columns: 2 14rem; column-gap: 2rem; padding-left: 1.3rem; }
+.figs { display: flex; flex-wrap: wrap; gap: 20px; margin: .4rem 0 1.6rem; }
+figure { margin: 0; flex: 0 1 auto; }
+figure img { display: block; max-width: 100%; height: auto; }
+figure.shot img { width: 300px; image-rendering: pixelated; border-radius: 4px; box-shadow: 0 0 0 1px var(--rule); }
+figure.wide { flex-basis: 100%; }
+figure.wide img { width: 100%; }
+figcaption { color: var(--muted); font-size: .88rem; margin-top: .4rem; max-width: 300px; }
+figure.wide figcaption { max-width: none; }
+nav.contents li { break-inside: avoid; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+<!-- walzwerk theme -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;600&family=Noto+Sans+JP:wght@400;700&display=swap">
+<style>
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 hacha
+ * Walzwerk's site, as its screen: black, steel grey, and the heat (ember, orange, white-hot where a thing sounds), pale
+ * type. Put last in every page's <head> by app/site/theme.py, over fm1-base's paper (whatever the system's light or
+ * dark). */
+:root, :root:not([data-theme="light"]), :root[data-theme="dark"], :root[data-theme="light"] {
+  --wz-ground: #060607; --wz-sheet: #121417; --wz-rule: #2e3238; --wz-ink: #ece8e2; --wz-muted: #a7adb5;
+  --wz-steel: #464c54; --wz-ember: #b0371a; --wz-orange: #ff6e1a; --wz-hot: #fff0be;
+  --wz-orange-t: rgba(255, 110, 26, .14); --wz-on-orange: #170700;
+  --wz-heat: linear-gradient(90deg, var(--wz-ember), var(--wz-orange) 55%, var(--wz-hot));
+  /* the manual and the front page */
+  --paper: var(--wz-ground) !important; --sheet: var(--wz-sheet) !important; --rule: var(--wz-rule) !important;
+  --ink: var(--wz-ink) !important; --muted: var(--wz-muted) !important;
+  --hot: var(--wz-orange) !important; --hot-t: var(--wz-orange-t) !important; --hot-ink: var(--wz-orange) !important;
+  --cool: var(--wz-hot) !important; --cool-t: var(--wz-sheet) !important;
+  /* the installer */
+  --bg: var(--wz-ground) !important; --fg: var(--wz-ink) !important; --dim: var(--wz-muted) !important;
+  --accent: var(--wz-orange) !important; --on-accent: var(--wz-on-orange) !important; --focus: var(--wz-hot) !important;
+  --bad: #ff7d6b !important;
+  /* the emulator */
+  --ground: var(--wz-ground) !important; --card: var(--wz-sheet) !important; --teal: var(--wz-orange) !important;
+  color-scheme: dark !important;
+}
+html { background: var(--wz-ground); }
+body { font-family: "IBM Plex Sans", "Noto Sans JP", "Helvetica Neue", Arial, sans-serif; }
+:lang(ja) body, body:lang(ja) { font-family: "IBM Plex Sans", "Noto Sans JP", "Hiragino Sans", sans-serif; line-height: 1.8; }
+h1, h2, h3, .site .home, th { font-family: "Barlow Semi Condensed", "Noto Sans JP", "Helvetica Neue", Arial, sans-serif; }
+h2 .num { font-family: "Barlow Semi Condensed", ui-monospace, monospace; }
+
+/* the width follows the window; the contents beside the text when there is room */
+main, .page > .site { max-width: 60rem; }
+/* the text: a little larger on a wider window, but a line no longer than the eye takes in one sweep (about 80
+   letters, 38 Japanese characters); pictures and tables keep the column's whole width. Short paragraphs, air
+   between them. */
+main { font-size: clamp(1rem, .86rem + .32vw, 1.18rem); }
+p, li { max-width: 40em; }
+:lang(ja) p, :lang(ja) li { max-width: 38em; }
+main p { margin: 0 0 1.15em; }
+main li { margin: .55em 0; }
+main li > p { margin: 0 0 .55em; }
+main li > p:last-child { margin-bottom: 0; }
+main li > ul, main li > ol { margin: .4em 0 .2em; }
+.page { max-width: 72rem; margin: 0 auto; }
+
+/* the heat: the title, the rules, the header's line; the first words larger */
+main > p.lede { font-size: 1.14em; line-height: 1.7; color: #fff; max-width: 38em; }
+:lang(ja) main > p.lede { font-size: 1.07em; line-height: 1.9; max-width: 36em; }
+h1 { background: var(--wz-heat); -webkit-background-clip: text; background-clip: text; color: transparent;
+     font-size: clamp(2.2rem, 5vw, 3.2rem); letter-spacing: .04em; }
+.site { border-bottom: 2px solid transparent !important; border-image: var(--wz-heat) 1; }
+.site .home { letter-spacing: .1em; text-transform: uppercase; }
+h2 { border-top: 1px solid var(--wz-rule) !important; position: relative; letter-spacing: .03em; }
+h2::before { content: ""; position: absolute; left: 0; top: -1px; width: 4.5rem; height: 2px; background: var(--wz-heat); }
+h2 .num { color: var(--wz-orange); margin-right: .55em; }
+main > h2 { font-size: clamp(1.5rem, 2.6vw, 1.9rem); margin-top: 3.2rem; padding-top: 1.1rem; }
+main > h3 { font-size: 1.2rem; margin-top: 2.2rem; }
+h3 { color: var(--wz-orange); letter-spacing: .03em; }
+h4 { color: var(--wz-hot); letter-spacing: .03em; margin: 1.6rem 0 .4rem; }
+li::marker { color: var(--wz-ember); }
+strong { color: #fff; }
+em { color: var(--wz-hot); font-style: normal; font-weight: 600; }
+a { color: var(--wz-ink); text-decoration-color: var(--wz-orange); }
+main a, header nav a { color: var(--wz-orange); }
+a:hover { background: var(--wz-orange-t); }
+.site nav a[aria-current] { color: var(--wz-hot); }
+.site nav a[hreflang] { border: 1px solid var(--wz-rule); border-radius: 3px; padding: 0 .45em; text-decoration: none; }
+.site nav a[hreflang]:hover { border-color: var(--wz-orange); }
+code { color: var(--wz-hot); background: var(--wz-sheet); }
+th { color: var(--wz-muted); border-bottom: 1px solid var(--wz-orange) !important; letter-spacing: .08em; }
+td:first-child { color: #fff; font-weight: 600; }
+tbody tr:hover td { background: rgba(255, 255, 255, .03); }
+
+/* the screen as it shows on the FM-1: its pixels, a thin frame */
+figure.shot img { width: 480px; image-rendering: pixelated; border-radius: 2px;
+                  box-shadow: 0 0 0 1px var(--wz-rule), 0 0 28px rgba(255, 110, 26, .10); }
+figcaption { max-width: 480px; color: var(--wz-muted); }
+figure.shot img[src$="screen-parts.png"] { width: 534px; box-shadow: none; }
+.figs { gap: 24px; }
+img { max-width: 100%; height: auto; }
+
+/* the contents: in the text on a narrow window, beside it on a wide one */
+nav.contents { background: var(--wz-sheet); border-radius: 6px; padding: .2rem 1.2rem .4rem; margin: 1rem 0 0; }
+nav.contents h2 { border: 0 !important; margin-top: .8rem; padding-top: 0; font-size: 1rem; color: var(--wz-muted); }
+nav.contents h2::before { display: none; }
+nav.contents li::marker { color: var(--wz-hot); }
+nav.contents a { text-decoration: none; color: var(--wz-ink); }
+nav.contents a:hover { color: var(--wz-orange); }
+aside.toc { display: none; }
+@media (min-width: 1180px) {
+  .page.has-toc { display: grid; grid-template-columns: 14rem minmax(0, 1fr); column-gap: 3rem; }
+  .page.has-toc > .site { grid-column: 1 / -1; max-width: none; width: 100%; }
+  .page.has-toc > main { grid-column: 2; margin: 0; }
+  .page.has-toc main nav.contents { display: none; }
+  aside.toc { display: block; grid-column: 1; grid-row: 2; position: sticky; top: 1.5rem; align-self: start;
+              max-height: calc(100vh - 3rem); overflow-y: auto; font-size: .9rem; }
+  aside.toc h2 { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--wz-muted); margin: 0 0 .6rem; }
+  aside.toc ol { list-style: none; padding: 0; margin: 0; border-left: 1px solid var(--wz-rule); }
+  aside.toc li { margin: 0; }
+  aside.toc a { display: block; padding: .28rem 0 .28rem .9rem; margin-left: -1px; border-left: 2px solid transparent;
+                color: var(--wz-muted); text-decoration: none; line-height: 1.35; }
+  aside.toc a:hover { color: var(--wz-ink); background: none; }
+  aside.toc a.here { color: var(--wz-ink); border-left-color: var(--wz-orange); }
+  aside.toc .n { color: var(--wz-hot); font-family: "Barlow Semi Condensed", monospace; margin-right: .5em; }
+}
+
+/* the emulator's own colours */
+.start button { background: var(--wz-orange) !important; color: var(--wz-on-orange) !important; }
+.held .btnface, .held .keyface { stroke: var(--wz-orange) !important; }
+.latched .btnface, .latched .keyface { stroke: var(--wz-ember) !important; }
+.hit:focus-visible { outline-color: var(--wz-hot) !important; box-shadow: 0 0 0 6px var(--wz-ground) !important; }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="page has-toc">
+<header class="site"><a class="home" href="../">Walzwerk</a><nav><a href="../emu/">Emulator</a><a href="../install/">Install</a><a href="../manual/" aria-current="page">Manual</a><a href="https://github.com/hacha/walzwerk">Source</a><a href="ja/" lang="ja" hreflang="ja">日本語</a></nav></header>
+<aside class="toc" aria-label="Contents"><h2>Contents</h2>
+<ol><li><a href="#s1"><span class="n">1</span>Install</a></li><li><a href="#s2"><span class="n">2</span>Starting up</a></li><li><a href="#s3"><span class="n">3</span>The screen</a></li><li><a href="#s4"><span class="n">4</span>Controls</a></li><li><a href="#s5"><span class="n">5</span>Tracks and styles</a></li><li><a href="#s6"><span class="n">6</span>HOME and the modes</a></li><li><a href="#s7"><span class="n">7</span>AUTO PLAY</a></li><li><a href="#s8"><span class="n">8</span>AUTO ARC</a></li><li><a href="#s9"><span class="n">9</span>SEQ</a></li><li><a href="#s10"><span class="n">10</span>Shaping the sound</a></li><li><a href="#s11"><span class="n">11</span>FX</a></li><li><a href="#s12"><span class="n">12</span>ARP</a></li><li><a href="#s13"><span class="n">13</span>Songs</a></li><li><a href="#s14"><span class="n">14</span>GLO</a></li><li><a href="#s15"><span class="n">15</span>Backup</a></li><li><a href="#s16"><span class="n">16</span>The screen on a computer</a></li><li><a href="#s17"><span class="n">17</span>Licence</a></li></ol>
+</aside>
+<main id="content" tabindex="-1"><h1>Manual</h1>
+<p class="lede">Walzwerk is a techno groovebox for the M-VAVE FM-1 that plays along with you. You write the parts and shape their sound, down to a single step; Walzwerk keeps the music moving: it brings parts in and takes them out, marks the phrases, throws effects and, if you let it, blends one song into the next for a whole set. You take the best of both: what you do on purpose, and what it does by itself. How much it does is up to you, and you can step in at any moment: MANUAL plays only what you wrote, FLOW arranges your song as it plays, and AUTO plays a DJ-like set of songs.</p>
+<p>Eleven tracks play on a grid of sixteenth steps: a kick, a bass, percussion, a hypnotic line, chords and a held atmosphere. Six styles, from sparse minimal and deep hypnotic to acid, hard groove and industrial, set what the songs sound like.</p>
+<div class="figs"><figure class="shot"><img src="img/screen-home.png" alt="The HOME page while it plays: the song GRV-03, the mode MANUAL and the tempo 133 in the header, eleven lanes of steps from KICK to ATMOS with the KICK lane selected, a few steps glowing orange, and the four knobs Energy 0, Space 50, Drive 30 and Mode MANUAL" loading="lazy"><figcaption>HOME, playing</figcaption></figure></div>
+<nav class="contents" aria-label="Contents"><h2 id="contents">Contents</h2>
+<ol><li><a href="#s1">Install</a></li><li><a href="#s2">Starting up</a></li><li><a href="#s3">The screen</a></li><li><a href="#s4">Controls</a></li><li><a href="#s5">Tracks and styles</a></li><li><a href="#s6">HOME and the modes</a></li><li><a href="#s7">AUTO PLAY</a></li><li><a href="#s8">AUTO ARC</a></li><li><a href="#s9">SEQ</a></li><li><a href="#s10">Shaping the sound</a></li><li><a href="#s11">FX</a></li><li><a href="#s12">ARP</a></li><li><a href="#s13">Songs</a></li><li><a href="#s14">GLO</a></li><li><a href="#s15">Backup</a></li><li><a href="#s16">The screen on a computer</a></li><li><a href="#s17">Licence</a></li></ol>
+</nav>
+<hr>
+<h2 id="s1"><span class="num">1</span>Install</h2>
+<p>This is a development build. Build it from the source and write it to the FM-1: connect the FM-1 by USB and run <code>./build.sh</code>, then <code>./install.sh</code>.</p>
+<p>Walzwerk keeps only its own settings and songs. It doesn't read what the stock firmware saved, and that may not be there when you go back to it, so back it up first.</p>
+<p>To keep your own songs and settings on a computer, or to move them to another FM-1, see <a href="#s15">Backup</a>.</p>
+<p>You install it at your own risk. To go back to the stock firmware, use M-VAVE's own firmware file through fm1-base's installer.</p>
+<hr>
+<h2 id="s2"><span class="num">2</span>Starting up</h2>
+<p>Switch the FM-1 on, and press PLAY/STOP to start or stop the music.</p>
+<div class="figs"><figure class="shot"><img src="img/screen-start.png" alt="The start-up screen: WALZWERK in orange letters at the top, two steel rolls with a glowing strip running out between them, sparks, and TECHNO below" loading="lazy"><figcaption>Starting up</figcaption></figure></div>
+<p>When it starts, Walzwerk shows its name for a moment: two steel rolls pressing a glowing strip. Press any key or button, or turn any knob, to go straight on: that touch only ends it.</p>
+<p>The first song is the first MINIMAL song, the quietest of them all (see <a href="#s5">Tracks and styles</a>), or the one you saved as the song to start with (see <a href="#s14">GLO</a>).</p>
+<h3 id="a-few-things-to-know">A few things to know</h3>
+<p>Walzwerk has many pages, but its controls keep a few habits everywhere. Knowing them, you can find your way on any page.</p>
+<ul><li><strong>Each button opens what its print says.</strong> Press the same button again for its next page. OCT+ does the same, and OCT- goes back a page.</li><li><strong>K1 to K4, the four knobs on the right, always turn the four values shown along the bottom of the screen.</strong> Their names change from page to page.</li><li><strong>ALGORITHM picks the track, on every page.</strong> The black keys pick it too, KICK to ATMOS from left to right. On the FX pages they mute and unmute the tracks instead, and on MIX the selected track's own key mutes and unmutes it.</li><li><strong>SELECT moves along the selected track:</strong> to a step, or to the next sixteen steps.</li><li><strong>PRESETS always chooses a song.</strong> Press any key to take it. (After SAVE, it chooses the USER slot to save into.)</li><li><strong>The white keys do the page's own job.</strong> They switch steps on and off on the pages with steps, give the cues (FILL, BREAK, DROP, NEXT) on HOME, and play the effects on FX.</li><li><strong>No button needs to be held with another,</strong> except to keep an effect on (see <a href="#s11">FX</a>).</li></ul>
+<p>Everything else is in <a href="#s4">Controls</a>.</p>
+<h3 id="your-first-ten-minutes">Your first ten minutes</h3>
+<ol><li>Switch the FM-1 on and press PLAY/STOP. It starts in FLOW, where Walzwerk arranges the song as it plays (on <a href="#s14">GLO</a> you can make it start in another mode). Press PLAY/STOP again to stop (see <a href="#s6">HOME and the modes</a>).</li><li>Turn PRESETS and press a key to hear another song, in any of the six styles (see <a href="#s13">Songs</a>).</li><li>On HOME, press white key 2 (BREAK) and the kick and the bass drop out; press white key 3 (DROP) and everything comes back. White key 4 (NEXT) brings in a new song like this one (see <a href="#s6">HOME and the modes</a>).</li><li>Press FX and hold a white key: the effect works for as long as you hold it (see <a href="#s11">FX</a>).</li><li>Press EDIT, choose a track with a black key, and turn the knobs while the music plays to change its sound. Turn SELECT to choose one step and give it a value of its own (see <a href="#s10">Shaping the sound</a>).</li><li>On HOME, turn K4 (MODE) to AUTO (press PLAY/STOP if the music is stopped) and songs follow one another, each blended into the next. Turn MODE to anything else to end the set (see <a href="#s7">AUTO PLAY</a>).</li><li>Turn PRESETS to an empty USER slot (NEW SONG) and press a key, and only the kick plays. Pick a track with a black key, press SEQ, and on TRIG switch steps on with the white keys (see <a href="#s9">SEQ</a>).</li><li>If you want everything to play just as you wrote it, turn K4 on HOME to MANUAL (see <a href="#s6">HOME and the modes</a>).</li><li>Press SAVE, turn PRESETS to a USER slot, and press SAVE again to keep the song there (see <a href="#s13">Songs</a>).</li></ol>
+<hr>
+<h2 id="s3"><span class="num">3</span>The screen</h2>
+<div class="figs"><figure class="shot"><img src="img/screen-parts.png" alt="The HOME page with its four parts numbered: 1 the header at the top, 2 the page itself (here the lanes of HOME), 3 the page bar with the page&#x27;s name, 4 the knobs at the bottom" loading="lazy"><figcaption>The parts of the screen</figcaption></figure></div>
+<ol><li><strong>The header.</strong> The top of the screen shows:<ul><li><strong>The name of the song.</strong> A style prefix (HYP-, DEEP-, GRV-, IND-, ACID-, MIN-) and the song's place among that style's presets (HYP-09 is the ninth HYPNOTIC song in PRESETS), or, for a song NEXT or AUTO PLAY has just made, N and how many such songs have been made since power-on (HYP-N3 is the third), or USER-1 to USER-8 for your own.</li><li><strong>The next song.</strong> While a next song is lined up, <code>&gt;</code> and that song's name in small type: dim while it waits for the phrase's end, bright and blinking with the beat once it is being blended in (see <a href="#s7">AUTO PLAY</a> and <a href="#s13">Songs</a>).</li><li><strong>The mode and the tempo.</strong> At the right, the mode (see <a href="#s6">HOME and the modes</a>) and the tempo in beats per minute.</li><li><strong>A small padlock.</strong> Just left of the tempo, it means GLO's BPM is on HOLD (see <a href="#s13">Songs</a>).</li><li><strong>A gliding tempo.</strong> While the tempo glides to another tempo, a small orange arrow (up when it rises, down when it falls) and the tempo it is going to, in small orange figures, show right after the tempo (127 ▲137, say) and disappear when the tempo arrives.</li><li><strong>The battery.</strong> At the far right, after that, a small battery shows how much charge is left in four steps: three cells, two, one in orange, or an empty orange case. When the FM-1 is powered over USB, the battery's tip lights orange.</li><li><strong>REC.</strong> While REC is recording, REC shows in place of the mode (see <a href="#s9">REC</a>).</li><li><strong>Messages.</strong> For a moment after you do something, a short message takes the header's place.</li><li><strong>The phrase.</strong> While the music plays, the line under the header shows the phrase (see <a href="#s6">HOME and the modes</a>), a segment a bar: the bars gone by in ember, the one playing in orange. When the next song comes in at the end of this phrase, a mark stands at the line's right end; when you have held PLAY/STOP to stop there, a small square.</li><li><strong>The set's progress.</strong> During an AUTO PLAY set, a thin line along the very top of the screen, on every page, shows how far the set has gone: orange up to now, dim for the rest, with a small gap where each song came in (with LENGTH at ENDLESS, how far into the current hour).</li></ul></li><li><strong>The page.</strong> What each page shows is described in its own section.</li><li><p><strong>The page bar.</strong> The name of the page, and small squares for the pages of that button, with the shown one lit.</p><p>On SEQ's and ARP's pages, the steps the window shows (1-16); on EDIT, ENV, LFO and MIX, while SELECT has chosen a step, STEP and its number (see <a href="#s10">Shaping the sound</a>).</p><p>While REC is waiting or recording, a square that blinks or stays lit (see <a href="#s9">REC</a>). At the right, the selected track (not on AUTO, AUTO ARC, the FX pages and GLO).</p></li><li><strong>The knobs.</strong> The name and the value of K1 to K4. A value turns white while you turn it.</li></ol>
+<p>The lanes of HOME are the heart of the screen: one lane for each of the eleven tracks, each with its steps from the first, sixteen at a time.</p>
+<ul><li>A track longer than sixteen shows the sixteen it is playing. A shorter one ends where its slots end, with nothing after them, and goes round on its own.</li><li>Each step has a dark slot, the first of each beat a little lighter, and the one playing lighter still; a step with no hit is darker still.</li><li>A step that sounds is a tile on it, brighter as it is louder.</li><li>A step glows white-hot in an orange ring as it sounds, and the one before it cools to ember.</li><li>A track longer than sixteen has a short line for each sixteen between its name and its steps: the sixteen it shows has a long one.</li><li>The selected track has a thin frame.</li><li>A track that is out (you muted it, or Walzwerk has left it out of the arrangement) has its name dimmed and its tiles faint.</li><li><p>A thin reddish grey line along the bottom of a lane means the track is playing thin, its low end cut away: the longer the line, the thinner, and it shrinks as the track opens up again. It shows when Walzwerk brings a part back into the arrangement, and while the next song is blended in: a part about to go thin out first, and the new one comes in thin and opens.</p><p>The kick and the bass change straight over, so they have no line then.</p></li></ul>
+<div class="figs"><figure class="shot"><img src="img/screen-home_break.png" alt="HOME during a break (see HOME and the modes): the names KICK and LOW are dimmed and their tiles faint, LOW is the selected track, and the other lanes go on" loading="lazy"><figcaption>HOME, in a break</figcaption></figure></div>
+<hr>
+<h2 id="s4"><span class="num">4</span>Controls</h2>
+<p><strong>Every button opens what its print says.</strong> Press it again, or press OCT+, for the button's next page; OCT- goes back a page. The button is lit while one of its pages shows.</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: Controls (Button, Pages)"><table><thead><tr><th>Button</th><th>Pages</th></tr></thead><tbody><tr><td>HOME</td><td>HOME, AUTO, AUTO ARC</td></tr><tr><td>SEQ</td><td>TRIG, STEP, LOCK 1 to LOCK 4</td></tr><tr><td>EDIT</td><td>EDIT 1, EDIT 2</td></tr><tr><td>ENV</td><td>ENV 1, ENV 2, ENV 3</td></tr><tr><td>LFO</td><td>LFO 1, LFO 2</td></tr><tr><td>SEL</td><td>MIX</td></tr><tr><td>FX</td><td>DELAY, REVERB, MASTER</td></tr><tr><td>ARP</td><td>ARP, ARP 2 (ARP 2 on LOW, LOOP, STAB and ATMOS)</td></tr><tr><td>GLO</td><td>GLOBAL</td></tr></tbody></table></div>
+<div class="table" tabindex="0" role="region" aria-label="Table: Controls (Control, What it does)"><table><thead><tr><th>Control</th><th>What it does</th></tr></thead><tbody><tr><td>MASTER</td><td>The volume. (The MASTER page, for the sound of the whole mix, is the third page of FX.)</td></tr><tr><td>SELECT</td><td>Moves along the selected track: the step on STEP and the LOCK pages, the window of 16 steps on TRIG and on ARP's pages (see <a href="#s9">SEQ</a>). The window follows the step. On AUTO ARC it chooses the column (see <a href="#s8">AUTO ARC</a>). On EDIT, ENV, LFO and MIX it chooses a step, for the knobs to give it its own value (see <a href="#s10">Shaping the sound</a>).</td></tr><tr><td>ALGORITHM</td><td>Picks the track, on every page.</td></tr><tr><td>PRESETS</td><td>Shows the songs; press any key to take the one chosen. Anything else closes the list and takes nothing (see <a href="#s13">Songs</a>).</td></tr><tr><td>K1 to K4</td><td>The four knobs of the page that is shown.</td></tr><tr><td>OCT- · OCT+</td><td>The previous (OCT-) or the next (OCT+) page of the button, on every page: on SEQ, for instance, they go round TRIG, STEP and the LOCK pages. After the last page comes the first again, and before the first, the last. They do nothing on a button with one page.</td></tr><tr><td>White keys</td><td>Their job depends on the page (see the pages). On TRIG, EDIT, ENV, LFO, MIX and ARP's pages they switch the window's steps on and off.</td></tr><tr><td>Black keys</td><td>Pick the track: KICK to ATMOS, from left to right. On MIX, the chosen track's key mutes and unmutes it (see <a href="#s10">MIX</a>). On the FX pages they mute and unmute the tracks instead, and ALGORITHM picks the track (see <a href="#s11">FX</a>).</td></tr><tr><td>SAVE</td><td>Opens the SAVE list to keep the song; on GLO, keeps the settings (see <a href="#s13">Songs</a>).</td></tr><tr><td>REC</td><td>Writes what you turn into a track (see <a href="#s9">REC</a>).</td></tr><tr><td>PLAY/STOP</td><td>Plays or stops. It stops at the next beat: what is sounding fades away and the delay and the reverb ring on. While it waits, the PLAY/STOP light flickers; press PLAY/STOP again to stop at once. Hold PLAY/STOP for a moment while it plays, and it stops where the phrase ends instead (the line under the header): the PLAY/STOP light blinks with the beats, and a square marks the end of the line. Hold PLAY/STOP again, or ask for something else meanwhile (a cue on HOME, a song from PRESETS, another mode), and the music plays on; tap PLAY/STOP and it stops at the next beat.</td></tr></tbody></table></div>
+<p>A value with many places (a sound's value, the songs in PRESETS, SEED, a step along the track) moves one place a notch when you turn slowly, and further with each notch the faster you spin. A value that is a choice, and the tempo, always move one place a notch.</p>
+<p>No button needs to be held with another, except to keep an effect on (see <a href="#s11">FX</a>).</p>
+<hr>
+<h2 id="s5"><span class="num">5</span>Tracks and styles</h2>
+<p>Walzwerk has eleven tracks:</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: Tracks and styles (Track, What it plays)"><table><thead><tr><th>Track</th><th>What it plays</th></tr></thead><tbody><tr><td>KICK</td><td>The kick.</td></tr><tr><td>LOW</td><td>The bass.</td></tr><tr><td>CLAP</td><td>The clap.</td></tr><tr><td>HAT</td><td>The closed hat.</td></tr><tr><td>OPEN</td><td>The open hat. On a step where it plays, the closed hat gives way.</td></tr><tr><td>RIDE</td><td>The ride.</td></tr><tr><td>TOM</td><td>The toms.</td></tr><tr><td>METAL</td><td>Struck metal and FM percussion.</td></tr><tr><td>LOOP</td><td>A hypnotic line of synth.</td></tr><tr><td>STAB</td><td>Chords.</td></tr><tr><td>ATMOS</td><td>A held sound, a different one from song to song: wind, a whistling wind, a dark drone, a drone with grit over it, a voice whose vowel turns, a ringing, a spread pad, or glass; the style makes some likelier than others. All but the winds often move between chords, a bar or two on each (the pad always does), their filters swaying in time with the bars.</td></tr></tbody></table></div>
+<p>Every track can be 1 to 64 steps long, so lines of different lengths slip against each other.</p>
+<p>In the songs Walzwerk makes, the kick and the toms are tuned to the song's key. In some songs (never ACID ones) the bass moves too: for a bar or two it plays from another note of the scale, along with the atmosphere's or the chords' change of chord when the song has one.</p>
+<p>Every song has one of six styles:</p>
+<ul><li><strong>HYPNOTIC.</strong> A few notes repeating, slowly opening.</li><li><strong>DEEP.</strong> Dub chords thrown into the delay, offbeat hats and a softer kick.</li><li><strong>HARD GROOVE.</strong> Swung sixteenth hats, rolling toms and ghost kicks.</li><li><strong>INDUSTRIAL.</strong> A driven kick and bass, metallic hits and loops of odd lengths.</li><li><strong>ACID.</strong> A resonant line that squelches over a punchy kick and steady hats: its loud steps open further, some of its notes slide into the next, and its tone turns slowly. The bass plays where the line rests, or the line is the bass.</li><li><strong>MINIMAL.</strong> Few and small sounds: short clicks and ticks looping at lengths of their own and moving from side to side, a bass bouncing between the kicks, now and then a short chord into the delay. The small sounds sit a little behind the kick, each by its own amount.</li></ul>
+<hr>
+<h2 id="s6"><span class="num">6</span>HOME and the modes</h2>
+<div class="figs"><figure class="shot"><img src="img/screen-home.png" alt="The HOME page while it plays: the song GRV-03, the mode MANUAL and the tempo 133 in the header, eleven lanes of steps from KICK to ATMOS with the KICK lane selected, a few steps glowing orange, and the four knobs Energy 0, Space 50, Drive 30 and Mode MANUAL" loading="lazy"><figcaption>HOME</figcaption></figure></div>
+<p>HOME has the lanes and four knobs.</p>
+<ul><li><p><strong>K1 ENERGY.</strong> How much of the song plays. In the middle it shows 0; turned left it shows -1 to -50, turned right +1 to +50.</p><p>In FLOW and AUTO, turned up, the parts that wait for more energy come in sooner and more of the song plays; turned down, they drop out and the song thins. It answers from the next bar.</p><p>In MANUAL, turned down, the tracks that need more energy fall silent, more of them the further you turn (the kick always stays); a track you have just edited keeps playing. Turned up does nothing in MANUAL.</p><p>ENERGY is not kept: it is back at 0 every time the FM-1 starts.</p></li><li><p><strong>K2 SPACE.</strong> How much delay and reverb the mix has, 0 to 100 (default 50). At 0 the mix is dry: no delay or reverb comes back.</p><p>Up to 50 the delay and the reverb come back more and more, as each track sends them. Past 50, every track except the kick and the bass also sends more into them, so even dry parts get some room; at 100 the mix is very wet.</p></li><li><strong>K3 DRIVE.</strong> How hard the drums are driven, 0 to 100 (default 30). Past 30 the whole mix (the kick and the synths too) is driven as well, more and more as you turn, denser and rougher, without getting louder.</li><li><strong>K4 MODE.</strong> MANUAL, FLOW or AUTO.</li></ul>
+<p>While you turn SPACE or DRIVE, and for a moment after, the lanes give way to a picture of what it does. For SPACE it is a hit and what comes back of it: the delay's repeats (as FEEDBACK on DELAY makes them) and the reverb's tail (as SIZE on REVERB makes it), as high as SPACE lets them, with the DELAY and REVERB bars of FX under it.</p>
+<p>For DRIVE it is the curve the mix goes through and a loud wave flattened by it.</p>
+<p>The filter for the whole mix is on MASTER (see <a href="#s11">MASTER</a>).</p>
+<h3 id="the-three-modes">The three modes</h3>
+<ul><li><p><strong>MANUAL.</strong> Everything plays as written. Nothing is changed for you. A song taken from PRESETS plays at the tempo already playing.</p><p>If you switch to MANUAL from FLOW or AUTO while playing, the tracks Walzwerk had taken out stay out, shown as muted, and you bring each back yourself with its black key on the <a href="#s11">FX</a> pages (on MIX, the selected track's key). Switch back to FLOW or AUTO and those tracks are Walzwerk's again; a track you muted yourself stays muted.</p></li><li><strong>FLOW</strong> (the default). Walzwerk arranges the song.<ul><li>It starts from PLAY/STOP with the kick and the hats (and the atmosphere, in HYPNOTIC and DEEP songs), the bass joining after a phrase.</li><li>Parts come in and drop out with the phrases, there are breaks, there are fills before a new phrase, and now and then an effect.</li><li><p>Other phrases are marked now and then too: a fill, the kick or the hats left out for the last beat, a part opening up, or a chord thrown into the delay (not while one song blends into the next).</p><p>HYPNOTIC and MINIMAL songs mark them seldom and lightly, HARD GROOVE and INDUSTRIAL ones most often.</p></li><li>At the end of every 32 bars (four phrases) Walzwerk now and then makes a bigger change over the section's last two bars. It is one of four kinds:<ul><li>the kick and the bass drop out for the last bar while a RISER climbs and a fill leads back in;</li><li>everything but the kick, the bass and the atmosphere falls silent;</li><li>the kick and the bass fall away for the last bar into the reverb's WASH, and a chord is thrown into the delay on the last beat;</li><li>a part opens up under the RISER (in ACID songs the acid line) and snaps shut as the next section begins.</li></ul></li><li>This does not happen in a song's intro or outro, around a break, while one song blends into the next, or at the end of an AUTO set.</li><li>MINIMAL songs do it least, HYPNOTIC and DEEP seldom, ACID more, HARD GROOVE and INDUSTRIAL most; HYPNOTIC and MINIMAL mostly strip down, DEEP mostly washes, HARD GROOVE and INDUSTRIAL mostly drop out, ACID mostly opens the line.</li><li>After it, one part that was out comes in and one that was playing drops out for the next 32 bars.</li><li>A phrase is eight bars, counted from the song's start (the line under the header shows it).</li><li>When the song has played through, it goes round again.</li></ul></li><li><strong>AUTO.</strong> AUTO PLAY, a DJ-like set of songs (see <a href="#s7">AUTO PLAY</a>).</li></ul>
+<p>If you edit a track while Walzwerk arranges the song, it comes in from the next bar, and Walzwerk leaves it alone for a while (16 bars).</p>
+<h3 id="the-white-keys">The white keys</h3>
+<p>On HOME the white keys 1 to 4 are:</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: The white keys (Key, What it does)"><table><thead><tr><th>Key</th><th>What it does</th></tr></thead><tbody><tr><td>1 FILL</td><td>A fill at the end of the bar.</td></tr><tr><td>2 BREAK</td><td>At the start of the next four bars the kick and the bass go, and in FLOW and AUTO so do the parts that need more energy. It ends by itself after a few phrases, or with DROP.</td></tr><tr><td>3 DROP</td><td>At the start of the next four bars everything comes back at full strength.</td></tr><tr><td>4 NEXT</td><td>A new song like this one, blended in (the one it replaces stays as PRESETS' BACK, see <a href="#s13">Songs</a>). In AUTO, the next song of the set, now.</td></tr></tbody></table></div>
+<p>The other white keys do nothing on HOME.</p>
+<p>In MANUAL, BREAK and DROP work at the start of the next bar instead, and a break lasts until you press DROP. MANUAL's phrase is four bars, counted from PLAY/STOP: a next song (PRESETS, NEXT) comes in from the next phrase.</p>
+<hr>
+<h2 id="s7"><span class="num">7</span>AUTO PLAY</h2>
+<p>AUTO PLAY is a DJ-like set. Press HOME again to reach the AUTO page.</p>
+<p>To start a set, turn MODE (K4, on HOME or on AUTO) to AUTO while the music plays, or set AUTO and press PLAY/STOP. The set begins at that point.</p>
+<p>Turn MODE to anything else and the set ends; the music keeps playing in that mode. PLAY/STOP stops the set too, and the next PLAY/STOP starts a new one.</p>
+<div class="figs"><figure class="shot"><img src="img/screen-auto.png" alt="The AUTO page during a set: the header GRV-N4, AUTO and 133; the top line SONG 5 HARD GROOVE and 24:00 / 60:00; sixteen columns rising to a peak about two thirds along and then falling, those already played glowing orange and a line at now; under them a strip with a mark where each of the five songs began, the fifth in orange, and 0:00 and 60:00 at the ends; the knobs Length 60 MIN, Seed NEW 585, Moves 50 and Mode AUTO" loading="lazy"><figcaption>AUTO</figcaption></figure></div>
+<p>The top line is the same as on AUTO ARC: the song's number in the set and its style (while it blends into the next, SONG 1 &gt; 2 and the next one's style), and on the right the time played and the length of the set (12:34 / 60:00, say; with ENDLESS, the time with hours, 1:23:45, and no length).</p>
+<p>Then come the set's arc, the same sixteen columns as on AUTO ARC, those already played lit and a line at now, and under the columns a strip with a mark where each song of the set began, the one playing in orange.</p>
+<p>On every page, a thin line along the very top of the screen shows how far the set has gone (see <a href="#s3">The screen</a>).</p>
+<ul><li><p><strong>K1 LENGTH.</strong> The set lasts 30 MIN, 45 MIN, 60 MIN, 90 MIN or 120 MIN, or goes on without end (ENDLESS). It works while a set plays, too: the change takes effect from the next bar, and the arc is stretched or squeezed from where the set is to the new end.</p><p>If you turn it shorter than the time already played, the song playing becomes the last one and plays out. Turned to ENDLESS, the set simply goes on.</p></li><li><strong>K2 SEED.</strong> NEW plays a different set each time; while it plays, the knob shows its number (NEW 27, say). A number plays the same set again, if it starts from the same song. It counts from the next set you start.</li><li><strong>K3 MOVES.</strong> How much Walzwerk does by itself in FLOW and AUTO: how often it plays effects, marks phrases and makes the bigger change every 32 bars (see <a href="#s6">HOME and the modes</a>), 0 to 100 (default 50; at 0 none of them). See <a href="#s11">FX</a>.</li><li><strong>K4 MODE.</strong> As on HOME.</li></ul>
+<p>The columns are the set's arc: how its energy rises and falls over its length. You draw it yourself on the next page (see <a href="#s8">AUTO ARC</a>). With ENDLESS, the arc goes round once an hour, and the strip shows the songs of the hour playing now.</p>
+<p>Songs follow one another. Each is blended into the next a part at a time over about a minute and a half (into a hard groove or industrial song, sometimes in half that): hats first, then the percussion, the lines and chords, and last the bass and the kick together, after a bar with the lows cut (in a song with no LOW, as some acid songs are, the line is the bass: it changes over with them, so two basses never play at once).</p>
+<p>The tempo rises through the set and eases at the end (unless BPM on GLO holds it). The styles move from deep and hypnotic (now and then minimal) towards hard groove and industrial, and back, with an acid song now and then in the middle or at the peak.</p>
+<p>The last song plays out, thinning to the kick (with the hats or the atmosphere, in some songs), and the set stops.</p>
+<p>NEXT on HOME takes the next song of the set at once (see <a href="#s6">HOME and the modes</a>).</p>
+<hr>
+<h2 id="s8"><span class="num">8</span>AUTO ARC</h2>
+<div class="figs"><figure class="shot"><img src="img/screen-arc.png" alt="The AUTO ARC page during a set: the header HYP-N4, AUTO and 132; the top line SONG 5 HYPNOTIC and 21:33 / 60:00; sixteen columns rising to a peak about two thirds along and then falling, the columns already played glowing orange and a line at now, the twelfth column chosen in orange, a line running through the tops; under them the strip of the set&#x27;s songs, 41:15 - 45:00 and 0:00 and 60:00 at the ends; the knobs Shape ARC, Height 80 and Mode AUTO" loading="lazy"><figcaption>AUTO ARC</figcaption></figure></div>
+<p>AUTO ARC is AUTO PLAY's arc, which you can draw: what this page draws only steers AUTO PLAY sets. Press HOME again on AUTO (or press OCT+) to reach it; one more press goes back to HOME.</p>
+<p>The top line is the same as on AUTO: the song's number in the set and its style, and on the right the set's clock, the time played and the length (21:33 / 60:00).</p>
+<p>The arc has sixteen columns. Each column is a sixteenth of the set (with ENDLESS, a sixteenth of an hour, round and round), and its height is the set's energy at that point. A line runs through the columns: that is what the set follows.</p>
+<p>Where the arc is high, the set moves to faster tempos and harder styles; where it is low, to slower, deeper and more hypnotic ones (see <a href="#s7">AUTO PLAY</a>: the styles and the tempo of each next song follow the arc). It also nudges the energy of each phrase a little, so more or fewer parts play.</p>
+<p>Only the part still to come matters: changing a column already played does nothing to the set.</p>
+<p>The white keys 1 to 16 choose a column, and so does SELECT. Its key is lit, the others dim.</p>
+<ul><li><p><strong>K1 SHAPE.</strong> A ready-made arc, which replaces all sixteen columns: ARC (the default: it rises for about two thirds of the set, then falls), RISE (climbs to the end), EARLY (peaks early, about a third in, then falls away), TWO (two peaks), WAVE (three waves) or FLAT (level).</p><p>Once you turn a column with HEIGHT, the arc is your own: the knob shows DRAWN, left of ARC. Turn SHAPE to another shape and back to DRAWN, and your arc comes back as you left it.</p></li><li><strong>K2 HEIGHT.</strong> The height of the chosen column, 0 to 100. Its neighbours follow, less the further away they are.</li><li><strong>K4 MODE.</strong> As on HOME.</li></ul>
+<p>The page shows the columns, the chosen one orange on a lighter ground, and the line. Below them are the strip of the set's songs, as on AUTO, the start of the set (0:00), its end (60:00; with ENDLESS, 60:00 ...), and in orange the time span of the chosen column (41:15 - 45:00, say).</p>
+<p>While a set plays, a line marks now, the columns already played glow, and the ones to come are grey.</p>
+<p>SAVE on GLO keeps the arc and the shape (see <a href="#s14">GLO</a>).</p>
+<hr>
+<h2 id="s9"><span class="num">9</span>SEQ</h2>
+<p>The SEQ button has six pages: TRIG, STEP, and LOCK 1 to LOCK 4. They work on the selected track (ALGORITHM or a black key picks it). They share the window, the sixteen steps the white keys work on, and the chosen step, which STEP and the LOCK pages open on.</p>
+<p>While one song is blended into the next, the tracks go over one by one: a track that has gone over before the kick shows NEXT under its name (NEXT SONG on the sound pages).</p>
+<h3 id="trig">TRIG</h3>
+<div class="figs"><figure class="shot"><img src="img/screen-trig.png" alt="The TRIG page: every track as a thin strip at the top, and below them the LOW track, its 64 steps in four rows with the first (1-16) bright, and the knobs Length 64, Rotate &lt; &gt;, Late 0 and Swing 39" loading="lazy"><figcaption>TRIG</figcaption></figure></div>
+<p>Above, every track is small, a thin strip each in the order of HOME, going on with the music; the selected one has an orange mark.</p>
+<p>Below is the selected track whole, in four rows of sixteen steps (the 64 a track can have), each step a bar as tall as it is loud (a roll is notched). Steps the track does not have are faint outlines, so a longer length fills them in place, and an orange line marks the end.</p>
+<p>The window, the row the white keys work on, is bright, with a long orange line beside it; the track's other rows are dim, with a short line.</p>
+<p>The white keys switch the steps of the window on and off. They do the same on EDIT, ENV, LFO and MIX and on ARP's pages.</p>
+<p>SELECT moves the window to the next 16 steps when the track is longer than 16. A short white line under a step of the window marks the chosen step.</p>
+<ul><li><strong>K1 LENGTH.</strong> How many steps the track has, 1 to 64.</li><li><strong>K2 ROTATE.</strong> Turn it either way to shift the pattern by a step.</li><li><strong>K3 LATE.</strong> Pushes the whole track behind the beat, 0 to 50 (at 50, half a sixteenth).</li><li><strong>K4 SWING.</strong> The swing of the song.</li></ul>
+<h3 id="step">STEP</h3>
+<div class="figs"><figure class="shot"><img src="img/screen-step.png" alt="The STEP page: the track LOW whole and small at the top, below it its first sixteen steps as bars with step 6 framed in orange, 6/64 on the left, and the knobs Velocity 100, Chance 100%, Ratchet 1 and Note 0" loading="lazy"><figcaption>STEP</figcaption></figure></div>
+<p>At the top is the whole track, small, as on TRIG: four rows of sixteen, the window's row bright, the selected step framed.</p>
+<p>Below are the window's sixteen steps, large, each a bar as tall as it is loud (a roll is notched, and a chance is an orange line across the top, as long as the chance). On the left, the selected step and the track's length (6/64).</p>
+<p>Choose a step with SELECT, or a white key. The selected step is framed in orange, and the knobs are for that step.</p>
+<p>Press the selected step's white key again to switch the step on or off. The knobs change a step that is off too, but you hear it only once the step is on.</p>
+<ul><li><strong>K1 VELOCITY.</strong> How hard it sounds.</li><li><strong>K2 CHANCE.</strong> How often it sounds, in percent.</li><li><strong>K3 RATCHET.</strong> How many hits it is split into, 1 to 4.</li><li><strong>K4 NOTE.</strong> The note, in semitones up or down from the track's root note (see <a href="#s12">ARP</a>).</li></ul>
+<h3 id="lock">LOCK</h3>
+<div class="figs"><figure class="shot"><img src="img/screen-lock.png" alt="The LOCK 1 page in MANUAL mode: the track LOW whole and small at the top with step 15 framed; below it the window&#x27;s sixteen steps large, with bars of different heights on steps 1, 4, 7, 9, 12 and 15 and a dotted line across at the track&#x27;s own CUTOFF; STEP 15/64 and LOCKED 6 on the left; the knobs VALUE 56, SHAPE -, DEST CUTOFF and DEPTH 50" loading="lazy"><figcaption>LOCK</figcaption></figure></div>
+<p>A lock gives one step its own value for one of the sound's values (see <a href="#s10">Shaping the sound</a>). Each LOCK page is one lane, so a track can lock up to four of its values, one on each page. There are always four LOCK pages.</p>
+<p>As with REC, choosing a step with SELECT on a sound page and turning its knobs puts locks in the lanes too (see <a href="#s10">Shaping the sound</a>).</p>
+<p>At the top is the whole track, as on STEP. Below it are the window's 16 steps, large; a step with a note has a slightly brighter ground. A locked step has a bar as high as its value.</p>
+<p>The dotted line across is the track's own value, which a step without a lock plays. The chosen step is framed in orange. On the left are the step number and LOCKED, how many of the track's steps the lane locks.</p>
+<p>While a shape is being poured (SHAPE), the bars are orange. A page that locks nothing yet says NOTHING LOCKED and DEST CHOOSES WHAT.</p>
+<p>Tapping the white key of a step without a lock stamps VALUE there. Tapping the key of a locked step takes its lock off. Either way, that step becomes the chosen one.</p>
+<p>Until DEST is chosen, a key only chooses the step. The keys light for the steps that are locked.</p>
+<p>SELECT moves the chosen step along the track and goes on into the next 16 steps; when it lands on a locked step, VALUE takes that step's value.</p>
+<ul><li><strong>K1 VALUE.</strong> The value the white keys stamp. While the chosen step is locked, turning VALUE changes that step's lock too. While a shape is being poured, VALUE is the shape's middle. Values that are a choice (such as STAB's CHORD) move one place per notch.</li><li><p><strong>K2 SHAPE.</strong> Pours a shape over the lane, across every step of the track (not just the window), around VALUE and as wide as DEPTH. The thirteen shapes, in the order the knob goes through them:</p><ul><li>UP: rises across the whole track.</li><li>DOWN: falls across the whole track.</li><li>ARCH: rises to the middle of the track and falls to its end.</li><li>SWELL: rises slowly, then faster toward the end (for build-ups).</li><li>SAW: rises over each bar, again and again.</li><li>SAW DN: falls over each bar, again and again.</li><li>STAIRS: a step up each beat, four steps a bar.</li><li>WAVE: rises and falls smoothly once a bar.</li><li>ZIGZAG: low and high, step by step.</li><li>BEAT: high on each beat, low between.</li><li>OFFBEAT: high on each offbeat eighth (the third sixteenth of each beat), low elsewhere.</li><li>RANDOM: values scattered at random.</li><li>DRIFT: wanders a little at a time, smoother than RANDOM.</li></ul><p>Turning onto RANDOM or DRIFT again from another shape gives new values. While the shape shows, turning VALUE or DEPTH reshapes it.</p><p>Turning SHAPE back to - gives the lane back as it was before the pour.</p><p>Tapping a key, or leaving the page or the track, keeps the pour as it is; SHAPE then shows - again. The shape isn't remembered, only the values it poured.</p></li><li><p><strong>K3 DEST.</strong> What the lane locks: any of the track's values, from EDIT, ENV, LFO and MIX. A value already locked by another LOCK page is passed over.</p><p>While you turn it, the new name blinks and the lane goes on as it was; the new DEST takes hold a moment after the last notch. Turning back to what the lane already locks within that moment changes nothing, and the page's other knobs or a white key take the new DEST at once.</p><p>Changing it keeps the steps' values, and VALUE starts again from the track's own value for the new one. Turn it back to NONE and the lane is emptied, its steps' values gone.</p></li><li><strong>K4 DEPTH.</strong> How wide SHAPE pours, 0 to 100.</li></ul>
+<h3 id="rec">REC</h3>
+<p>Tap REC and, from the next bar, for one turn of the selected track's pattern, the values you turn on EDIT, ENV, LFO and MIX are written into that track's steps as locks. Each step keeps its own value. Only that track is written: choose another track meanwhile and its knobs change it as usual.</p>
+<p>A value goes to the LOCK page that already locks it, or else to the first LOCK page that locks nothing; when all four lock other values, the screen says LOCKS FULL (4) and that value is not written into the steps (the knob still changes the track's own value).</p>
+<p>Tapped while the music is stopped, REC waits for PLAY/STOP. On a sound page, arming REC puts SELECT back to ALL, so the knobs' turns are recorded.</p>
+<p>REC stops when the turn is done, when you tap REC again, when the music stops, or when Walzwerk moves that track over to the next song.</p>
+<p>On TRIG, and on EDIT, ENV, LFO, MIX and ARP's pages, while REC records the selected track, the white keys put hits on the step that is playing, with the strength you play them. Tracks that play notes take the note of the key, in the track's scale (see <a href="#s12">ARP</a>); the 8th white key is the root.</p>
+<p>Hold REC for a moment (under a second) to clear the selected track's locks; that also stops REC. The LOCK pages show the locks. On a sound page with a step chosen, the hold takes off only that step's locks of that page's values (see <a href="#s10">Shaping the sound</a>).</p>
+<hr>
+<h2 id="s10"><span class="num">10</span>Shaping the sound</h2>
+<p>On EDIT, ENV, LFO and MIX, the knobs belong to the selected track. On all four the white keys work as on TRIG: they switch the steps of the window on and off (see <a href="#s9">SEQ</a>).</p>
+<h3 id="one-step-s-value">One step's value</h3>
+<p>On EDIT, ENV, LFO and MIX, SELECT chooses a step of the selected track, so that the knobs can give that one step its own value (a lock).</p>
+<p>SELECT's leftmost place is ALL: no step is chosen, and the knobs change the track's own values, as they always have. Turn it right to choose a step: from ALL, the first notch goes to the first step of the window shown, and the next notches go on step by step, up to the track's last step; turned fast, it moves further with each notch. Turn it left past step 1 to go back to ALL.</p>
+<p>Opening another page, or choosing another track, puts SELECT back to ALL too.</p>
+<p>The 16 steps of the window show to the right of the track's name, whether a step is chosen or not: the steps with a note glowing, a mark above each step where one of this page's values is locked, a tick under the step that is playing, and the chosen step bright. It is TRIG's window: it does not move with the music, only when you move it with SELECT, here or on SEQ's and ARP's pages.</p>
+<p>To its left is a small row for each window of 16 steps the track has (up to four): the one shown is white-hot, and a small tick marks the one playing, so you can see where you are in the whole pattern.</p>
+<p>Where the track's name is long, NEXT SONG shows as NEXT.</p>
+<p>With a step chosen, the line above the knobs shows STEP and its number, such as STEP 5.</p>
+<p>The knobs now set that step's value. It starts from the track's value, and the track's own value stays as it is.</p>
+<p>The pictures and the values show the step as it will play. A value that is not locked on that step is grey, since it is the track's value; once you turn it, it is locked on the step and turns orange.</p>
+<p>A lock goes into one of the track's LOCK lanes (the same as on the <a href="#s9">LOCK</a> pages and for REC): the lane that already locks that value, or else the first lane that locks nothing. A track can lock four values at most; turn a fifth and the screen says LOCKS FULL (4), and nothing changes.</p>
+<p>To take locks off, hold REC for a moment with the step chosen: the locks of this page's values on that step go (with no step chosen, holding REC clears all of the track's locks). Or tap the white key of a locked step on the LOCK pages.</p>
+<p>Tapping REC, to record, puts SELECT back to ALL, so the knobs' turns are recorded.</p>
+<p>The white keys switch the window's steps on and off, as on TRIG, and their lights show the steps. With a step chosen, a key switches its step and leaves the chosen step as it is.</p>
+<p>While REC is recording this track, a key puts a hit on the step that is playing (see <a href="#s9">SEQ</a>).</p>
+<h3 id="edit">EDIT</h3>
+<div class="figs"><figure class="shot"><img src="img/screen-edit1.png" alt="The EDIT 1 page: the track STAB, its sound as a swinging line at the top; under it, over each knob, a picture: the chord&#x27;s four notes lit on two octaves of keys, the filter&#x27;s curve over CUTOFF and RES with 1.1 KHZ and +3 DB under it and a faint curve where it is set, DETUNE&#x27;s two oscillators swelling; below, the knobs Chord SUS, Cutoff 40, Res 34 and Detune 30; to the right of the track&#x27;s name, the strip of the window&#x27;s 16 steps with the window rows beside it" loading="lazy"><figcaption>EDIT 1</figcaption></figure></div>
+<p>EDIT has two pages of four knobs each, eight sound values for each track. At the top is the track's sound as it plays, a line that swings with it. Under it, over each knob, is a picture of what the knob does to the sound:</p>
+<ul><li><p><strong>A filter</strong> (CUTOFF, CLAP's and the hats' TONE, ATMOS's COLOR, FILTER, LOWPASS, DARK): its curve, low sounds on the left and high ones on the right, its frequency under it.</p><p>Where RES is the next knob, the curve spans both, and under RES is how high its peak rises. Where RES is further away, RES has its own picture: the peak alone.</p></li><li><strong>WAVE:</strong> one cycle of the wave. SUB adds a wave an octave under it. DETUNE shows the slow swell of two oscillators set apart, drawn wider than it is. FM, KICK's and TOM's TONE and METAL's INDEX show the wave bent by the one that moves it.</li><li><strong>DRIVE, and GRIT on KICK and TOM:</strong> how the sound is bent, what goes in across and what comes out up. GRIT on HAT, OPEN and RIDE shows a wave made coarse; on ATMOS, its crackles.</li><li><strong>A pitch</strong> (KICK's and TOM's TUNE, METAL's PITCH): its note and frequency.</li><li><strong>The partials:</strong> the hats' PITCH, their six tones (and BELL's) from low to high, with how far it is raised or lowered, as a multiple, under it; METAL's RATIO, its tone and the ones around it, the ratio under it.</li><li><strong>STAB's CHORD:</strong> its notes over the root on two octaves of keys, as many as VOICES lets sound. VOICES shows how many.</li><li><strong>SPREAD:</strong> how far each hit may stand from the track's place, between L and R. CLAP's SPREAD and BURSTS show its bursts one after another.</li><li><strong>The other choices</strong> (LOOP's OCTAVE, ATMOS's TUNE): their places, the one playing lit.</li><li><strong>A sound's start and tail:</strong> KICK's CLICK (the very start of the hit), HOLD (the whole hit) and RUMBLE (the low smear after it); CLAP's SNARE (the tone under its noise), BODY (that tone's pitch, under it) and ROOM (the whole hit); TOM's RING; the hats' BELL over their tone.</li><li><strong>Noise:</strong> TOM's and METAL's NOISE, and the hats' METAL: how much noise is in the tone. CLAP's COLOR: its noise from low to high, how bright.</li><li><strong>GLIDE:</strong> the pitch sliding up and down again, how long it takes under it.</li><li><strong>DUCK:</strong> how the other tracks dip under two kicks. <strong>LOOP's ACCENT:</strong> its accented notes against the others.</li><li><strong>ATMOS:</strong> MOTION how its sound sways (how long one sway takes, under it); DRONE the low tone under the air; SOURCE its wave, from noise to saws, pad and glass (which, under it).</li></ul>
+<p>The pictures move with the sound. When a step's lock, the LFO or Walzwerk moves a value, its picture follows, and a faint one stays where you set it.</p>
+<p>A value that is a choice (STAB's CHORD and VOICES, LOOP's OCTAVE, CLAP's BURSTS, ATMOS's TUNE: the drone's second note, FIFTH, OCTAVE, FOURTH, SEVENTH, THIRD or UNISON) moves one place with each notch of its knob, on LOCK too. The names differ from track to track.</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: EDIT (Track, EDIT 1, EDIT 2, ENV 2, ENV 3: TARGET)"><table><thead><tr><th>Track</th><th>EDIT 1</th><th>EDIT 2</th><th>ENV 2, ENV 3: TARGET</th></tr></thead><tbody><tr><td>KICK</td><td>TUNE, DRIVE, CLICK, TONE</td><td>HOLD, RUMBLE, DUCK, GRIT</td><td>PITCH, TONE, DRIVE</td></tr><tr><td>LOW</td><td>WAVE, CUTOFF, RES, DRIVE</td><td>FM, SUB, DETUNE, GLIDE</td><td>CUTOFF, PITCH, DRIVE</td></tr><tr><td>CLAP</td><td>TONE, SPREAD, BURSTS, DRIVE</td><td>SNARE, BODY, COLOR, ROOM</td><td>PITCH, TONE, DRIVE</td></tr><tr><td>HAT, OPEN, RIDE</td><td>TONE, METAL, RES, PITCH</td><td>BELL, DRIVE, SPREAD, GRIT</td><td>TONE, PITCH, DRIVE</td></tr><tr><td>TOM</td><td>TUNE, TONE, NOISE, DRIVE</td><td>LOWPASS, SPREAD, RING, GRIT</td><td>PITCH, LOWPASS, DRIVE</td></tr><tr><td>METAL</td><td>PITCH, RATIO, INDEX, NOISE</td><td>FILTER, RES, DRIVE, SPREAD</td><td>INDEX, PITCH, FILTER, DRIVE</td></tr><tr><td>LOOP</td><td>WAVE, CUTOFF, RES, DRIVE</td><td>DETUNE, OCTAVE, ACCENT, GLIDE</td><td>CUTOFF, PITCH, DRIVE</td></tr><tr><td>STAB</td><td>CHORD, CUTOFF, RES, DETUNE</td><td>VOICES, SPREAD, DRIVE, WAVE</td><td>CUTOFF, PITCH, DRIVE</td></tr><tr><td>ATMOS</td><td>COLOR, MOTION, DRONE, RES</td><td>TUNE, SOURCE, DARK, GRIT</td><td>COLOR, PITCH, DRONE</td></tr></tbody></table></div>
+<p>ATMOS's SOURCE is what goes through its two swaying filters: at 0 noise, a wind; at 50 the drone's own two saws, a voice or a ringing; at 75 each saw spread into three, a pad; at 100 glass, a tone like a bell. Between two of them it blends. From 50 up the drone is made of the same tone.</p>
+<p>A step that comes while ATMOS still sounds changes its note without starting the sound again: it swells on from where it is, so a chord changes under it without a gap.</p>
+<h3 id="env">ENV</h3>
+<div class="figs"><figure class="shot"><img src="img/screen-env.png" alt="The ENV 2 page: the track LOW, the shape of its sound over an eighth, its cutoff&#x27;s line rising and falling over it and a dashed line for its pitch; at the top right the keys LEVEL, CUTOFF and PITCH; above the knobs 19 MS and 0.2 16THS, 119 MS and 1.0 16THS, +2.6 OCT, and the three targets with the first lit; the knobs Attack 25, Decay 26, Amount 51 and Target CUTOFF; to the right of the track&#x27;s name, the strip of the window&#x27;s 16 steps with the window rows beside it" loading="lazy"><figcaption>ENV 2</figcaption></figure></div>
+<p>ENV has three pages; press ENV again, or OCT- or OCT+, to go from one to the next. On all three, K1 is ATTACK and K2 is DECAY.</p>
+<p>Each page shows the shape of the sound as the track plays it, over a stretch of the music: from a sixteenth to sixteen bars, as long as the sound needs, with its sixteenths, beats or bars marked and its length at the top right. As the sound gets longer or shorter, the stretch widens or narrows smoothly.</p>
+<p>The orange mark under the shape is where the sound has died away, and a bright line runs across it each time the track sounds.</p>
+<p>The filled shape is the level, ENV 1. Over it are ENV 2, a line, and ENV 3, a dashed one. Each rises over its ATTACK as high as its AMOUNT, then falls back over its DECAY.</p>
+<p>The keys at the top right name them: LEVEL, then what ENV 2 and ENV 3 move. The page you are on is bright.</p>
+<ul><li><strong>ENV 1.</strong> The level: ATTACK and DECAY, the same for every track. A step's velocity sets how loud it is. TARGET is always LEVEL, so it is grey and does not turn.</li><li><p><strong>ENV 2 and ENV 3.</strong> Two envelopes that work alike. ATTACK is how long it takes to rise (at 0 it starts at its highest), DECAY how long it takes to fall back, AMOUNT how far it moves, and TARGET what it moves (the track's choices are in the last column of the table above).</p><p>A new song has ENV 2 on the track's first choice and ENV 3 on its second, ENV 3 at AMOUNT 0. When both move the same thing, they add up.</p></li></ul>
+<p>Above each knob is what it means. ATTACK and DECAY show how long, in milliseconds or seconds and in sixteenths, beats or bars at the tempo now (DECAY's is how long the whole shape lasts).</p>
+<p>AMOUNT shows how far and what it moves: octaves for a pitch or a filter; for DRIVE and DRONE how much is added to them; for KICK's TONE and METAL's INDEX how much harsher the tone gets. TARGET shows the track's choices, the chosen one lit.</p>
+<h3 id="lfo">LFO</h3>
+<div class="figs"><figure class="shot"><img src="img/screen-lfo.png" alt="The LFO 1 page: the track HAT, a wave above, and the knobs Rate 8 BARS, Shape TRI, Dest TONE and Depth 10; to the right of the track&#x27;s name, the strip of the window&#x27;s 16 steps with the window rows beside it" loading="lazy"><figcaption>LFO 1</figcaption></figure></div>
+<p>A slow movement for the selected track, in time with the music. The LFO button opens LFO 1; press LFO again, or OCT- or OCT+, for LFO 2.</p>
+<ul><li><strong>K1 RATE.</strong> From a sixteenth step to 16 bars.</li><li><strong>K2 SHAPE.</strong> SINE, TRI, DOWN, UP, SQUARE or RANDOM.</li><li><p><strong>K3 DEST.</strong> Where it goes: TONE, DECAY, PITCH, LEVEL, PAN, DELAY, MOD, DRIVE, REVERB, RES or WAVE. REVERB swings the track's reverb send up from where MIX sets it, as DELAY does.</p><p>RES moves the filter's resonance, on the tracks that have one: LOW, HAT, OPEN, RIDE, METAL, LOOP, STAB and ATMOS. WAVE sweeps the sound's waveform on LOW, LOOP and STAB; on METAL the same place reads INDEX and sweeps how bright its FM sound is.</p><p>Turning DEST passes over a goal the track doesn't have; on the gauge such a place is a short dash.</p></li><li><strong>K4 DEPTH.</strong> How much.</li></ul>
+<div class="figs"><figure class="shot"><img src="img/screen-lfo2.png" alt="The LFO 2 page: the track HAT, LFO 2&#x27;s square wave above with LFO 1&#x27;s wave dotted in grey, and the knobs Rate 1/2, Shape SQUARE, Dest LEVEL and Depth 40; to the right of the track&#x27;s name, the strip of the window&#x27;s 16 steps with the window rows beside it" loading="lazy"><figcaption>LFO 2</figcaption></figure></div>
+<p>LFO 2 has the same four knobs, with the same choices, for the same selected track. A new song's LFO 2 is still, at DEPTH 0. When both LFOs go to the same DEST, their movements add up.</p>
+<p>Each page shows its own LFO's wave; when the other LFO is moving (its DEPTH above 0), its wave is shown too, dotted in grey.</p>
+<p>LFO 2's values can be locked like the others (LFO2 RATE, LFO2 SHP, LFO2 DEST and LFO2 DPT on <a href="#s9">LOCK</a>), and they are saved with the song.</p>
+<h3 id="mix">MIX</h3>
+<div class="figs"><figure class="shot"><img src="img/screen-mix.png" alt="The MIX page: the track name HAT at the top with the strip of the window&#x27;s 16 steps, the eleven channels side by side below it with their levels and meters, and the knobs Level 50, Pan R15, Delay 5 and Reverb 10" loading="lazy"><figcaption>MIX</figcaption></figure></div>
+<p>Press SEL for MIX. At the top are the selected track's name and the strip of the window's 16 steps, as on EDIT, ENV and LFO (see One step's value above); below them are the eleven channels side by side, each with its meter.</p>
+<p>Above its level a channel is darker, so the levels read as heights. The knobs are for the selected track. The white keys switch the window's steps on and off, as on TRIG.</p>
+<p>With a step chosen, the selected track's channel shows its level as that step will play it; the other channels show their tracks' own levels.</p>
+<p>A black key picks the track; press the selected track's key again to mute or unmute it. Its light blinks with the beat, and the other tracks' keys are lit unless they are muted.</p>
+<p>A channel you muted goes dark, one Walzwerk is keeping out is dim, and the selected one keeps its orange mark on top.</p>
+<ul><li><strong>K1 LEVEL.</strong> How loud it is.</li><li><strong>K2 PAN.</strong> Where it stands, L, C or R.</li><li><strong>K3 DELAY.</strong> How much of it goes into the delay.</li><li><strong>K4 REVERB.</strong> How much of it goes into the reverb.</li></ul>
+<hr>
+<h2 id="s11"><span class="num">11</span>FX</h2>
+<div class="figs"><figure class="shot"><img src="img/screen-fx.png" alt="The DELAY page: sixteen effect pads in four rows, REPEAT, FILTER, SPACE and TENSION, with FLANGER and WASH lit, a strip of the eleven tracks below, the DELAY bar above the knobs, and the knobs Time 3/16, Feedback 45, Tone 50 and Width 100" loading="lazy"><figcaption>DELAY</figcaption></figure></div>
+<p>FX has three pages: DELAY, REVERB and MASTER. Press FX (or OCT- or OCT+) to go round them: DELAY, REVERB, MASTER, and back to DELAY. On all three, the white keys play the sixteen effects and the black keys mute and unmute the tracks.</p>
+<h3 id="delay">DELAY</h3>
+<p>The knobs set the delay of the whole mix. The bar above them shows how much comes back from it now. The tracks are heard in it as much as they send to it (DELAY on <a href="#s10">MIX</a>): with little sent, turning these knobs changes little.</p>
+<ul><li><strong>K1 TIME.</strong> The time between the delay's repeats.</li><li><strong>K2 FEEDBACK.</strong> How long the delay goes on.</li><li><strong>K3 TONE.</strong> How bright the repeats are, 0 to 100: lower is darker, higher is brighter (50 is the middle).</li><li><strong>K4 WIDTH.</strong> Where the repeats sit, 0 to 100: at 0 they stay in the middle. Higher, the first repeat sounds on both sides (the right a little softer), and then the repeats bounce left and right in turn.</li></ul>
+<h3 id="reverb">REVERB</h3>
+<div class="figs"><figure class="shot"><img src="img/screen-reverb.png" alt="The REVERB page: the same sixteen effect pads and the strip of the eleven tracks, the REVERB bar above the knobs, and the knobs Size 55, Pre-delay 20 ms, Tone 50 and Rumble 60" loading="lazy"><figcaption>REVERB</figcaption></figure></div>
+<p>The knobs set the reverb of the whole mix. The bar above them shows how much comes back from it now. As with the delay, the tracks are heard in it as much as they send to it (REVERB on <a href="#s10">MIX</a>).</p>
+<ul><li><strong>K1 SIZE.</strong> The size of the reverb.</li><li><strong>K2 PRE-DELAY.</strong> A gap before the reverb starts: OFF, or 1 to 100 ms.</li><li><strong>K3 TONE.</strong> How bright the reverb is, 0 to 100: lower is darker, higher is brighter (50 is the middle).</li><li><strong>K4 RUMBLE.</strong> The low tail of the reverb under the kick.</li></ul>
+<h3 id="the-effects">The effects</h3>
+<p>The white keys are sixteen effects. Each one works while you hold it, and stops if you leave the FX pages for another page.</p>
+<p>To keep an effect on after you let go, hold the FX button and press its key (the page does not change then). Do the same again to take it off, or press its key alone (it then stops when you let go of it).</p>
+<p>An effect you kept stays on in the other pages too, and the top of the screen shows it: its name (for example HP), or FX and how many (FX 2). Stopping the music takes them all off.</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: The effects (Row, Key, What it does)"><table><thead><tr><th>Row</th><th>Key</th><th>What it does</th></tr></thead><tbody><tr><td>REPEAT</td><td>1/4, 1/8, 1/16</td><td>Repeats the last beat, eighth or sixteenth.</td></tr><tr><td></td><td>3/16</td><td>Repeats the first three sixteenths of the last beat: the kick every three, rolling against the four.</td></tr><tr><td>FILTER</td><td>LP, HP</td><td>Filter the whole mix over a bar: LP darkens it, HP thins it.</td></tr><tr><td></td><td>FLANGER</td><td>A jet-like whoosh over the whole mix, up and back down over two bars.</td></tr><tr><td></td><td>LOW CUT</td><td>Takes the lows away.</td></tr><tr><td>SPACE</td><td>THROW</td><td>Sends everything but the kick and the bass into the delay, which rings on for a bar after you let go.</td></tr><tr><td></td><td>WASH</td><td>Sends everything but the kick and the bass into a longer reverb, swelling in over a beat.</td></tr><tr><td></td><td>DUB</td><td>Sends the parts (not the kick, the bass or the closed hat) into the delay, which spirals, darker and swaying, as loud as THROW's, and rings on for a bar after you let go.</td></tr><tr><td></td><td>FREEZE</td><td>Catches the mix in the reverb and holds it.</td></tr><tr><td>TENSION</td><td>RISER</td><td>A noise rising over two bars.</td></tr><tr><td></td><td>ROLL</td><td>A fill, a clap roll and toms, for as long as you hold it.</td></tr><tr><td></td><td>GATE</td><td>Chops each eighth. Between the chops the sound falls silent, but the delay and the reverb ring on through them.</td></tr><tr><td></td><td>CRUSH</td><td>A rougher, lo-fi sound.</td></tr></tbody></table></div>
+<p>On the FX pages the black keys mute and unmute the tracks. The strip under the effects shows them: a track you muted is dark, and a track Walzwerk keeps out for now is grey.</p>
+<p>In FLOW and AUTO Walzwerk sometimes plays some of the effects itself, as often as MOVES on the AUTO page says (see <a href="#s7">AUTO PLAY</a>), and their keys light:</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: The effects (Effect, When Walzwerk plays it)"><table><thead><tr><th>Effect</th><th>When Walzwerk plays it</th></tr></thead><tbody><tr><td>THROW, DUB, 1/8</td><td>Near the end of a phrase.</td></tr><tr><td>3/16</td><td>Near the end of a phrase, over the second half of the phrase's last bar.</td></tr><tr><td>GATE</td><td>Near the end of a phrase, for a beat, two, or the second half of the bar.</td></tr><tr><td>LP, HP</td><td>Near the end of a phrase. They open fully again just before the next phrase's first kick.</td></tr><tr><td>WASH</td><td>As a break begins (for two bars, four in HYPNOTIC, DEEP and MINIMAL songs); over the last two bars of a phrase when the same parts have played for a while; and at the end of 32 bars when the kick and the bass fall away into the reverb.</td></tr><tr><td>RISER</td><td>As a break ends; and over the last two bars of 32 when Walzwerk drops the kick and the bass or opens a part.</td></tr><tr><td>LOW CUT</td><td>For the bar before the bass and the kick go over to the next song.</td></tr></tbody></table></div>
+<p>In HYPNOTIC, DEEP and MINIMAL songs Walzwerk never uses GATE, and uses the repeats (1/8, 3/16) only now and then, throwing or sweeping instead.</p>
+<h3 id="master">MASTER</h3>
+<div class="figs"><figure class="shot"><img src="img/screen-master.png" alt="The MASTER page: a curve over the low-to-high sounds, rising from the left, and behind it two glowing hills, the low one cut on its left by the curve, the WIDTH bar, the strip of the eleven tracks, the GLUE bar, and the knobs Filter HP 8, Tone BRIGHT 16, Glue 40 and Width 120%" loading="lazy"><figcaption>MASTER</figcaption></figure></div>
+<p>MASTER is FX's third page: press FX (or OCT- or OCT+) on REVERB to reach it, and press FX on MASTER to go back to DELAY. Holding FX and pressing a white key keeps an effect on here too, and the page stays.</p>
+<p>MASTER shapes the whole mix.</p>
+<ul><li><strong>K1 FILTER.</strong> Turned left a low-pass filter (LP 1 to 45), turned right a high-pass filter (HP 1 to 45). In the middle it is open (OPEN).</li><li><strong>K2 TONE.</strong> FLAT in the middle. Turned left it makes the whole mix darker (DARK 1 to 50), turned right brighter (BRIGHT 1 to 50).</li><li><strong>K3 GLUE.</strong> OFF at 0, up to 100. It holds the mix together and makes it denser and louder-sounding, the peaks pressed down. A bar under the strip shows how hard it is pressing.</li><li><strong>K4 WIDTH.</strong> How wide the stereo is: MONO at 0, 100% in the middle (as it is), up to 200%. The low end stays in the middle however wide it gets.</li></ul>
+<p>The page shows a curve of FILTER and TONE over the low-to-high sounds and, behind it, the tracks where they sit from low to high, as loud as they play now and as the curve lets them through: what FILTER and TONE take away, you see go.</p>
+<p>Then the WIDTH bar, the strip of the eleven tracks and the GLUE bar.</p>
+<p>On MASTER the white keys play the sixteen effects exactly as on DELAY and REVERB (hold; FX and a key to keep), and the black keys mute and unmute the tracks, as on DELAY and REVERB. An effect you hold or kept on another FX page goes on when you move to MASTER.</p>
+<p>SAVE on GLO keeps the knobs of DELAY, REVERB and MASTER (see <a href="#s14">GLO</a>).</p>
+<hr>
+<h2 id="s12"><span class="num">12</span>ARP</h2>
+<p>The pattern of the selected track, in the way that suits it. On LOW, LOOP, STAB and ATMOS there are two pages: ARP for the notes and ARP 2 for the rhythm (press ARP again, or OCT+, for the second).</p>
+<p>On the drums (KICK, CLAP, HAT, OPEN, RIDE, TOM and METAL) ARP is the rhythm. Choose a drum while on ARP 2 and you get its ARP; choose LOW, LOOP, STAB or ATMOS again and you are back on ARP 2.</p>
+<h3 id="the-notes">The notes</h3>
+<div class="figs"><figure class="shot"><img src="img/screen-arp.png" alt="The ARP page: at the top the track LOW whole, small, in four rows with the first bright; under it the note of each of those 16 steps as a mark, with a faint line for the root of each octave, named A0, A1 and A2; and the knobs Root A, Scale PENTA, New TURN and Range 2 OCT" loading="lazy"><figcaption>ARP: the notes</figcaption></figure></div>
+<p>On LOW, LOOP, STAB and ATMOS. At the top, the track whole, small, as on STEP and LOCK, with the window's row bright.</p>
+<p>Under it, the note of each of the window's 16 steps, right under its step, against a faint line for the root of each octave, named with the octave (A0, A1, A2). A step that plays is an orange mark, and one that does not is a short grey line.</p>
+<p>The window is the one SEQ's pages share: SELECT moves it here too. The white keys switch the window's steps on and off, as on TRIG.</p>
+<ul><li><strong>K1 ROOT.</strong> The key of the song. Changing it transposes LOW, LOOP, STAB and ATMOS. TOM and METAL keep their tuning.</li><li><strong>K2 SCALE.</strong> MINOR, PHRYGIAN, DORIAN, HARMONIC or PENTA. Changing it moves the notes of LOW, LOOP, STAB and ATMOS into the new scale.</li><li><p><strong>K3 NEW.</strong> Turn it right to write new notes for the selected track from the scale, new ones each time. The rhythm stays.</p><p>Turn it left to go back to the notes you had before the last new ones. The knob reads TURN. Once you change the rhythm (on ARP 2 or SEQ) or the scale, or another song comes in, there is nothing to go back to.</p></li><li><strong>K4 RANGE.</strong> How many octaves the notes NEW writes reach, 1 to 3.</li></ul>
+<h3 id="the-rhythm">The rhythm</h3>
+<div class="figs"><figure class="shot"><img src="img/screen-arp-rhythm.png" alt="The ARP page on a drum: the track HAT, its four bars one under another, each step a bar as tall as it is loud, the last bar&#x27;s number 4 in orange, the style HARD GROOVE under them with FROM ACID in grey beside it, the second bar on a lighter ground and 17-32 on the rule over the knobs, and the knobs New 1/8, Density 64/64, Accent +2 and Vary 3" loading="lazy"><figcaption>ARP: the rhythm</figcaption></figure></div>
+<p>On ARP for KICK, CLAP, HAT, OPEN, RIDE, TOM and METAL, and on ARP 2 for LOW, LOOP, STAB and ATMOS.</p>
+<p>The screen shows the track's bars one under another, each step as a bar as tall as it is loud. A roll has a notch across it. When there is more than one bar, the last one's number is orange. Under them, the style of the song.</p>
+<p>Here too SELECT moves the window, as on TRIG and on the notes' page: the window's bar row is drawn on a lighter ground, and the rule over the knobs shows its range (for example 17-32). The white keys switch the window's steps on and off.</p>
+<p>The four knobs start from the rhythm the track has when you first turn one of them, and each of them works from that rhythm: turn a knob back and you are back where you were. Each track keeps its own.</p>
+<p>If you change the rhythm on SEQ, record into it, write new notes on ARP, or another song comes in, the knobs start again from the rhythm as it is then.</p>
+<ul><li><p><strong>K1 NEW.</strong> Turn it right for a new rhythm for the selected track, made the way the song's style makes it. Each notch gives another one; the knob shows which one and how many there are (2/5).</p><p>When the style has few ways to play this track, or leaves it out, the rhythm comes from a style near it, and its name shows in grey under the bars (for example FROM DEEP). Turn it back until the knob reads TURN for the track's own rhythm.</p><p>The sound stays as it was; on TOM, METAL, LOW, LOOP, STAB and ATMOS the new rhythm brings its own notes.</p></li><li><p><strong>K2 DENSITY.</strong> Turn left to take hits out, right to put them in, at the same place in every bar.</p><p>The places the groove leans on (the kick's four beats, the clap's two and four, the open hat between the beats) go last; the first hits to come in are the backbone, then the ghost notes a style would add (the kick's just before the second and the fourth beat).</p><p>On LOW and STAB the offbeats go last, on LOOP the first step, on ATMOS the start of the bar. The knob shows the hits and the steps (for example 12/16).</p></li><li><p><strong>K3 ACCENT.</strong> Turn right and the heavy places get louder and the others quieter; turn left for the other way round. The kick's four beats stay alike: only its ghost notes move.</p><p>The knob shows how far it is turned (+2); it shows <code>-</code> when every hit sits on the same kind of place, as a clap only on two and four.</p></li><li><p><strong>K4 VARY.</strong> The last bar answers the first, like a fill. Each notch to the right changes one more step near its end, up to 8: a hit put in (louder toward the end of the bar), a hit rolled, or a ghost note left out.</p><p>The kick keeps its beats; only the very last change leaves its fourth beat out. A part one bar long becomes four bars first.</p><p>At 0 the part is as it was. On a part shorter than a bar, or one that does not end on a bar, the knob shows <code>-</code>.</p></li></ul>
+<p>While REC is recording this track, the white keys put hits on the step that is playing, as on TRIG (see <a href="#s9">SEQ</a>).</p>
+<hr>
+<h2 id="s13"><span class="num">13</span>Songs</h2>
+<div class="figs"><figure class="shot"><img src="img/screen-presets.png" alt="The PRESETS list showing ACID-11 to GRV-01 with ACID-13 chosen (G MINOR, 135) and ACID-14 under it (G MINOR, 136), and over the rows ACID-15 to GRV-01 a dark panel that starts right after their names, so the names still show: on its left a map with a square ring in the middle, grey dots gathered to the right of it and an orange line from the ring down and to the right to a bright dot, then two columns of meters: TEMPO with a bar to the right, BUSY and DRIVE with short bars to the right, and KEY with three of its seven cells lit; SWING with a full bar to the left, SPACE and LOW with bars to the left, and PARTS with five of its seven cells lit, and under the list ANY KEY: LOAD" loading="lazy"><figcaption>PRESETS</figcaption></figure></div>
+<h3 id="presets">PRESETS</h3>
+<p><strong>PRESETS</strong> chooses a song: USER-1 to USER-8 are your saved songs, then come 16 songs for each style (MIN-01 to MIN-16, and so on). The quiet come first: the styles go MINIMAL, DEEP, HYPNOTIC, ACID, HARD GROOVE, INDUSTRIAL, and within each the songs go from the quietest to the busiest.</p>
+<p>Turn it and the page lists your choice and the songs either side of it, each with its key and tempo. The song playing is orange, and the mark at the right shows where you are in the whole list.</p>
+<p>Under the list a line says ANY KEY: LOAD. Press any key, white or black, while the list shows, and the song you chose is taken. That key does nothing else: no note, no cue, no step.</p>
+<p>Anything else closes the list and takes nothing: any button (HOME and SAVE too), or any knob but PRESETS. That button or knob does nothing else: the page stays as it was and no value changes.</p>
+<p>Leave the list alone for about five seconds and it closes by itself, taking nothing. Either way the song playing goes on, and PRESETS is back where it was.</p>
+<p>While the music plays, the song comes in from the next phrase, a part at a time. Until it begins, its name shows dim after a <code>&gt;</code> in the header.</p>
+<p>A song chosen while another is coming in waits for that one to finish, then for the next phrase (until then, dim as a third name in the header); HOME cancels it then, and opens HOME.</p>
+<p>Turn PRESETS again while a taken song is still waiting to come in, and the list shows again. Press a key and your new choice takes the waiting song's place; close the list without a key and the waiting song goes on waiting.</p>
+<p>While the music is stopped, the song is loaded at once. The song you had is replaced, but not lost: turn PRESETS left of USER-1 to BACK and take it, and it comes back as you left it.</p>
+<p>BACK keeps only the last song replaced, and only until you switch off, so save what you want to keep.</p>
+<p>An empty USER slot shows NEW SONG. Take it and you get an empty song with the sounds of the style that plays: only the kick, on every beat. Write your own from there.</p>
+<h3 id="comparing-songs">Comparing songs</h3>
+<p>While the list shows, a small panel sits over the right part of three of its rows, leaving the song you have chosen and the one after it clear. The songs' names stay visible; only their key and tempo are hidden. It compares the chosen song with the one playing, as a rough guide to how far the change goes.</p>
+<p>On the left is a map. The ring in the middle is the song playing, and the grey dots are the other songs.</p>
+<p>Further right means hotter: busier, more driven and faster. Further up means more echo and reverb, and more of the song in LOW, LOOP and STAB rather than the drums. The chosen song is the bright dot, with a line to it from the ring.</p>
+<p>The map zooms to the chosen song: choose one close to the song playing and it zooms in, spreading out the songs around them; choose a distant one and it zooms out until the whole set fits. Songs beyond the edge are not drawn. The further it zooms out, the bigger the change.</p>
+<p>The dot and the zoom glide as you turn, and when the song playing changes, the whole map glides until the new song is in the middle.</p>
+<p>On the right are eight meters, in two columns of four.</p>
+<ul><li><strong>TEMPO, BUSY and DRIVE.</strong> In the left column, each has a mark in the middle. The bar grows to the right when the chosen song is faster, busier or more driven, and to the left when it is slower, calmer or cleaner. TEMPO measures from the tempo in the header.</li><li><strong>KEY.</strong> It has seven cells, and each lit cell is a note in the chosen song's scale that the playing song's scale does not have. None lit means the same notes; many lit means a distant key.</li><li><strong>SWING, SPACE and LOW.</strong> In the right column, these also have a mark in the middle. The bar grows to the right when the chosen song swings more, has more echo and reverb, or plays more notes in the LOW part, and to the left when it is straighter, drier, or plays fewer.</li><li><strong>PARTS.</strong> It has seven cells, like KEY: each lit cell is a part that starts or stops playing when you change to the chosen song. None lit means the same parts play; all seven lit means seven or more change.</li><li><strong>A full bar</strong> is a big jump.</li><li><strong>An empty USER slot</strong> shows no dot and empty meters.</li><li><strong>BACK</strong> is compared like any other song.</li></ul>
+<h3 id="save">SAVE</h3>
+<p><strong>SAVE</strong> on any page but GLO opens the SAVE list: the eight USER slots, each with its song's style, key and tempo, or EMPTY. The song playing is orange, and SAVE stays lit while the list shows. It opens on the slot the song playing was saved in, if it is one of yours.</p>
+<p>Otherwise it opens on the first empty slot, or on USER-1 if all eight are full. Turn PRESETS to choose the slot; no song is taken while the list shows.</p>
+<p>The header says SAVE TO and the slot, or OVERWRITE and the slot when it holds a song, and under the list a line says what SAVE does there: SAVE HERE, or OVERWRITE and HOLD SAVE: CLEAR.</p>
+<p>Press SAVE again and the song as it plays is saved in that slot, written over what was there, and is then called by it (USER-1 to USER-8). Keep SAVE held for a moment while the list shows, and that slot is cleared. The song playing goes on; save it again to keep it.</p>
+<p>Anything else only closes the list and saves nothing: another button (HOME too), a key, or any knob but PRESETS. It does nothing else. Leave the list alone for about five seconds and it closes too, saving nothing.</p>
+<p>SAVE on GLO keeps the settings (see <a href="#s14">GLO</a>).</p>
+<hr>
+<h2 id="s14"><span class="num">14</span>GLO</h2>
+<div class="figs"><figure class="shot"><img src="img/screen-glo.png" alt="The GLO page (GLOBAL on the screen): LOAD 0%, PEAK 0% and MAX 0%, 2 CORES and 0 XRUN, the load of each track and of the bus, under them the last minute of the load, low and flat, and the knobs Tempo 133.0, BPM AUTO, Lights LOW and Swing 39" loading="lazy"><figcaption>GLO</figcaption></figure></div>
+<ul><li><p><strong>K1 TEMPO.</strong> The tempo, 60 to 180 beats per minute, in steps of 0.1. Turn it quickly to move it further with each notch.</p><p>In FLOW and AUTO, while one song blends into the next, the tempo glides to the new song's (with BPM on AUTO). When you take a song from PRESETS while the music plays, the tempo stays as it is until the new song begins to blend in, then glides to that song's over the blend (about half a minute).</p><p>In MANUAL the tempo stays as it is, and the new song plays at the tempo already playing; turn TEMPO to change it. While the music is stopped, the song's tempo is set at once.</p><p>Turn TEMPO while the tempo glides and the whole glide moves with it: the tempo and the tempo it is going to both move by the amount you turned. Turn it down by 2 during a glide towards 137, and the glide goes on towards 135; the new song then plays at 135. The same goes for the tempo easing down at the end of an AUTO PLAY set.</p></li><li><p><strong>K2 BPM.</strong> AUTO or HOLD. On AUTO each song brings its own tempo: TEMPO moves it until the next song comes in, from PRESETS, NEXT or AUTO PLAY, and then it goes to that song's.</p><p>On HOLD only TEMPO moves it: every song that comes in plays at the tempo you set, so you can take a set on slower or faster than its songs. Turned back to AUTO, the tempo stays as it is until the next song comes in.</p><p>The FM-1 always starts on AUTO. While it is on HOLD, a small padlock shows left of the tempo in the header.</p></li><li><strong>K3 LIGHTS.</strong> How brightly the buttons glow: OFF, LOW or HIGH.</li><li><strong>K4 SWING.</strong> The swing of the song.</li></ul>
+<p>LOAD and PEAK show how hard the FM-1 is working to make the sound, in all and for each track. MAX is the highest PEAK since you last pressed PLAY/STOP, on whatever page you were, so you can play on other pages and read it here afterwards.</p>
+<p>If they near 90%, the sound may break up. When it comes that close, a <code>!</code> shows in the header for a few seconds, on every page, and this page counts the times over its graph (BLOCKS OVER 90%).</p>
+<p>XRUN counts the times the sound did break.</p>
+<p>Under the tracks is the last minute, the newest second at the right: a bar for each second's LOAD and a mark over it for its PEAK (orange; above 90%, bright), with a dotted line at 90%.</p>
+<p>SAVE on this page keeps the settings: the mode, the AUTO settings, the arc (see <a href="#s8">AUTO ARC</a>), the knobs of HOME (SPACE and DRIVE) and the FX pages (DELAY, REVERB and MASTER), the lights, and the song to start with: the one PRESETS shows when you press SAVE.</p>
+<p>ENERGY is not kept: it is back at 0 at every start.</p>
+<p>Keep SAVE held on this page for a moment, and the settings go back to how a new FM-1 has them, now and at the next start: the mode FLOW, the AUTO settings, the arc (a drawn arc is forgotten), SPACE and DRIVE, the knobs of DELAY, REVERB and MASTER, LIGHTS LOW, and the song to start with MIN-01.</p>
+<p>The song playing and your saved songs stay as they are. ENERGY is not touched.</p>
+<hr>
+<h2 id="s15"><span class="num">15</span>Backup</h2>
+<p>Walzwerk can keep everything it saves on a computer: the eight USER slots and the settings saved on GLO. Connect the FM-1 by USB and, in Walzwerk's folder, run <code>python3 tools/wz_backup.py backup FILE</code> (it needs what <code>./install.sh</code> needs).</p>
+<p>The music can go on playing. While the backup is being taken, SAVE saves nothing and the header says USB BACKUP and SAVE AGAIN SOON; save again a moment later.</p>
+<p>To put a backup back, stop the music and run <code>python3 tools/wz_backup.py restore FILE</code>. The FM-1 asks RESTORE FROM USB? on its screen: press SEL, and all eight USER slots and the settings become the backup's (a slot that was empty in the backup is emptied); press HOME, or neither for a minute, and nothing changes.</p>
+<p>The song playing stays as it is. If the music is playing, the FM-1 says STOP FIRST and nothing changes.</p>
+<p><code>python3 tools/wz_backup.py info FILE</code> lists what a backup holds, slot by slot. <code>copy</code> puts one USER slot of a backup into another backup (run the tool without arguments to see how).</p>
+<hr>
+<h2 id="s16"><span class="num">16</span>The screen on a computer</h2>
+<p>Walzwerk can show the FM-1's screen on a computer, for showing it to others, such as in a demo. Connect the FM-1 by USB and, in Walzwerk's folder, run <code>./mirror.sh</code>. It opens a page in Chrome or Edge (Safari can't be used).</p>
+<p>Press Connect on the page. The screen and the panel then show live: the buttons and keys light up as they do on the FM-1.</p>
+<p>The music plays as usual. The screen is sent after the music, so when the screen is very busy, the picture can lag a moment behind. Refresh on the page asks for the whole screen again. Save PNG saves the screen as a picture.</p>
+<p>To end, close the page and press Ctrl-C where you ran <code>./mirror.sh</code>.</p>
+<hr>
+<h2 id="s17"><span class="num">17</span>Licence</h2>
+<p>Walzwerk is GPL-3.0-only. It is built on fm1-base and felucca-bsp, which come from Felucca by Leo Kuroshita, Hügelton Instruments, and it was started from fm1-base's template by Charles Vestal.</p>
+<p>M-VAVE and FM-1 are trademarks of their owners. Walzwerk is not affiliated with M-VAVE.</p>
+</main>
+</div>
+<script>
+(() => {  // the contents beside the text: the section in view
+  const links = [...document.querySelectorAll('aside.toc a')];
+  const heads = links.map(a => document.getElementById(a.hash.slice(1))).filter(Boolean);
+  if (!heads.length) return;
+  const mark = () => {
+    let i = 0;
+    heads.forEach((h, j) => { if (h.getBoundingClientRect().top < innerHeight * .3) i = j; });
+    links.forEach((a, j) => a.classList.toggle('here', j === i));
+  };
+  addEventListener('scroll', mark, {passive: true}); mark();
+})();
+</script>
+</body>
+</html>
